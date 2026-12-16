@@ -100,3 +100,20 @@ export function areaPath(points: Point[], baseline: number): string {
   const b = r(baseline);
   return `M${r(points[0][0])},${b}` + linePath(points).replace(/^M/, 'L') + `L${r(points.at(-1)![0])},${b}Z`;
 }
+
+const MINUS = '−';
+
+/** A y-axis percentage: `−5%`, `+10%`, `0%`, with only the decimals the value needs. */
+export function axisPercent(v: number): string {
+  const n = Number((Math.abs(v) * 100).toFixed(4));
+  if (n === 0) return '0%';
+  return (v < 0 ? MINUS : '+') + String(n) + '%';
+}
+
+const dollars = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+/** A y-axis amount in whole dollars: `$9,500`, `−$50`. */
+export function axisMoney(v: number): string {
+  const s = '$' + dollars.format(Math.abs(v));
+  return v < 0 && s !== '$0' ? MINUS + s : s;
+}

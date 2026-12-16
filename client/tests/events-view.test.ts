@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import type { Event } from '../../contract/types.ts';
-import { filterEvents, hasOlder, kindLabel, kindOptions, mergeEvents, oldestSeq } from '../src/services/events-view.ts';
+import { filterEvents, hasOlder, kindLabel, kindOptions, liveSince, mergeEvents, oldestSeq } from '../src/services/events-view.ts';
 
 const ev = (seq: number, kind: Event['kind'] = 'day_closed', trial_id: string | null = 'hourly_5x'): Event => ({
   seq,
@@ -53,5 +53,13 @@ describe('events view', () => {
     assert.strictEqual(kindLabel('funding_published'), 'Funding published');
     assert.strictEqual(kindOptions().length, 9);
     assert.deepStrictEqual(kindOptions()[0], { value: 'trial_started', label: 'Trial started' });
+  });
+
+  test('liveSince keeps the stream events newer than the first page loaded', () => {
+    assert.deepStrictEqual(
+      liveSince([ev(14), ev(15), ev(16), ev(17)], 16).map((e) => e.seq),
+      [17]
+    );
+    assert.deepStrictEqual(liveSince([ev(1)], null), []);
   });
 });

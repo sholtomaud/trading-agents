@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import type { Candidate, Trade } from '../../contract/types.ts';
-import { candidateConfig, candidateDetails, tradeRows, trialKpis } from '../src/services/trial-view.ts';
+import { candidateConfig, candidateDetails, tradeRows, trialKpis, trialListRow } from '../src/services/trial-view.ts';
 import { carry, hourly, trend, waiting } from './fixtures/paper-trials.ts';
 
 describe('trialKpis', () => {
@@ -138,5 +138,31 @@ describe('candidate details', () => {
       candidateConfig({ id: 'c', name: 'c', engine: 'carry', trial_start: '', why: '', coins: ['BTC', 'ETH'], caveat: 'x' }),
       [['coins', 'BTC, ETH']]
     );
+  });
+});
+
+describe('trialListRow', () => {
+  test('one row of the trials table', () => {
+    const r = trialListRow(hourly);
+    assert.strictEqual(r.name, 'velez-agent hourly 5x');
+    assert.strictEqual(r.href, '/trials/hourly_5x');
+    assert.strictEqual(r.engine, 'Velez agent');
+    assert.strictEqual(r.status, 'running');
+    assert.strictEqual(r.days, '5 of 90');
+    assert.strictEqual(r.pnl, '+$246');
+    assert.strictEqual(r.ret, '+2.46%');
+    assert.strictEqual(r.tone, 'up');
+    assert.match(r.vsBtc, /^[+−]\d+\.\d\d%$/);
+    assert.match(r.maxDrawdown, /^\d+\.\d\d%$/);
+    assert.strictEqual(trialListRow(carry).estimated, true);
+  });
+
+  test('a waiting trial has dashes', () => {
+    const r = trialListRow(waiting(trend));
+    assert.strictEqual(r.status, 'waiting');
+    assert.strictEqual(r.pnl, '—');
+    assert.strictEqual(r.ret, '—');
+    assert.strictEqual(r.vsBtc, '—');
+    assert.strictEqual(r.maxDrawdown, '—');
   });
 });

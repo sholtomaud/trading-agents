@@ -143,3 +143,41 @@ export function candidateConfig(c: Candidate): [string, string][] {
   for (const [k, v] of Object.entries(c)) if (!NOT_CONFIG.has(k)) flatten(k, v, out);
   return out;
 }
+
+export interface TrialListRow {
+  id: string;
+  name: string;
+  href: string;
+  engine: string;
+  status: Trial['status'];
+  estimated: boolean;
+  days: string;
+  pnl: string;
+  ret: string;
+  tone: Trend;
+  vsBtc: string;
+  vsBtcTone: Trend;
+  maxDrawdown: string;
+}
+
+/** One row of the trials table; dashes before the first completed day. */
+export function trialListRow(t: Trial): TrialListRow {
+  const results = hasResults(t);
+  const p = pnl(t);
+  const excess = excessReturn(t);
+  return {
+    id: t.id,
+    name: t.name,
+    href: `/trials/${encodeURIComponent(t.id)}`,
+    engine: engineLabel(t.engine),
+    status: t.status,
+    estimated: t.estimated,
+    days: `${daysElapsed(t)} of ${t.planned_days}`,
+    pnl: results ? money(p, { signed: true }) : DASH,
+    ret: results ? pct(returnPct(t)) : DASH,
+    tone: results ? trend(p) : 'flat',
+    vsBtc: pct(excess),
+    vsBtcTone: tone(excess),
+    maxDrawdown: results ? pct(maxDrawdown(t), { signed: false }) : DASH,
+  };
+}

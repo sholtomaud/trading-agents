@@ -57,3 +57,8 @@ export const hasOlder = (page: Event[], limit: number): boolean => page.length >
 export function oldestSeq(events: Event[]): number | null {
   return events.length ? Math.min(...events.map((e) => e.seq)) : null;
 }
+
+/** Events from the stream newer than `since` (the newest seq of the first page loaded). */
+export function liveSince(streamEvents: Event[], since: number | null): Event[] {
+  return since === null ? [] : streamEvents.filter((e) => e.seq > since);
+}
