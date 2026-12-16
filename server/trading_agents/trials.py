@@ -109,7 +109,9 @@ def _ts(text: str) -> dt.datetime:
 
 
 def _money(x: float) -> str:
-    return f'${x:,.2f}'
+    """`$9,975.23`, `−$344.58`: the client's money format (a real minus sign before the dollar)."""
+    text = f'{abs(x):,.2f}'
+    return ('−$' if x < 0 and text != '0.00' else '$') + text
 
 
 def derived_events(trials: list[tuple[Trial, list[Trade]]]) -> list[Event]:
