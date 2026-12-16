@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 
 import uvicorn
 
@@ -9,9 +10,23 @@ from . import config
 from .app import create_app
 from .source import RunDirSource
 
+STORE_FILE = 'trading_agents.sqlite3'
+
 
 def build(settings: config.Settings):
-    return create_app(settings, RunDirSource(settings.runs_dir))
+    if settings.data_mode != 'store':
+        return create_app(settings, RunDirSource(settings.runs_dir))
+    from .market import ArchiveMarket, FixtureMarket
+    from .refresh import Refresher
+    from .store import Store
+
+    store = Store(os.path.join(settings.data_dir, STORE_FILE))
+    market = (FixtureMarket() if settings.market == 'fixtures'
+              else ArchiveMarket(os.path.join(settings.data_dir, 'downloads')))
+    refresher = Refresher(store, market)  # takes the Hub's next_seq when its loop starts
+    app = create_app(settings, store, background=(refresher.run_forever,))
+    app.state.refresher = refresher
+    return app
 
 
 def main() -> None:
