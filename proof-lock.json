@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 2,
+  "algorithm": "sha384",
+  "rootDigest": "1387ce502adeef583538e96242ca802938c9359e50c5edb427bd7e40d80ea52aafd76529e21ccf09ddf6fedf155134e9",
+  "metricFloors": {
+    "minUnitTests": 0,
+    "minPropertyTests": 0,
+    "minArchRules": 9,
+    "maxSkippedTests": 0
+  },
+  "files": [
+    {
+      "path": ".githooks/commit-msg",
+      "zone": "harness",
+      "digest": "bcbe9ad08347ab64568ec32ae580cb9cad1cc5d1f3b5a0ec8672efde96994a673e80baca4d25ecddab55bfd931e63eb7"
+    },
+    {
+      "path": ".githooks/pre-commit",
+      "zone": "harness",
+      "digest": "4ca5fba9db7674c5b68fd861cffaf75d8836ae2e730816fe82af5b50584ef20ab1862eea75c83f8f7305af72c991c7f1"
+    },
+    {
+      "path": ".githooks/pre-push",
+      "zone": "harness",
+      "digest": "a7a2deb9a333eaf6421c35c4048cd6b52cd6417cfbc0b47aa45e9dd0d5eb9ea74be29182168d4c96f77a30ab2cf51ed0"
+    },
+    {
+      "path": ".github/CODEOWNERS",
+      "zone": "harness",
+      "digest": "fb1fa91c6541e4c01e252b028059af723ef013d35ab7ce2e9298cb4546c22a8c4f82ee48308f249cd4d8c0f8eae0e491"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "zone": "harness",
+      "digest": "3de285675391c8588a35b48a9ee8406c4b5ca6de493fb484b288a11cc7a70fab22934df97de1c2f2bfcc6cbbbbede1e9"
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "zone": "harness",
+      "digest": "722155ed2026bf7e99d46e2a84f641109c6b5c3d276405898459cf75bb25aa95da345fed24d16bb33efc350eabefe793"
+    },
+    {
+      "path": "client/e2e/events.spec.ts",
+      "zone": "tests",
+      "digest": "d6607ba2caf0f98708d0367381eb093b35a3ebe86efded7551e8172a4ef487082705384bbccd9fcf51b40a2a32bbd537"
+    },
+    {
+      "path": "client/e2e/home.spec.ts",
+      "zone": "tests",
+      "digest": "95fa78642db49a23292e464ed5885d1fceff8d7131ece40fcaf655c1528c9ddf2239c6ac840fd3056add09ad5e45d8d4"
+    },
+    {
+      "path": "client/e2e/live.spec.ts",
+      "zone": "tests",
+      "digest": "b653c463dcad0796ceb4c955f6c80bcb20a9e1d4e795e6ad5a063c9806d6c0d973a3f1604af53636f72a0527de383cbc"
+    },
+    {
+      "path": "client/e2e/risk.spec.ts",
+      "zone": "tests",
+      "digest": "cd25cfe6dd486598a72cb702548764df8d9b6af8ac837a83614e70a5c803d937ad9af1fde566d4dacb32cad08119d9db"
+    },
+    {
+      "path": "client/e2e/trials.spec.ts",
+      "zone": "tests",
+      "digest": "96b30c571d5b311b5e677378a1c30828ea292c2ffe5e74eb3b00e4fa849461dba91ec00b6a0e521675f46afafc61e20c"
+    },
+    {
+      "path": "client/package.json",
+      "zone": "harness",
+      "digest": "dfbb0312cfe0a05fdeaa7a009b476b85c26a21851932e062204ced06d767a0b5668ab71cd779e744b96d67a43ebf40b3"
+    },
+    {
+      "path": "client/tests/api.test.ts",
+      "zone": "tests",
+      "digest": "ccb8d1bf588b05a3e944a5909d345d367d2efab2f38be8476afe1103e5bf902008ed607779005746dbec8df96bba2dbb"
+    },
+    {
+      "path": "client/tests/axis-format.test.ts",
+      "zone": "tests",
+      "digest": "ce97ddd40a8fe4abba705473e0876ef9a679aba0e2963f41138f1c040cf4b8f786a5a2e7c8aa139f48ae2f3c7f7ec5b4"
+    },
+    {
+      "path": "client/tests/chart-model.test.ts",
+      "zone": "tests",
+      "digest": "7e2e04cd3679149f4b17dc804545b5a0953ff27430f43fa6fe66d4467833ad8e74e3a94f137e83ee9004ae038bd26f8b"
+    },
+    {
+      "path": "client/tests/chart-scale.test.ts",
+      "zone": "tests",
+      "digest": "cbb4d951b8c75a7fabb15ab30931b255332f85033176326913c205535257bf06484d42d5a319acf83de5c333daa63205"
+    },
+    {
+      "path": "client/tests/events-view.test.ts",
+      "zone": "tests",
+      "digest": "ed84f294c735966f53fc2f8506ef63b5f60399174cd5ceecf55fef82d64f71fc3b955fa364ed4140b2b87a24a55841a8"
+    },
+    {
+      "path": "client/tests/format.test.ts",
+      "zone": "tests",
+      "digest": "4cc2fd78baf72b2bf30117ec5b225a0b7ebe26e1428c72ee1b6481c5785c3e6aba33083291a735fd013e50f3655796ad"
+    },
+    {
+      "path": "client/tests/home-view.test.ts",
+      "zone": "tests",
+      "digest": "812dfd1966c8241f04ce10fb04d26a1504025294aacc89cbbede2cc4a44c811d2e4bbdcd6a802460c174f1a405d96131"
+    },
+    {
+      "path": "client/tests/risk-view.test.ts",
+      "zone": "tests",
+      "digest": "13fccb9d2ebdac58c17f870a040a1c6dec78bfc0146f2ab719e978cd0f66e5631465fb656a6202f5d5c418d820e082e9"
+    },
+    {
+      "path": "client/tests/risk.test.ts",
+      "zone": "tests",
+      "digest": "405b6d795be1cd9d216fb4eaae3c556811846e0d41f763ca3f02e2804901dce9c4652b26ff7c44f4e54555467756aee6"
+    },
+    {
+      "path": "client/tests/router.test.ts",
+      "zone": "tests",
+      "digest": "7e69ebbc3c959006222fd5aef8bd5d07fa98aecb3221cd784e0b3dfe8e7bb71dece1933d8cf2d9d67e6022098dbd2558"
+    },
+    {
+      "path": "client/tests/sparkline.test.ts",
+      "zone": "tests",
+      "digest": "43724983a5327ada2ae158f237ad92119e264f447bde28fbfd1b188cf3591d49f051152eae8b39c5e45dfd94da3cf0c7"
+    },
+    {
+      "path": "client/tests/store.test.ts",
+      "zone": "tests",
+      "digest": "7fef273bb85b5e62ef820b96cb8aa38a5e450328e062e75545f1f7d3e96caafe8e0dca7708181e97375438e04e7879ad"
+    },
+    {
+      "path": "client/tests/stream-client.test.ts",
+      "zone": "tests",
+      "digest": "4f3b81d16ccc2276591a8a84c1a7ccf2211837da0ceee333c6d268c6480ae5f4773a18ca98c8c52a1cb21f8ef77e7995"
+    },
+    {
+      "path": "client/tests/stream-reducer.test.ts",
+      "zone": "tests",
+      "digest": "9f52ae3efbc5f54d6790c2dd88a335c7a8c9145884209e5db14b05d2717acfd4205141fa118ae76086bd717d665553dd"
+    },
+    {
+      "path": "client/tests/trial-metrics.test.ts",
+      "zone": "tests",
+      "digest": "678881714cf3d20ce8775864bc7a34302a74de2f5587b202af08df47617859b1c529b1c754f0e7018eb5d4abfc787bbc"
+    },
+    {
+      "path": "client/tests/trial-view.test.ts",
+      "zone": "tests",
+      "digest": "9985fa6f31497fea7de0b1691b6d572acb6675c0b06fd77fe24b97934bad84f57cdfae67db90d6a844576c586889a897"
+    },
+    {
+      "path": "fixtures/golden/forward_carry_btc_eth.json",
+      "zone": "harness",
+      "digest": "8cad1aab651d37d001b40fe2b808c10ee5165eedd46c72cbedeb38eeb6fe43b7ae3b55190960cfba7e6b737f72c8b392"
+    },
+    {
+      "path": "fixtures/golden/forward_hourly_5x.json",
+      "zone": "harness",
+      "digest": "5926084efe75e89ad2d834e9bd702f7d921cf4a6116d176eeaf0d978f887a7f2048475e66d9d1de8e13c9f2037378352"
+    },
+    {
+      "path": "fixtures/golden/forward_trend_1d.json",
+      "zone": "harness",
+      "digest": "e2c1c76ea36822ff838fc62863aba34075a33e56d3d9061308db31df34d52b9d5b31ee782e0da0b9308041dfd4bc21ce"
+    },
+    {
+      "path": "fixtures/market/carry_series.json",
+      "zone": "harness",
+      "digest": "315ef75accbf29bc23717fad8764ef83f47c0f1719b6346827fee5af6303d9725594ec464cd030445a61b1cb48ba3711"
+    },
+    {
+      "path": "fixtures/market/manifest.json",
+      "zone": "harness",
+      "digest": "cf554b8f6537aa494cfef81ee54f7c0e016c6e022a493428c603d07ab67efb8943dd9cc18c85497129b82569dd0c25ba"
+    },
+    {
+      "path": "server/requirements-dev.txt",
+      "zone": "harness",
+      "digest": "a16faebf1268ea4ac4e3a3dce87ce9901e4b78b777d5a1ea11cd466a96f36c8f9fdbdd9b9999e1efe88b7369b6b339cd"
+    },
+    {
+      "path": "server/requirements.txt",
+      "zone": "harness",
+      "digest": "cd0e1d15fea48d7eaf0653f8fc72728694bfd5ef658475cb09afb351b94b5bdb0e686f2edd5c56a2293085ff3d7e77ea"
+    },
+    {
+      "path": "server/tests/__init__.py",
+      "zone": "tests",
+      "digest": "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"
+    },
+    {
+      "path": "server/tests/helpers.py",
+      "zone": "tests",
+      "digest": "77ad7f4b197012211be293d7a2cbc64ce2576161c606d8ff27e788ef15957cfc145625aae7f226058033a49d17c37b0e"
+    },
+    {
+      "path": "server/tests/live_batch.py",
+      "zone": "tests",
+      "digest": "fd57bc752e5d6449ba778b679e630624b15eded19771e133e6111ef79aa40aca82e79fd74d293a86bafa208a4ed82b3a"
+    },
+    {
+      "path": "server/tests/live_fixtures.py",
+      "zone": "tests",
+      "digest": "03155cff1cee74304e4ecfd478764ff8344ba695afe7a9dc994c609f5b145ec3f83097faad580f22b2a5be6d6d5e640b"
+    },
+    {
+      "path": "server/tests/test_api.py",
+      "zone": "tests",
+      "digest": "80e213d4ba4e53b75e5c991b8c664e90859c927b50ca89b6029c79cec4c3a51c4db2db765ee41038b8e9ab26af8d0463"
+    },
+    {
+      "path": "server/tests/test_config_live.py",
+      "zone": "tests",
+      "digest": "8d2b8f122a0892315298be2854351099c4e3aa89649d572b0d69fdd0ffb028f84c54a2fca4ff604a4a3ff3b54cea9507"
+    },
+    {
+      "path": "server/tests/test_config.py",
+      "zone": "tests",
+      "digest": "b6d17741b3d639ddeadcf3947f6006d6d40d3d91aa53007e77304499e54b6be84e98a9c253cc687921c5f643f890b46e"
+    },
+    {
+      "path": "server/tests/test_contract.py",
+      "zone": "tests",
+      "digest": "a6b34b3e8cb972fc16e428435ac04b8ff72e38a97ce4e6df591d9e106cd2b2ccab87d400616d5765f70f1cf2094ec6b3"
+    },
+    {
+      "path": "server/tests/test_engines.py",
+      "zone": "tests",
+      "digest": "8ef4d9cdc06a4efa4fb27f3944bc49e5c1e0eda82cd5e55716e272970d5938788cf2ef3a98debb8cf1c9f68f7b97f510"
+    },
+    {
+      "path": "server/tests/test_feed.py",
+      "zone": "tests",
+      "digest": "fec4550fe91030f6009347076b5b590b51ef5d2c6103d493434e177cc082fdc7ed4d66f32596f2c41cc9aecf5d0e6d5e"
+    },
+    {
+      "path": "server/tests/test_live_api.py",
+      "zone": "tests",
+      "digest": "7d67cff29b43f22199bccf334af3b9eb3b068c561e466a6d4fb73ad5c767c61dc15d6e15632f680d817403487dd7f523"
+    },
+    {
+      "path": "server/tests/test_live_carry.py",
+      "zone": "tests",
+      "digest": "49e120985f991f1dc1f008c19463b976798c53b52167e96ea21d0f99eb3bb4a4216436c25786f724e75e1a94cebb069b"
+    },
+    {
+      "path": "server/tests/test_live_integration.py",
+      "zone": "tests",
+      "digest": "e84959ac2e504fa4d556d3d97b60e8e51239d8f3168afef10d0de7a55545188d39287c92389ddd007f1d843af44cf7e6"
+    },
+    {
+      "path": "server/tests/test_live_state.py",
+      "zone": "tests",
+      "digest": "5c7c7aeda8a253a0174a6a29ffeba67a4c7233d86c3a842608678ceddc78d8a451076a22c44f0cec8f2f87b33a6a26af"
+    },
+    {
+      "path": "server/tests/test_live_stream.py",
+      "zone": "tests",
+      "digest": "6964ab8797e424197751d687119bfad2336942df5e825958bce66a0c057b3f2bb8b6881790a82f30a116499992cd586d"
+    },
+    {
+      "path": "server/tests/test_live_trend.py",
+      "zone": "tests",
+      "digest": "535773f9d6b1ea08c37e0d86dcf38ae78ff73baf4ae1f13c91286a4a49f0c421c033ec97b72093c1c46d3f815c1ef70b"
+    },
+    {
+      "path": "server/tests/test_live_velez_gate.py",
+      "zone": "tests",
+      "digest": "1a63b614fa46eae290690d7010ad0a5d6ce8c133c61f67be4175b8a1934e9c5244145ee6c83c5a1c28b0dee74c07d76e"
+    },
+    {
+      "path": "server/tests/test_market.py",
+      "zone": "tests",
+      "digest": "06d00c625cb178eec18ee611fc76d9de517ee37b4fefc8bf0d83136086969c6e2b9625226f63980648f76ae911c4c520"
+    },
+    {
+      "path": "server/tests/test_money_text.py",
+      "zone": "tests",
+      "digest": "c93f7e3cae54c107b22b99a1fa653d216e83104ed40b09cb112dc316f007dc471403edb6084a9a87adfd5021a9e0ab06"
+    },
+    {
+      "path": "server/tests/test_refresh.py",
+      "zone": "tests",
+      "digest": "e5e1474ff17cd18bcd631d55fdaaa7d4aa80ea76f87142a34b0ef6462f267aa215c17f38e980b3224b6ae145382e7bc1"
+    },
+    {
+      "path": "server/tests/test_store_api.py",
+      "zone": "tests",
+      "digest": "6cdc267e6978d490041bad45353710ca7e2f286cf03daba93bb0be5f12ac2a641894bcca65899a74549092a6b0bd09a6"
+    },
+    {
+      "path": "server/tests/test_store.py",
+      "zone": "tests",
+      "digest": "fccb2dd3014724e3add7ff79269dfb35f78449755a4640c32fc42bc6d4fba26674610a26d23f63e095005644b260839e"
+    },
+    {
+      "path": "server/tests/test_stream_seq.py",
+      "zone": "tests",
+      "digest": "4c5ba45fd59c0c9621ca16b881611e3217445b5008bdaeb2d2c475cbdf53fb10e482c7a4b11cedb0e5cb9c414a65d4d4"
+    },
+    {
+      "path": "server/tests/test_stream.py",
+      "zone": "tests",
+      "digest": "32613a0b2dcfdbeb1ce141c52ae9840eff690ae7c0fd8649900fb7d07d483b212fb30910d6908e74777bb67c24ec8a89"
+    },
+    {
+      "path": "tests/test_bots.py",
+      "zone": "tests",
+      "digest": "be0993add5c2a322e631d39d556ed6765f8d84aa83a53504f90a50bb70e1490b69a67c9983359ac70e68632934c24c8b"
+    },
+    {
+      "path": "tests/test_deploy.py",
+      "zone": "tests",
+      "digest": "31bd64b6bbc5f79a1bbd605755543b373030320512ea76a94707e661cca63d3ab5dbfccfd4cd68750e9c765a0fa5bdb8"
+    },
+    {
+      "path": "tests/test_golden.py",
+      "zone": "tests",
+      "digest": "0809f5ef118396d2f893e985586588960893e2ca73493a418eccabee0c46ab4094ba6eef5b42b81e011128d48af4b507"
+    },
+    {
+      "path": "tools/contract.py",
+      "zone": "harness",
+      "digest": "c285bcbddec13eecf0a6d1a5976b6d6ebf23bca36f209de1f39e5570133b58960bd1f8d6a8d03e9688cd91d5aac8b3e3"
+    },
+    {
+      "path": "tools/fixtures.py",
+      "zone": "harness",
+      "digest": "af4ad3dd50e277b4a05cf761282161c14a3cd6067fb343f69dc6e529c2fd7a0f7e80e9c57d5bdb4ada18eb7c24882405"
+    },
+    {
+      "path": "uplift.config.json",
+      "zone": "harness",
+      "digest": "67488bb1ce3f4622eb3ac00a13f8c085723defba60abae7a4d3c8d7a621a7b4d51c457eeff15319c88bb55018d86a74a"
+    },
+    {
+      "path": "vendor/velez_research/carry/candidates/carry_btc_eth.json",
+      "zone": "harness",
+      "digest": "95a844298994e6233ae4d214122332f4410d8d8c2c0ea7ff718d440a7096fe39cd8cdad1d044273f03dc3a21d8e1d3e8"
+    },
+    {
+      "path": "vendor/velez_research/carry/carry_data.py",
+      "zone": "tests",
+      "digest": "76f259d72946b3d6f1e20d594e2e5bbb4e6aa0ea3a5e940158e75a371420676addd91005ff61f225c107a3bff7592f1e"
+    },
+    {
+      "path": "vendor/velez_research/carry/carry.py",
+      "zone": "tests",
+      "digest": "27e2de638fe5978d5fab971d435910a9841a553c77b8f3eac24df2f8ab23b0b24b4b0fc51a2e1cc9ae77f4e18403b547"
+    },
+    {
+      "path": "vendor/velez_research/carry/paper_carry.py",
+      "zone": "tests",
+      "digest": "b7ce76ea582a8c08e969a4d08dd0d7a7e1313a64418b86bd838b59417c290e66c41c33ad6d6fc71bf366ed5f15a8b684"
+    },
+    {
+      "path": "vendor/velez_research/carry/test_carry.py",
+      "zone": "tests",
+      "digest": "64b7de76cf49cf44169852d1ebb236e48c176c89064172854a4e47e9554942022ee60b779c23d5a22a2d5922df5c7169"
+    },
+    {
+      "path": "vendor/velez_research/realdata/candidates/hourly_5x.json",
+      "zone": "harness",
+      "digest": "857a4368ce77f1d0636e5441a08af2c0bafe52e8b026261b4dd1cedd53d07ca966ab3790e6d46c531446c8d3eacfa713"
+    },
+    {
+      "path": "vendor/velez_research/realdata/candidates/trend_1d.json",
+      "zone": "harness",
+      "digest": "7896b7c2a68946314df4fcd41c6e486659d8e1e988c3a38204f82a3d94cf56dd4e939bc9b56589051fed74034b2a1710"
+    },
+    {
+      "path": "vendor/velez_research/realdata/gate2.py",
+      "zone": "tests",
+      "digest": "fe0e7cedb720387c504b3e025f55bb83cc05050c32878e171f532335029be0bc48cdd935f2231cd6080a4df84dd5d40b"
+    },
+    {
+      "path": "vendor/velez_research/realdata/paper.py",
+      "zone": "tests",
+      "digest": "8b5c86312c9045c53149cafa8de9bd1876a3203b591f569daab73ecb65910da804880587d735d5d1cf37fb4f8783dd38"
+    },
+    {
+      "path": "vendor/velez_research/realdata/rich_data.py",
+      "zone": "tests",
+      "digest": "0a2feeb8ed406f88ca3adadd29d860ff043eca05d04f1bed2526224a8c28cb03cc7810b919c69a4df49f7091d535670f"
+    },
+    {
+      "path": "vendor/velez_research/realdata/trend_gate.py",
+      "zone": "tests",
+      "digest": "1bec135f710d74eeb9afa88bd2168ece5ef2d806ea56cc7fcfbf5e863bff6242608573a8ad28c011a23e27f4bc174c76"
+    },
+    {
+      "path": "vendor/velez_research/realdata/velez_gate.py",
+      "zone": "tests",
+      "digest": "e2515d53b0fdd35a4e2a05371efcbb23e5ee9f58acbe22c56e583111b89263278be3a730ea71b7b7a61cc8a867b2b04a"
+    },
+    {
+      "path": "vendor/velez_research/report/velez_report.py",
+      "zone": "tests",
+      "digest": "aa487cfe5e1746b1663c3a06ba972144cf18daa226ac9dedce1e320cc3a646c49cc06223865d3564f9b9976582f0878f"
+    },
+    {
+      "path": "vendor/velez_research/requirements.txt",
+      "zone": "harness",
+      "digest": "a6e2314c7b76f5af21cbe73ce7fd370af42ed00eb011caacf128b732fee928b9616a6b84629890ce7852417bc05996ca"
+    },
+    {
+      "path": "vendor/velez_research/tests/test_research.py",
+      "zone": "tests",
+      "digest": "4e354c00022bb8d9305d6f80b6ef54b5ec517e6e142c2a0d53ba069cef38db8f0c3ac34010e54c2702885c25b217a6ea"
+    }
+  ]
+}
