@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, defineConfig, devices } from '@playwright/test';
-import { EMPTY_URL, GOLDEN_URL } from './e2e/servers.ts';
+import { EMPTY_URL, GOLDEN_URL, LIVE_URL } from './e2e/servers.ts';
 
 // The built client served by the stub agent server (python -m trading_agents), as in production:
-// one server on the golden fixtures, one with no run files so every trial is waiting.
+// one server on the golden fixtures, one with no run files so every trial is waiting, and one in
+// store mode whose market a test moves forward (live.ini). That one starts from an empty store
+// every run and is never reused, so the day it refreshes to is always new.
 // PYTHON picks the interpreter (default python3), e.g. PYTHON=../.venv/bin/python.
 const python = process.env.PYTHON ?? 'python3';
 const e2e = path.resolve(import.meta.dirname, 'e2e');
@@ -61,5 +63,13 @@ export default defineConfig({
     launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [{ name: 'chromium' }],
-  webServer: [server('golden.ini', GOLDEN_URL, true), server('empty.ini', EMPTY_URL)],
+  webServer: [
+    server('golden.ini', GOLDEN_URL, true),
+    server('empty.ini', EMPTY_URL),
+    {
+      ...server('live.ini', LIVE_URL),
+      command: `rm -rf ../var/e2e-live && ${python} -m trading_agents --config ${path.join(e2e, 'live.ini')}`,
+      reuseExistingServer: false,
+    },
+  ],
 });
