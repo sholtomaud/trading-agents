@@ -1,0 +1,53 @@
+# The web client. Build context is the repository root:
+#   docker build -f client/Containerfile --target test .
+#
+# Stages:
+#   deps   Node with the client's locked dependencies (npm ci)
+#   test   CMD: typecheck and unit tests (node --test)
+#   build  the production bundle in /repo/client/dist (vite build)
+#   e2e    Python + Node + Chromium; CMD: Playwright against the real server
+
+ARG NODE_VERSION=26
+ARG PYTHON_VERSION=3.15
+
+FROM node:${NODE_VERSION}-slim AS deps
+ENV CI=true
+WORKDIR /repo/client
+COPY client/package.json client/package-lock.json ./
+RUN npm ci
+
+FROM deps AS test
+# tsconfig.json includes ../contract/types.ts, the generated API types.
+COPY contract /repo/contract
+COPY client /repo/client
+CMD ["sh", "-ec", "npm run typecheck; npm test"]
+
+FROM test AS build
+RUN npm run build
+
+# Playwright needs the server too, so this stage is Python with Node copied in.
+FROM python:${PYTHON_VERSION}-slim AS e2e
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    CI=true \
+    PYTHON=python
+# Node needs libatomic, which the Python image does not ship.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=deps /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+WORKDIR /repo
+COPY server/requirements.txt server/requirements-dev.txt server/
+RUN pip install -r server/requirements-dev.txt
+COPY --from=deps /repo/client/node_modules client/node_modules
+RUN cd client && npx playwright install --with-deps chromium \
+ && rm -rf /var/lib/apt/lists/*
+COPY . .
+COPY --from=build /repo/client/dist client/dist
+WORKDIR /repo/client
+CMD ["npm", "run", "e2e"]
