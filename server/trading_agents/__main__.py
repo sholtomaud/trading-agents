@@ -8,14 +8,19 @@ import uvicorn
 
 from . import config
 from .app import create_app
+from .feed import make_feed
 from .source import RunDirSource
 
 STORE_FILE = 'trading_agents.sqlite3'
 
 
 def build(settings: config.Settings):
+    feed = make_feed(settings)
+    feeds = (feed.run,) if feed is not None else ()
     if settings.data_mode != 'store':
-        return create_app(settings, RunDirSource(settings.runs_dir))
+        app = create_app(settings, RunDirSource(settings.runs_dir), background=feeds)
+        app.state.feed = feed
+        return app
     from .market import ArchiveMarket, FixtureMarket
     from .refresh import Refresher
     from .store import Store
@@ -25,7 +30,8 @@ def build(settings: config.Settings):
               else ArchiveMarket(os.path.join(settings.data_dir, 'downloads')))
     # Takes the Hub's next_seq when its loop starts; each result is broadcast on /ws.
     refresher = Refresher(store, market, interval=settings.refresh_seconds)
-    app = create_app(settings, store, background=(refresher.run_forever,))
+    app = create_app(settings, store, background=(refresher.run_forever, *feeds))
+    app.state.feed = feed
     refresher.on_result = app.state.ctx.publish_refresh
     app.state.refresher = refresher
     if settings.dev_market:
