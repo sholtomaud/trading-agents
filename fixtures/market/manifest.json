@@ -1,0 +1,26 @@
+{
+ "cutoff": "2026-12-15",
+ "source": "https://data.binance.vision/data",
+ "recorded_at": "2026-12-16T10:20:01+00:00",
+ "arrays": {
+  "btc": {
+   "rows": 83520,
+   "first_ms": 1772323200000,
+   "last_ms": 1797378900000
+  },
+  "eth": {
+   "rows": 83520,
+   "first_ms": 1772323200000,
+   "last_ms": 1797378900000
+  },
+  "funding": {
+   "rows": 909,
+   "first_ms": 1769904000001,
+   "last_ms": 1796054400000
+  }
+ },
+ "sha256": {
+  "velez_5m.npz": "58cc4ae4be2eee2465d5102df103a449f5834377336d5f47cb6a9d32896660f6",
+  "carry_series.json": "60de453cace372a19db9e845f226b4a42bd66e6358a8d46d3dc59f5149ebb743"
+ }
+}

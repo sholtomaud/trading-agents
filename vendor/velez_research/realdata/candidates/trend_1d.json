@@ -1,0 +1,53 @@
+{
+ "name": "trend 1d (BTC or cash)",
+ "engine": "trend",
+ "bar": "1d",
+ "lev": 1.0,
+ "fee": 0.0015,
+ "why": "Slow redesign: daily trend + volatility target, no leverage. Halved drawdowns in every window but failed the profit gate.",
+ "splits": {
+  "train": [
+   "2020-08-18",
+   "2024-02-06"
+  ],
+  "val": [
+   "2024-02-06",
+   "2025-06-19"
+  ],
+  "test": [
+   "2025-06-19",
+   "2026-10-31"
+  ]
+ },
+ "test": {
+  "strategy": {
+   "sharpe": -0.15,
+   "total_return": -0.058,
+   "cagr": -0.043,
+   "max_dd": 0.277,
+   "trades": 19
+  },
+  "buy_and_hold": {
+   "sharpe": -0.32,
+   "total_return": -0.259,
+   "cagr": -0.197,
+   "max_dd": 0.53,
+   "trades": 1
+  }
+ },
+ "trials": 27000,
+ "genome": [
+  0.3391920263731043,
+  1.2142983752497691,
+  3.5841148127184947,
+  1.651691296790219,
+  0.3084943631931035,
+  0.38110003846098406,
+  1.1238587290330393,
+  -1.7912308228410456,
+  0.33967330563446335
+ ],
+ "frozen_on": "2026-12-02",
+ "trial_start": "2026-12-02",
+ "trial_days": 90
+}

@@ -1,0 +1,9 @@
+{
+ "name": "funding carry BTC+ETH",
+ "engine": "carry",
+ "coins": ["BTC", "ETH"],
+ "notional_per_coin": 0.5,
+ "trial_start": "2026-12-07",
+ "why": "Only design in this project that stayed profitable out of sample after fees: walk-forward 2021-03 to 2026-11 positive in every one of 160 settings tried and with costs doubled. Simplest version frozen: always hold BTC and ETH long spot / short perp, half the capital each, no parameters fitted. Needs a margin mode that lets the spot coins back the short perps (Binance portfolio margin), so the whole capital is hedged notional.",
+ "caveat": "Market-neutral carry, not a directional edge. It earned 40% in 2021 and 13% in 2024, but only about 5% in 2025 and 2% in 2026 to date, roughly what cash pays. Exchange risk (funds held on one exchange) is not in these numbers."
+}
