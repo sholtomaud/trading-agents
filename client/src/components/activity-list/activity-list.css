@@ -1,0 +1,67 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+:host section {
+  height: 100%;
+}
+
+:host .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+:host ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+:host li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+:host .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateY(-1px);
+}
+
+:host .dot[data-kind='position_closed'],
+:host .dot[data-kind='day_closed'] {
+  background: var(--up);
+}
+
+:host .dot[data-kind='trial_started'],
+:host .dot[data-kind='resumed'] {
+  background: var(--muted);
+}
+
+:host .dot[data-kind='data_late'],
+:host .dot[data-kind='funding_published'] {
+  background: var(--warn);
+}
+
+:host .dot[data-kind='halted'],
+:host .dot[data-kind='error'] {
+  background: var(--down);
+}
+
+:host .msg {
+  overflow-wrap: anywhere;
+}
+
+:host time {
+  font-size: 12px;
+  color: var(--faint);
+  white-space: nowrap;
+}
