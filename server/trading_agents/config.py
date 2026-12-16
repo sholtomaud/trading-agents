@@ -5,12 +5,15 @@ import configparser
 import os
 from dataclasses import dataclass, field
 
+DATA_MODES = ('stub', 'store')
+MARKETS = ('archive', 'fixtures')
+
 SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_ROOT = os.path.dirname(SERVER_DIR)
 
 DEFAULTS = {
     'server': {'host': '127.0.0.1', 'port': '8000', 'static_dir': '', 'heartbeat_seconds': '15'},
-    'data': {'dir': '../var', 'runs_dir': '../fixtures/golden'},
+    'data': {'dir': '../var', 'runs_dir': '../fixtures/golden', 'mode': 'stub', 'market': 'archive'},
     'feed': {'kind': 'none'},
 }
 
@@ -24,6 +27,8 @@ class Settings:
     data_dir: str = os.path.join(REPO_ROOT, 'var')
     runs_dir: str = os.path.join(REPO_ROOT, 'fixtures', 'golden')
     feed: str = 'none'
+    data_mode: str = 'stub'
+    market: str = 'archive'
     extra: dict = field(default_factory=dict)
 
 
@@ -46,6 +51,12 @@ def load(path: str | None = None) -> Settings:
         return p if os.path.isabs(p) else os.path.normpath(os.path.join(base, p))
 
     static = cp.get('server', 'static_dir').strip()
+    mode = cp.get('data', 'mode').strip().lower()
+    market = cp.get('data', 'market').strip().lower()
+    if mode not in DATA_MODES:
+        raise ValueError(f'[data] mode = {mode!r}: expected one of {", ".join(DATA_MODES)}')
+    if market not in MARKETS:
+        raise ValueError(f'[data] market = {market!r}: expected one of {", ".join(MARKETS)}')
     extra = {s: dict(cp.items(s)) for s in cp.sections() if s not in DEFAULTS}
     return Settings(
         host=cp.get('server', 'host'),
@@ -55,5 +66,7 @@ def load(path: str | None = None) -> Settings:
         data_dir=resolve(cp.get('data', 'dir')),
         runs_dir=resolve(cp.get('data', 'runs_dir')),
         feed=cp.get('feed', 'kind').strip().lower(),
+        data_mode=mode,
+        market=market,
         extra=extra,
     )
