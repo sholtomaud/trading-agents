@@ -4,6 +4,12 @@ Every broadcast message takes the next `seq`. A snapshot is per connection, so i
 take a number of its own: it carries the seq of the last broadcast, and the next message the
 client receives is that plus one. Heartbeats are broadcast too, so every client sees the same
 gap-free sequence.
+
+A seq can be reserved before its message is sent: `Refresher.apply` numbers the events it stores
+with `next_seq()`, and they go out later with `publish('event', e, seq=e.seq)`, so an event's seq
+is its envelope's seq. Nothing may take a seq in between (apply and the publishing run on the
+event loop with no await between them). A reserved seq that is never published (an apply that
+failed) is skipped by the next plain publish: clients see the gap and resync from a snapshot.
 """
 from __future__ import annotations
 
@@ -26,7 +32,8 @@ class Hub:
     def __init__(self, start_seq: int = 0, clock: Callable[[], dt.datetime] = utcnow,
                  server_id: str | None = None):
         self.server_id = server_id or uuid.uuid4().hex
-        self.seq = start_seq
+        self.seq = start_seq   # the last seq taken, sent or reserved
+        self.sent = start_seq  # the last seq broadcast
         self.clock = clock
         self._subs: set[asyncio.Queue[str | None]] = set()
         self._last_sent = time.monotonic()
@@ -44,12 +51,22 @@ class Hub:
         self._subs.discard(q)
 
     def next_seq(self) -> int:
+        """Reserve the next seq; publish its message with `publish(..., seq=n)`."""
         self.seq += 1
         return self.seq
 
-    def publish(self, type_: str, data: Any) -> Any:
-        """Broadcast one message to every subscriber; returns the envelope."""
-        env = message(type_, self.next_seq(), self.clock(), data)
+    def publish(self, type_: str, data: Any, seq: int | None = None) -> Any:
+        """Broadcast one message to every subscriber; returns the envelope.
+
+        With `seq`, send under a seq reserved earlier with next_seq(), once and in order;
+        without, take the next seq.
+        """
+        if seq is None:
+            seq = self.next_seq()
+        elif not self.sent < seq <= self.seq:
+            raise ValueError(f'seq {seq} is not reserved and unsent (sent {self.sent}, reserved {self.seq})')
+        env = message(type_, seq, self.clock(), data)
+        self.sent = seq
         text = env.model_dump_json()
         for q in list(self._subs):
             try:
@@ -63,7 +80,7 @@ class Hub:
 
     def snapshot(self, status: Any, trials: list[Any], events: list[Any]) -> SnapshotMessage:
         data = SnapshotData(server_id=self.server_id, status=status, trials=trials, events=events)
-        return SnapshotMessage(seq=self.seq, ts=self.clock(), data=data)
+        return SnapshotMessage(seq=self.sent, ts=self.clock(), data=data)
 
     async def heartbeat_loop(self, interval: float) -> None:
         """Send a heartbeat whenever `interval` seconds pass with nothing else sent."""
