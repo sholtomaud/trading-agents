@@ -1,0 +1,108 @@
+:host {
+  display: block;
+}
+
+:host .panel {
+  padding: 6px 20px;
+}
+
+:host table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+:host th {
+  padding: 12px 12px 10px 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+:host td {
+  padding: 14px 12px 14px 0;
+  border-top: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+:host th:first-child,
+:host td:first-child,
+:host th.l,
+:host td.l {
+  text-align: left;
+}
+
+:host th:last-child,
+:host td:last-child {
+  padding-right: 0;
+}
+
+:host td.name a {
+  font-weight: 650;
+  color: var(--text);
+  white-space: normal;
+}
+
+:host td .badge {
+  margin-right: 4px;
+}
+
+:host td.pnl,
+:host td.ret {
+  font-weight: 650;
+}
+
+/* Narrow screens: each trial becomes a small card of label and value pairs. */
+@media (max-width: 760px) {
+  :host thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :host table,
+  :host tbody,
+  :host tr,
+  :host td {
+    display: block;
+  }
+
+  :host tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  :host tbody tr:first-child {
+    border-top: 0;
+  }
+
+  :host td,
+  :host td:first-child {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  :host td.name {
+    grid-column: 1 / -1;
+    font-size: 15px;
+  }
+
+  :host td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--faint);
+  }
+}

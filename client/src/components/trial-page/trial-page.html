@@ -1,0 +1,31 @@
+<div class="page-head">
+  <div class="title-row">
+    <h1></h1>
+    <div class="badges"></div>
+  </div>
+  <p data-testid="subtitle"></p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <div class="caveat-slot"></div>
+  <kpi-row></kpi-row>
+  <section class="panel chart-panel" aria-labelledby="equity-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="equity-title">Equity against BTC buy-and-hold</h2>
+      <span class="hint">daily marks after fees and funding</span>
+    </div>
+    <div class="chart-slot"></div>
+  </section>
+  <div class="lower">
+    <trades-table></trades-table>
+    <section class="panel candidate" aria-labelledby="candidate-title">
+      <h2 class="panel-title" id="candidate-title">Candidate</h2>
+      <p class="why"></p>
+      <dl class="details"></dl>
+      <div class="config" role="group" aria-labelledby="config-title">
+        <h3 id="config-title">Config values</h3>
+        <dl class="num"></dl>
+      </div>
+    </section>
+  </div>
+</div>
