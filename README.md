@@ -57,7 +57,7 @@ The whole app as one image (server plus built client, port 8000):
 make -C server smoke CONTAINER=docker    # builds the runtime image, starts it, fetches /api/trials and /
 ```
 
-`make up` and `make down` (running the app on a Mac) come in work package 7.
+To keep it running on a Mac, see [Run it on a Mac](#run-it-on-a-mac).
 
 Without containers, for quick iteration only:
 
@@ -68,3 +68,40 @@ Without containers, for quick iteration only:
 .venv/bin/python vendor/velez_research/tests/test_research.py
 (cd client && npm run typecheck && npm test)
 ```
+
+## Run it on a Mac
+
+Needs an Apple silicon Mac (Apple recommends macOS 26 for `container`), Apple's [`container`](https://github.com/apple/container) CLI (installed from its release package) and the Xcode command line tools (for `make`, `git` and `python3`). Then, from a fresh clone:
+
+```bash
+git clone https://github.com/sholtomaud/trading-agents && cd trading-agents
+make up                       # http://127.0.0.1:8000
+```
+
+`make up` starts the `container` services (`container system start`), builds the runtime image (server plus built client), and runs it detached as `trading-agents`, published on `127.0.0.1:8000` only. The first build takes a few minutes; later ones use the cache. Run `make up` again after `git pull` to rebuild and restart.
+
+The app replays the three frozen paper trials from the public Binance archive (data.binance.vision) into a SQLite store, checks for a new complete day every hour, and shows live prices from Binance's public stream. No keys are needed: it is paper trading only.
+
+| | |
+| --- | --- |
+| Settings | `server/config.ini`, written from [`deploy/config.mac.ini`](deploy/config.mac.ini) by the first `make up` and never overwritten. Edit it, then `make up`. It is git-ignored; never put secrets in it. |
+| Data | `var/` in the clone, mounted into the container: `var/trading_agents.sqlite3` (the store) and `var/downloads/` (archive files). It survives `make down`, rebuilds and reboots. Delete `var/` to replay from scratch. |
+| Status | `make status` shows the container and asks `/api/health`. |
+| Logs | `make logs` follows the server's log. |
+| Stop | `make down` stops and removes the container; the data stays. |
+| Start at login | `make install-agent` installs a launchd agent (`~/Library/LaunchAgents/com.trading-agents.plist`, rendered from [`deploy/com.trading-agents.plist`](deploy/com.trading-agents.plist)) that runs `make up` at every login; its log is `~/Library/Logs/trading-agents/agent.log`. `make uninstall-agent` removes it. |
+
+Docker works too: `make up CONTAINER=docker` (add `BUILD_FLAGS=--network=host` behind a proxy). Set `PORT=8080` to publish on another port.
+
+Phone access is still an open decision ([plan](docs/web-app-plan.md#decisions-still-open)): the site is for UAT on the Mac itself. To try it from a phone on the same network you would have to publish it on the Mac's LAN address, which `make up` deliberately does not do.
+
+### Scheduled bots
+
+| Workflow | When | What |
+| --- | --- | --- |
+| [`paper-data.yml`](.github/workflows/paper-data.yml) | Daily 03:30 UTC | Replays the three trials from the archive and commits `runs/forward_*.json` to the `data` branch, the record when the Mac is off |
+| [`fixture-refresh.yml`](.github/workflows/fixture-refresh.yml) | Monthly, on the 2nd | Re-records fixtures to the end of the previous month and opens a pull request from `bot/fixture-refresh` (sealed files: a maintainer reviews and re-seals) |
+| [`dependabot.yml`](.github/dependabot.yml) | Weekly | pip (`server/`), npm (`client/`) and GitHub Actions updates |
+| [`uplift.yml`](.github/workflows/uplift.yml) | Weekly | agentic-uplift audit, uploaded as the `agentic-uplift-report` artifact |
+
+Each can also be run by hand (`workflow_dispatch`). No bot pushes to `main`.
