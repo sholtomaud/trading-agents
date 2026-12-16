@@ -1,0 +1,141 @@
+:host {
+  display: block;
+}
+
+:host .title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+:host .title-row h1 {
+  overflow-wrap: anywhere;
+}
+
+:host .badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:host .content {
+  display: grid;
+  gap: 20px;
+}
+
+:host .content[hidden],
+:host .notice:empty,
+:host .caveat-slot:empty {
+  display: none;
+}
+
+:host kpi-row .kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 700px) {
+  :host kpi-row .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+:host .panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+:host .hint {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+:host .lower {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--gap);
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  :host .lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+:host .caveat {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--warn) 80%, var(--text));
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+}
+
+:host .caveat svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+:host .candidate .why {
+  margin: 10px 0 14px;
+  color: var(--muted);
+}
+
+:host dl {
+  margin: 0;
+}
+
+:host dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+:host dt {
+  color: var(--muted);
+}
+
+:host dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+:host .config {
+  margin-top: 16px;
+}
+
+:host .config h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+:host .config dt {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+:host .config dd {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+:host .missing h1 {
+  margin-bottom: 4px;
+}
