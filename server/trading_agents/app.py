@@ -44,6 +44,18 @@ class Context:
             self.feed = state
             self.hub.publish('status', self.status())
 
+    def publish_refresh(self, result: Any) -> None:
+        """Broadcast what a refresh changed (Refresher.on_result), then a status for its data_as_of.
+
+        Events go out under the seqs apply() reserved for them, before anything else takes one.
+        Call on the event loop straight after apply, with no await in between.
+        """
+        if not result.changed:
+            return
+        for type_, data in result.messages():
+            self.hub.publish(type_, data, seq=data.seq if type_ == 'event' else None)
+        self.hub.publish('status', self.status())
+
 
 Background = Callable[[Context], Awaitable[None]]
 

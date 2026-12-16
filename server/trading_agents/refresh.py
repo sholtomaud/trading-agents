@@ -15,6 +15,7 @@ with no await between them, so the Hub's counter is only ever touched from the l
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime as dt
 import itertools
 import json
@@ -93,6 +94,7 @@ class Refresher:
         self.store, self.market, self.clock = store, market, clock
         self.next_seq = next_seq
         self.interval, self.on_result, self.engine = interval, on_result, engine
+        self._wake: asyncio.Event | None = None
 
     # -- one refresh -------------------------------------------------------------------------
 
@@ -241,10 +243,14 @@ class Refresher:
         """
         if self.next_seq is None:
             self.next_seq = ctx.hub.next_seq
+        self._wake = asyncio.Event()
         while True:
+            self._wake.clear()
             try:
                 plan = await asyncio.to_thread(self.prepare)
                 result = self.apply(plan)
+                # Before on_result, so a status it sends carries the next check.
+                ctx.next_refresh_at = self.clock() + dt.timedelta(seconds=self.interval)
                 if self.on_result is not None:
                     self.on_result(result)
             except asyncio.CancelledError:
@@ -252,4 +258,10 @@ class Refresher:
             except Exception:  # noqa: BLE001 - an engine failure must not stop the schedule
                 log.exception('refresh failed')
             ctx.next_refresh_at = self.clock() + dt.timedelta(seconds=self.interval)
-            await asyncio.sleep(self.interval)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._wake.wait(), self.interval)
+
+    def wake(self) -> None:
+        """Run the next check now instead of at the end of the interval. Call on the event loop."""
+        if self._wake is not None:
+            self._wake.set()

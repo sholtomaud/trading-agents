@@ -21,11 +21,16 @@ def build(settings: config.Settings):
     from .store import Store
 
     store = Store(os.path.join(settings.data_dir, STORE_FILE))
-    market = (FixtureMarket() if settings.market == 'fixtures'
+    market = (FixtureMarket(cutoff=settings.market_cutoff) if settings.market == 'fixtures'
               else ArchiveMarket(os.path.join(settings.data_dir, 'downloads')))
-    refresher = Refresher(store, market)  # takes the Hub's next_seq when its loop starts
+    # Takes the Hub's next_seq when its loop starts; each result is broadcast on /ws.
+    refresher = Refresher(store, market, interval=settings.refresh_seconds)
     app = create_app(settings, store, background=(refresher.run_forever,))
+    refresher.on_result = app.state.ctx.publish_refresh
     app.state.refresher = refresher
+    if settings.dev_market:
+        from .dev import add_market_controls
+        add_market_controls(app, refresher)
     return app
 
 

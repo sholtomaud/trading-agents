@@ -2,19 +2,23 @@
 from __future__ import annotations
 
 import configparser
+import datetime as dt
 import os
 from dataclasses import dataclass, field
 
 DATA_MODES = ('stub', 'store')
 MARKETS = ('archive', 'fixtures')
+FEEDS = ('binance', 'fake', 'none')
 
 SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_ROOT = os.path.dirname(SERVER_DIR)
 
 DEFAULTS = {
     'server': {'host': '127.0.0.1', 'port': '8000', 'static_dir': '', 'heartbeat_seconds': '15'},
-    'data': {'dir': '../var', 'runs_dir': '../fixtures/golden', 'mode': 'stub', 'market': 'archive'},
+    'data': {'dir': '../var', 'runs_dir': '../fixtures/golden', 'mode': 'stub', 'market': 'archive',
+             'refresh_seconds': '3600', 'cutoff': ''},
     'feed': {'kind': 'none'},
+    'dev': {'market_controls': 'false'},
 }
 
 
@@ -29,6 +33,9 @@ class Settings:
     feed: str = 'none'
     data_mode: str = 'stub'
     market: str = 'archive'
+    refresh_seconds: float = 3600.0
+    market_cutoff: dt.date | None = None  # fixtures market only: pretend the archive ends here
+    dev_market: bool = False              # fixtures market only: POST /api/dev/market moves the cutoff
     extra: dict = field(default_factory=dict)
 
 
@@ -57,6 +64,13 @@ def load(path: str | None = None) -> Settings:
         raise ValueError(f'[data] mode = {mode!r}: expected one of {", ".join(DATA_MODES)}')
     if market not in MARKETS:
         raise ValueError(f'[data] market = {market!r}: expected one of {", ".join(MARKETS)}')
+    feed = cp.get('feed', 'kind').strip().lower()
+    if feed not in FEEDS:
+        raise ValueError(f'[feed] kind = {feed!r}: expected one of {", ".join(FEEDS)}')
+    cutoff = cp.get('data', 'cutoff').strip()
+    dev_market = cp.getboolean('dev', 'market_controls')
+    if (cutoff or dev_market) and market != 'fixtures':
+        raise ValueError('[data] cutoff and [dev] market_controls need [data] market = fixtures')
     extra = {s: dict(cp.items(s)) for s in cp.sections() if s not in DEFAULTS}
     return Settings(
         host=cp.get('server', 'host'),
@@ -65,8 +79,11 @@ def load(path: str | None = None) -> Settings:
         heartbeat_seconds=cp.getfloat('server', 'heartbeat_seconds'),
         data_dir=resolve(cp.get('data', 'dir')),
         runs_dir=resolve(cp.get('data', 'runs_dir')),
-        feed=cp.get('feed', 'kind').strip().lower(),
+        feed=feed,
         data_mode=mode,
         market=market,
+        refresh_seconds=cp.getfloat('data', 'refresh_seconds'),
+        market_cutoff=dt.date.fromisoformat(cutoff) if cutoff else None,
+        dev_market=dev_market,
         extra=extra,
     )
