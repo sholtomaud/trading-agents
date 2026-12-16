@@ -40,6 +40,11 @@ describe('trialRiskStats', () => {
     assert.strictEqual(s['Funding'], undefined);
   });
 
+  test('a trial that never fell has no worst day', () => {
+    const s = byLabel(trialRiskStats({ ...trend, equity: series(10000, 10000, 10100) })!);
+    assert.strictEqual(s['Worst day'], 'no down day | of 2 daily returns');
+  });
+
   test('a historical VaR once there are 20 daily returns', () => {
     const values = [10000];
     for (let i = 0; i < 20; i++) values.push(values.at(-1)! * (i === 3 ? 0.9 : i === 7 ? 0.95 : 1.01));

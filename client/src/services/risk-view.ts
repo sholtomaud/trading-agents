@@ -65,7 +65,7 @@ export function trialRiskStats(t: Trial): RiskStat[] | null {
     { label: 'Max drawdown', value: unsigned(maxDrawdown(t)), sub: `since ${t.equity[0][0]}` },
     {
       label: 'Worst day',
-      value: worst ? `${pct(worst.ret)} on ${shortDate(worst.date)}` : '—',
+      value: worst && worst.ret < 0 ? `${pct(worst.ret)} on ${shortDate(worst.date)}` : 'no down day',
       sub: `of ${returns.length} daily return${returns.length === 1 ? '' : 's'}`,
     },
     v
