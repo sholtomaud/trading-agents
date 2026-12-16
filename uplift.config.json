@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "projectName": "trading-agents",
+  "proofLock": {
+    "harnessPaths": [
+      ".github/CODEOWNERS",
+      ".github/workflows/ci.yml",
+      ".github/workflows/verify.yml",
+      ".githooks/pre-commit",
+      ".githooks/commit-msg",
+      ".githooks/pre-push",
+      "uplift.config.json",
+      "server/requirements.txt",
+      "server/requirements-dev.txt",
+      "client/package.json",
+      "tools/fixtures.py",
+      "tools/contract.py",
+      "fixtures/market/manifest.json",
+      "fixtures/market/carry_series.json",
+      "fixtures/golden/forward_hourly_5x.json",
+      "fixtures/golden/forward_trend_1d.json",
+      "fixtures/golden/forward_carry_btc_eth.json",
+      "vendor/velez_research/requirements.txt",
+      "vendor/velez_research/realdata/candidates/hourly_5x.json",
+      "vendor/velez_research/realdata/candidates/trend_1d.json",
+      "vendor/velez_research/carry/candidates/carry_btc_eth.json"
+    ],
+    "testRoots": [
+      "tests",
+      "server/tests",
+      "client/tests",
+      "client/e2e",
+      "vendor/velez_research"
+    ],
+    "testFilePatterns": [
+      ".py",
+      ".test.ts",
+      ".spec.ts"
+    ]
+  },
+  "limits": {
+    "securityDays": 7,
+    "bugDays": 30,
+    "featureDays": 180
+  },
+  "gate": {
+    "maxOpenAgentPrs": 2,
+    "requireProofSeal": true
+  },
+  "costs": {
+    "monthlyAgenticBudget": 50
+  }
+}
