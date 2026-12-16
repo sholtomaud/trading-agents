@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:;"
+    />
+    <meta name="theme-color" content="#0b0f14" />
+    <base href="%BASE_URL%" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Trading Agents</title>
+    <script type="module" src="src/main.ts"></script>
+  </head>
+  <body>
+    <div id="router-outlet"></div>
+  </body>
+</html>

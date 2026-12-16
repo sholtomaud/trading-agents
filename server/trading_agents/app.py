@@ -1,0 +1,171 @@
+"""The FastAPI app: read-only REST endpoints and the /ws stream (docs/schema-v0.md)."""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import datetime as dt
+import os
+from dataclasses import dataclass, field
+from typing import Any, Awaitable, Callable, Literal
+
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.openapi.utils import get_openapi
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+from . import __version__, contract
+from . import trials as T
+from .config import Settings
+from .models import Candidate, Event, Status, Trade, Trial, TrialSummary
+from .source import TrialSource
+from .stream import Hub, utcnow
+
+EVENTS_IN_SNAPSHOT = 50
+
+
+@dataclass
+class Context:
+    """Everything a request handler or background task needs."""
+    settings: Settings
+    source: TrialSource
+    hub: Hub
+    started_at: dt.datetime = field(default_factory=utcnow)
+    feed: Literal['ok', 'lagging', 'down'] = 'ok'
+    next_refresh_at: dt.datetime | None = None
+
+    def status(self) -> Status:
+        return Status(version=__version__, started_at=self.started_at, data_as_of=self.source.data_as_of(),
+                      feed=self.feed, next_refresh_at=self.next_refresh_at)
+
+    def trials(self) -> list[Trial]:
+        return [t for t in (self.source.trial(i) for i in self.source.trial_ids()) if t is not None]
+
+    def set_feed(self, state: Literal['ok', 'lagging', 'down']) -> None:
+        if state != self.feed:
+            self.feed = state
+            self.hub.publish('status', self.status())
+
+
+Background = Callable[[Context], Awaitable[None]]
+
+
+def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
+               background: tuple[Background, ...] = ()) -> FastAPI:
+    """Build the app. `background` tasks run for the app's lifetime (scheduler, price feed)."""
+    if hub is None:
+        hub = Hub(start_seq=max((e.seq for e in source.events()), default=0))
+    ctx = Context(settings=settings, source=source, hub=hub)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        tasks = [asyncio.create_task(hub.heartbeat_loop(settings.heartbeat_seconds))]
+        tasks += [asyncio.create_task(job(ctx)) for job in background]
+        try:
+            yield
+        finally:
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    app = FastAPI(title=contract.TITLE, version=__version__, lifespan=lifespan,
+                  description='Paper-trading agents: frozen candidates replayed on public Binance data. '
+                              'Read-only in v0. The /ws stream is described in /asyncapi.json; its message '
+                              'models are also listed in the components below.')
+    app.state.ctx = ctx
+
+    def need(tid: str) -> Trial:
+        t = source.trial(tid)
+        if t is None:
+            raise HTTPException(404, f'no trial {tid!r}')
+        return t
+
+    @app.get('/api/health', response_model=Status, tags=['status'])
+    def health() -> Status:
+        return ctx.status()
+
+    @app.get('/api/trials', response_model=list[TrialSummary], tags=['trials'])
+    def list_trials() -> list[TrialSummary]:
+        return [T.summary(t) for t in ctx.trials()]
+
+    @app.get('/api/trials/{trial_id}', response_model=Trial, tags=['trials'])
+    def get_trial(trial_id: str) -> Trial:
+        return need(trial_id)
+
+    @app.get('/api/trials/{trial_id}/run', tags=['trials'],
+             responses={200: {'description': 'The velez-run/v1 document, byte for byte what the engine wrote',
+                              'content': {'application/json': {'schema': {'type': 'object'}}}}})
+    def get_run(trial_id: str) -> Response:
+        need(trial_id)
+        raw = source.run_bytes(trial_id)
+        if raw is None:
+            raise HTTPException(404, f'{trial_id} has no complete day yet')
+        return Response(raw, media_type='application/json')
+
+    @app.get('/api/trials/{trial_id}/trades', response_model=list[Trade], tags=['trials'])
+    def get_trades(trial_id: str, state: Literal['open', 'closed'] | None = None) -> list[Trade]:
+        need(trial_id)
+        ts = source.trades(trial_id)
+        if state == 'open':
+            ts = [t for t in ts if t.exit_time is None]
+        elif state == 'closed':
+            ts = [t for t in ts if t.exit_time is not None]
+        return ts
+
+    @app.get('/api/events', response_model=list[Event], tags=['events'])
+    def get_events(limit: int = Query(50, ge=1, le=1000), before_seq: int | None = None) -> list[Event]:
+        evs = [e for e in source.events() if before_seq is None or e.seq < before_seq]
+        return sorted(evs, key=lambda e: e.seq, reverse=True)[:limit]
+
+    @app.get('/api/candidates', response_model=list[Candidate], tags=['trials'])
+    def get_candidates() -> list[Candidate]:
+        return source.candidates()
+
+    @app.get('/asyncapi.json', include_in_schema=False)
+    def get_asyncapi() -> JSONResponse:
+        return JSONResponse(contract.asyncapi())
+
+    @app.websocket('/ws')
+    async def ws(socket: WebSocket) -> None:
+        await socket.accept()
+        # Subscribe before building the snapshot, with no await in between, so nothing is missed.
+        q = hub.subscribe()
+        try:
+            evs = sorted(source.events(), key=lambda e: e.seq)[-EVENTS_IN_SNAPSHOT:]
+            snap = hub.snapshot(ctx.status(), ctx.trials(), evs)
+            await socket.send_text(snap.model_dump_json())
+            while True:
+                text = await q.get()
+                if text is None:
+                    await socket.close(code=1013)  # too far behind: reconnect for a fresh snapshot
+                    return
+                await socket.send_text(text)
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+        finally:
+            hub.unsubscribe(q)
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            spec = get_openapi(title=app.title, version=app.version, description=app.description, routes=app.routes)
+            app.openapi_schema = contract.add_stream_components(spec)
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
+
+    if settings.static_dir and os.path.isdir(settings.static_dir):
+        _serve_client(app, settings.static_dir)
+    return app
+
+
+def _serve_client(app: FastAPI, root: str) -> None:
+    """Serve the built client; unknown paths get index.html so the client router handles them."""
+    root = os.path.realpath(root)
+    index = os.path.join(root, 'index.html')
+
+    @app.get('/{path:path}', include_in_schema=False)
+    def client(path: str) -> FileResponse:
+        if path.startswith(('api/', 'ws')):
+            raise HTTPException(404)
+        full = os.path.realpath(os.path.join(root, path))
+        if path and full.startswith(root + os.sep) and os.path.isfile(full):
+            return FileResponse(full)
+        return FileResponse(index)

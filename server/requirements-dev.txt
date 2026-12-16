@@ -1,0 +1,3 @@
+# Test-only: the client behind FastAPI's TestClient (httpx2, from the Pydantic team).
+-r requirements.txt
+httpx2==2.18.1

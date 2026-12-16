@@ -1,0 +1,1365 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Trading Agents",
+    "description": "Paper-trading agents: frozen candidates replayed on public Binance data. Read-only in v0. The /ws stream is described in /asyncapi.json; its message models are also listed in the components below.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "List Trials",
+        "operationId": "list_trials_api_trials_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrialSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Trials Api Trials Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials/{trial_id}": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Trial",
+        "operationId": "get_trial_api_trials__trial_id__get",
+        "parameters": [
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trial Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trial"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials/{trial_id}/run": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Run",
+        "operationId": "get_run_api_trials__trial_id__run_get",
+        "parameters": [
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trial Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The velez-run/v1 document, byte for byte what the engine wrote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials/{trial_id}/trades": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Trades",
+        "operationId": "get_trades_api_trials__trial_id__trades_get",
+        "parameters": [
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trial Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Trade"
+                  },
+                  "title": "Response Get Trades Api Trials  Trial Id  Trades Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Get Events",
+        "operationId": "get_events_api_events_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Seq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "title": "Response Get Events Api Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/candidates": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Candidates",
+        "operationId": "get_candidates_api_candidates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Candidate"
+                  },
+                  "type": "array",
+                  "title": "Response Get Candidates Api Candidates Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Benchmark": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "equity"
+        ],
+        "title": "Benchmark"
+      },
+      "Candidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine"
+          },
+          "trial_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Trial Start"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "trial_start",
+          "why"
+        ],
+        "title": "Candidate",
+        "description": "A frozen candidate definition as stored in velez-agent, without its genome."
+      },
+      "Event": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "trial_started",
+              "day_closed",
+              "position_opened",
+              "position_closed",
+              "data_late",
+              "funding_published",
+              "halted",
+              "resumed",
+              "error"
+            ],
+            "title": "Kind"
+          },
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "ts",
+          "kind",
+          "trial_id",
+          "message"
+        ],
+        "title": "Event"
+      },
+      "EventMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "default": "event",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Event"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "EventMessage",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HeartbeatData": {
+        "properties": {},
+        "title": "HeartbeatData",
+        "type": "object"
+      },
+      "HeartbeatMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "heartbeat",
+            "default": "heartbeat",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HeartbeatData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "HeartbeatMessage",
+        "type": "object"
+      },
+      "MarkData": {
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "equity": {
+            "title": "Equity",
+            "type": "number"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          }
+        },
+        "required": [
+          "trial_id",
+          "date",
+          "equity",
+          "benchmark"
+        ],
+        "title": "MarkData",
+        "type": "object"
+      },
+      "MarkMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "mark",
+            "default": "mark",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MarkData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "MarkMessage",
+        "type": "object"
+      },
+      "PriceData": {
+        "properties": {
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "t": {
+            "format": "date-time",
+            "title": "T",
+            "type": "string"
+          },
+          "close": {
+            "title": "Close",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "t",
+          "close"
+        ],
+        "title": "PriceData",
+        "type": "object"
+      },
+      "PriceMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "price",
+            "default": "price",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PriceData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "PriceMessage",
+        "type": "object"
+      },
+      "SnapshotData": {
+        "properties": {
+          "server_id": {
+            "title": "Server Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "title": "Trials",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "server_id",
+          "status",
+          "trials",
+          "events"
+        ],
+        "title": "SnapshotData",
+        "type": "object"
+      },
+      "SnapshotMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "snapshot",
+            "default": "snapshot",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SnapshotData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "SnapshotMessage",
+        "type": "object"
+      },
+      "Status": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "mode": {
+            "type": "string",
+            "const": "paper",
+            "title": "Mode",
+            "default": "paper"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "feed": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed"
+          },
+          "next_refresh_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Refresh At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "mode",
+          "started_at",
+          "data_as_of",
+          "feed",
+          "next_refresh_at"
+        ],
+        "title": "Status"
+      },
+      "StatusMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "status",
+            "default": "status",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "StatusMessage",
+        "type": "object"
+      },
+      "StreamMessage": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SnapshotMessage"
+          },
+          {
+            "$ref": "#/components/schemas/MarkMessage"
+          },
+          {
+            "$ref": "#/components/schemas/TradeMessage"
+          },
+          {
+            "$ref": "#/components/schemas/TrialMessage"
+          },
+          {
+            "$ref": "#/components/schemas/EventMessage"
+          },
+          {
+            "$ref": "#/components/schemas/PriceMessage"
+          },
+          {
+            "$ref": "#/components/schemas/StatusMessage"
+          },
+          {
+            "$ref": "#/components/schemas/HeartbeatMessage"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "snapshot": "#/components/schemas/SnapshotMessage",
+            "mark": "#/components/schemas/MarkMessage",
+            "trade": "#/components/schemas/TradeMessage",
+            "trial": "#/components/schemas/TrialMessage",
+            "event": "#/components/schemas/EventMessage",
+            "price": "#/components/schemas/PriceMessage",
+            "status": "#/components/schemas/StatusMessage",
+            "heartbeat": "#/components/schemas/HeartbeatMessage"
+          }
+        },
+        "title": "StreamMessage"
+      },
+      "Trade": {
+        "properties": {
+          "trial_id": {
+            "type": "string",
+            "title": "Trial Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "Position in the run file's trades array"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "description": "BTCUSDT, or the coin for carry legs"
+          },
+          "entry_time": {
+            "type": "string",
+            "title": "Entry Time"
+          },
+          "exit_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Time"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "notional": {
+            "type": "number",
+            "title": "Notional"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "trial_id",
+          "index",
+          "symbol",
+          "entry_time",
+          "exit_time",
+          "side",
+          "entry_price",
+          "exit_price",
+          "notional",
+          "fee",
+          "pnl"
+        ],
+        "title": "Trade",
+        "description": "A velez-run/v1 trade plus where it came from. Open positions have exit_time, exit_price and pnl null."
+      },
+      "TradeData": {
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "trade": {
+            "$ref": "#/components/schemas/Trade"
+          }
+        },
+        "required": [
+          "trial_id",
+          "trade"
+        ],
+        "title": "TradeData",
+        "type": "object"
+      },
+      "TradeMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "trade",
+            "default": "trade",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TradeData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "TradeMessage",
+        "type": "object"
+      },
+      "Trial": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "trial_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Trial Start"
+          },
+          "planned_days": {
+            "type": "integer",
+            "title": "Planned Days"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "halted"
+            ],
+            "title": "Status"
+          },
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital"
+          },
+          "open_positions": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "type": "array",
+            "title": "Open Positions"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          },
+          "fees_paid": {
+            "type": "number",
+            "title": "Fees Paid"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Benchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "bar",
+          "frozen_on",
+          "trial_start",
+          "planned_days",
+          "why",
+          "caveat",
+          "status",
+          "start_capital",
+          "open_positions",
+          "trade_count",
+          "fees_paid",
+          "data_as_of",
+          "estimated",
+          "equity",
+          "benchmark"
+        ],
+        "title": "Trial",
+        "description": "One frozen candidate on forward paper trial."
+      },
+      "TrialMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "trial",
+            "default": "trial",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Trial"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "TrialMessage",
+        "type": "object"
+      },
+      "TrialSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "trial_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Trial Start"
+          },
+          "planned_days": {
+            "type": "integer",
+            "title": "Planned Days"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "halted"
+            ],
+            "title": "Status"
+          },
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital"
+          },
+          "open_positions": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "type": "array",
+            "title": "Open Positions"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          },
+          "fees_paid": {
+            "type": "number",
+            "title": "Fees Paid"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "bar",
+          "frozen_on",
+          "trial_start",
+          "planned_days",
+          "why",
+          "caveat",
+          "status",
+          "start_capital",
+          "open_positions",
+          "trade_count",
+          "fees_paid",
+          "data_as_of",
+          "estimated"
+        ],
+        "title": "TrialSummary",
+        "description": "A Trial without its equity and benchmark series (GET /api/trials)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
