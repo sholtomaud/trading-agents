@@ -7,6 +7,7 @@ import '../kpi-row/kpi-row.ts';
 import '../trial-card/trial-card.ts';
 import '../positions-table/positions-table.ts';
 import '../activity-list/activity-list.ts';
+import '../fund-overview/fund-overview.ts';
 import type { KpiRow } from '../kpi-row/kpi-row.ts';
 import type { TrialCard } from '../trial-card/trial-card.ts';
 import type { PositionsTable } from '../positions-table/positions-table.ts';
@@ -16,7 +17,10 @@ import style from './home-page.css?raw';
 
 const PLUG = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5M3 3l18 18"/></svg>`;
 
-/** Home: KPI row, a card per trial, open positions and recent activity, from the stream store. */
+/**
+ * Home: the fund overview (floors, top strategies, lab, gate settings), then the seed trials' KPI
+ * row, a card per trial, open positions and recent activity, from the stream store.
+ */
 export class HomePage extends BaseComponent {
   private readonly onChange = () => this.render(store.getState());
   /** The parts of the state the page shows; a change elsewhere (prices) skips the render. */

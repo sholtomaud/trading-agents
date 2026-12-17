@@ -1,0 +1,30 @@
+<div class="page-head">
+  <h1>Trader</h1>
+  <p data-testid="subtitle"></p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner tp-style" data-testid="style"></p>
+  <div class="tiles tp-tiles"></div>
+
+  <section class="panel" aria-labelledby="tp-chart-title">
+    <h2 class="section-title" id="tp-chart-title">Trader equity</h2>
+    <p class="lead">Its paper equity at each daily close, forward paper after full costs.</p>
+    <line-chart class="tp-chart"></line-chart>
+    <p class="none tp-chart-none" hidden>No complete forward day yet.</p>
+  </section>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="tp-hold-title">
+      <h2 class="section-title" id="tp-hold-title">Current holdings</h2>
+      <p class="lead">Strategies from the floor's pool and the share of its capital in each.</p>
+      <div class="scroll"><table class="tp-hold" aria-label="Current holdings"></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="tp-reb-title">
+      <h2 class="section-title" id="tp-reb-title">Rebalance history</h2>
+      <p class="lead">Decided at a day's close on forward results up to it; the new weights apply from the next day.</p>
+      <div class="scroll"><table class="tp-reb" aria-label="Rebalance history"></table></div>
+    </section>
+  </div>
+</div>

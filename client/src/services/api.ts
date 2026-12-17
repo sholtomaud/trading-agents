@@ -5,13 +5,41 @@
 import type {
   Candidate,
   Event,
+  FloorDetail,
   FloorSnapshot,
+  FloorSummary,
+  Fund,
   LabAgentDetail,
   LabAgentPage,
   LabGraduate,
   LabRooms,
+  Leaderboard,
+  Strategy,
+  Ticker,
   Trade,
+  Trader,
+  TuningState,
 } from '../../../contract/types.ts';
+
+/**
+ * A strategy-pool request's outcome. `starting`: the server answered 503 (the pool is not built
+ * yet); `missing`: 404; `offline`: no answer or any other failure.
+ */
+export type Loaded<T> = { state: 'ok'; data: T } | { state: 'starting' } | { state: 'missing' } | { state: 'offline' };
+
+export interface StrategyFilter {
+  floor?: string;
+  status?: string;
+}
+
+/** `?floor=…&status=…` with only the filters that are set; `''` for none. */
+export function strategiesQuery({ floor, status }: StrategyFilter): string {
+  const q = new URLSearchParams();
+  if (floor) q.set('floor', floor);
+  if (status) q.set('status', status);
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
 
 interface ResponseLike {
   ok: boolean;
@@ -75,5 +103,52 @@ export class Api {
 
   async labGraduates(): Promise<LabGraduate[]> {
     return (await this.get<LabGraduate[]>('api/lab/graduates')) ?? [];
+  }
+
+  /** Like `get`, but says why there is no data instead of throwing. */
+  private async load<T>(path: string): Promise<Loaded<T>> {
+    try {
+      const res = await this.fetch(new URL(path, this.base).href);
+      if (res.status === 503) return { state: 'starting' };
+      if (res.status === 404) return { state: 'missing' };
+      if (!res.ok) return { state: 'offline' };
+      return { state: 'ok', data: (await res.json()) as T };
+    } catch {
+      return { state: 'offline' };
+    }
+  }
+
+  /** Every floor side by side, ranked on forward paper results. */
+  fund(): Promise<Loaded<Fund>> {
+    return this.load<Fund>('api/fund');
+  }
+
+  floors(): Promise<Loaded<FloorSummary[]>> {
+    return this.load<FloorSummary[]>('api/floors');
+  }
+
+  floorDetail(id: string): Promise<Loaded<FloorDetail>> {
+    return this.load<FloorDetail>(`api/floors/${encodeURIComponent(id)}`);
+  }
+
+  strategies(filter: StrategyFilter = {}): Promise<Loaded<Leaderboard>> {
+    return this.load<Leaderboard>(`api/strategies${strategiesQuery(filter)}`);
+  }
+
+  strategy(id: string): Promise<Loaded<Strategy>> {
+    return this.load<Strategy>(`api/strategies/${encodeURIComponent(id)}`);
+  }
+
+  trader(id: string): Promise<Loaded<Trader>> {
+    return this.load<Trader>(`api/traders/${encodeURIComponent(id)}`);
+  }
+
+  tuning(): Promise<Loaded<TuningState>> {
+    return this.load<TuningState>('api/lab/tuning');
+  }
+
+  /** The header ticker's symbols and latest prices (display only). */
+  ticker(): Promise<Loaded<Ticker>> {
+    return this.load<Ticker>('api/ticker');
   }
 }

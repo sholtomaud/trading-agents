@@ -1,0 +1,37 @@
+<div class="page-head">
+  <h1>Floor</h1>
+  <p data-testid="subtitle"></p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner">
+    Forward paper results from each strategy's freeze to the latest complete day, after full costs. Backtest numbers
+    are shown greyed and labelled; they never decide a rank.
+  </p>
+  <div class="tiles floor-tiles"></div>
+
+  <section class="panel" aria-labelledby="fd-equity-title">
+    <h2 class="section-title" id="fd-equity-title">Floor equity</h2>
+    <p class="lead">The floor's paper equity at each daily close: every trader's holdings added up.</p>
+    <line-chart class="fd-equity"></line-chart>
+    <p class="none fd-equity-none" hidden>No complete forward day yet.</p>
+  </section>
+
+  <section aria-labelledby="fd-pool-title">
+    <h2 class="section-title" id="fd-pool-title">Strategy pool</h2>
+    <p class="lead fd-pool-lead"></p>
+    <leaderboard-table class="fd-pool"></leaderboard-table>
+  </section>
+
+  <section aria-labelledby="fd-traders-title">
+    <h2 class="section-title" id="fd-traders-title">Traders</h2>
+    <p class="lead">Agents that pick strategies from the pool and split their capital between them. Several can hold the same strategy.</p>
+    <div class="scroll"><table class="fd-traders" aria-label="Traders"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="fd-sup-title">
+    <h2 class="section-title" id="fd-sup-title">Floor supervisor</h2>
+    <p class="lead">Splits the floor's capital between its traders on their forward results, at a day's close, applying from the next day.</p>
+    <dl class="facts fd-sup"></dl>
+  </section>
+</div>

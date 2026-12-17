@@ -1,9 +1,12 @@
 <header class="bar">
   <a class="brand" href="/">Trading Agents</a>
   <nav aria-label="Main">
-    <a href="/">Home</a>
-    <a href="/floor">Trading floor</a>
-    <a href="/trainees">Trainees</a>
+    <a href="/" title="The fund: every floor side by side">Home</a>
+    <a href="/floors/directional" title="Directional floor: its strategy pool and traders">Directional</a>
+    <a href="/floors/market_neutral" title="Market-neutral floor: its strategy pool and traders">Market-neutral</a>
+    <a href="/strategies" title="Every strategy in the pools, ranked on forward paper results">Strategies</a>
+    <a href="/floor" title="Live positions and exposure of the seed trials">Trading floor</a>
+    <a href="/trainees" title="The lab's agents searching for strategies">Trainees</a>
     <a href="/trials">Trials</a>
     <a href="/risk">Risk</a>
     <a href="/events">Events</a>
@@ -18,3 +21,7 @@
     </span>
   </div>
 </header>
+<div class="live">
+  <price-ticker></price-ticker>
+  <world-clock></world-clock>
+</div>

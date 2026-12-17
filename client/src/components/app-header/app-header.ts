@@ -3,10 +3,15 @@ import { Router } from '../../core/router/router.ts';
 import { store } from '../../app.ts';
 import { connectionLabel, tickerPrice } from '../../services/home-view.ts';
 import type { AppState } from '../../services/stream-client.ts';
+import '../price-ticker/price-ticker.ts';
+import '../world-clock/world-clock.ts';
 import template from './app-header.html?raw';
 import style from './app-header.css?raw';
 
-/** The top bar: brand, tabs, BTC/ETH ticker from `price` messages, and the connection state. */
+/**
+ * The top bar: brand, tabs, BTC/ETH from `price` messages and the connection state; below it the
+ * scrolling price tape and the world clock, on every page.
+ */
 export class AppHeader extends BaseComponent {
   private readonly onChange = () => this.render(store.getState());
   private readonly onNavigate = () => this.markCurrent();
