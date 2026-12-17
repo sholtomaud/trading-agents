@@ -81,6 +81,8 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     hub.listeners.append(ctx.floor.on_publish)
     ctx.ticker = TK.Ticker(list(settings.ticker_symbols) + TK.trial_symbols(source))
     hub.listeners.append(ctx.ticker.on_publish)
+    from .pool import FundService
+    ctx.fund = FundService(ctx)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):

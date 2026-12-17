@@ -91,6 +91,9 @@ class Lab:
         for db in (self.store.db, self.ledger.db):
             db.execute('PRAGMA synchronous=NORMAL')
         self.gate = Gate(path, self.ledger, self.lab.gate_min_sharpe, self.lab.gate_min_trades)
+        # The room manager's validation bar: [lab] min_validation_sharpe until the bots tune it
+        # (pool.FundService; docs/rooms-plan.md, Amendment 2, rule 4). The gate's Sharpe is gate.min_sharpe.
+        self.min_validation_sharpe = self.lab.min_validation_sharpe
         self._universe = universe
         train, validation, test = self.lab.windows()
         self.train, self.validation, self.test = train, validation, test
@@ -284,7 +287,7 @@ class Lab:
 
     def _qualifies(self, a: Agent) -> bool:
         return (a.best_validation_trial is not None and a.best_validation_trial != a.tested_trial
-                and a.best_validation is not None and a.best_validation >= self.lab.min_validation_sharpe
+                and a.best_validation is not None and a.best_validation >= self.min_validation_sharpe
                 and (a.best_validation_trades or 0) >= self.lab.min_validation_trades)
 
     def _send_to_test(self, room: dict, a: Agent, now: dt.datetime) -> None:
@@ -369,8 +372,8 @@ class Lab:
                             jobs=j, share=shares[r['id']], compute_share=shares[r['id']] / total,
                             archive=dict(filled=self.store.archive_size(r['id']), cells=cells, bins=self.lab.archive_bins)))
         return dict(enabled=True, running=self.pool is not None, rooms=out, windows=self._windows(),
-                    gate=dict(min_sharpe=self.lab.gate_min_sharpe, min_trades=self.lab.gate_min_trades,
-                              min_validation_sharpe=self.lab.min_validation_sharpe,
+                    gate=dict(min_sharpe=self.gate.min_sharpe, min_trades=self.gate.min_trades,
+                              min_validation_sharpe=self.min_validation_sharpe,
                               min_validation_trades=self.lab.min_validation_trades),
                     families=self.store.families(), generation_seconds=self.lab.generation_seconds,
                     agents_per_room=self.lab.agents_per_room)

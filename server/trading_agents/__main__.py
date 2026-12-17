@@ -10,6 +10,7 @@ from . import config
 from .app import create_app
 from .feed import make_feed
 from .floor import run_floor
+from .pool import run_fund
 from .source import RunDirSource
 
 STORE_FILE = 'trading_agents.sqlite3'
@@ -37,7 +38,7 @@ def build(settings: config.Settings):
     feed = make_feed(settings)
     pool = make_pool(settings)
     lab = make_lab(settings, pool)
-    feeds = ((feed.run,) if feed is not None else ()) + (run_floor,) + ((pool.run,) if pool is not None else ())
+    feeds = ((feed.run,) if feed is not None else ()) + (run_floor, run_fund) + ((pool.run,) if pool is not None else ())
     if lab is not None and pool is not None:
         feeds += (lab.run,)
     if settings.data_mode != 'store':
