@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, defineConfig, devices } from '@playwright/test';
-import { EMPTY_URL, GOLDEN_URL, LIVE_URL } from './e2e/servers.ts';
+import { EMPTY_URL, GOLDEN_URL, LAB_URL, LIVE_URL } from './e2e/servers.ts';
 
 // The built client served by the stub agent server (python -m trading_agents), as in production:
 // one server on the golden fixtures, one with no run files so every trial is waiting, and one in
 // store mode whose market a test moves forward (live.ini). That one starts from an empty store
-// every run and is never reused, so the day it refreshes to is always new.
+// every run and is never reused, so the day it refreshes to is always new. The lab server
+// (lab.ini) first runs the lab's rooms for six generations from fixtures in one process, with a
+// fixed clock, so its Trainees pages are the same on every run.
 // PYTHON picks the interpreter (default python3), e.g. PYTHON=../.venv/bin/python.
 const python = process.env.PYTHON ?? 'python3';
 const e2e = path.resolve(import.meta.dirname, 'e2e');
@@ -70,6 +72,12 @@ export default defineConfig({
       ...server('live.ini', LIVE_URL),
       command: `rm -rf ../var/e2e-live && ${python} -m trading_agents --config ${path.join(e2e, 'live.ini')}`,
       reuseExistingServer: false,
+    },
+    {
+      ...server('lab.ini', LAB_URL),
+      command:
+        `${python} -m trading_agents.lab --config ${path.join(e2e, 'lab.ini')} --generations 6 --queue-next --reset ` +
+        `--now 2026-12-16T08:00:00Z && ${python} -m trading_agents --config ${path.join(e2e, 'lab.ini')}`,
     },
   ],
 });

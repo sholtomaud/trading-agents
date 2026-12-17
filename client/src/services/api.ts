@@ -2,7 +2,16 @@
  * The read-only REST endpoints the pages use (docs/schema-v0.md). Paths resolve against the
  * page's base URL; `fetch` is injectable so this runs under `node --test`.
  */
-import type { Candidate, Event, FloorSnapshot, Trade } from '../../../contract/types.ts';
+import type {
+  Candidate,
+  Event,
+  FloorSnapshot,
+  LabAgentDetail,
+  LabAgentPage,
+  LabGraduate,
+  LabRooms,
+  Trade,
+} from '../../../contract/types.ts';
 
 interface ResponseLike {
   ok: boolean;
@@ -47,5 +56,24 @@ export class Api {
 
   async candidates(): Promise<Candidate[]> {
     return (await this.get<Candidate[]>('api/candidates')) ?? [];
+  }
+
+  /** The lab's rooms ({enabled: false} when the lab is off). */
+  async labRooms(): Promise<LabRooms> {
+    return (await this.get<LabRooms>('api/lab/rooms')) ?? { enabled: false, running: false, rooms: [], windows: null, gate: null, families: [], generation_seconds: 0, agents_per_room: 0 };
+  }
+
+  /** A page of trainee agents; `query` is `agentsQuery(...)`. */
+  async labAgents(query: string): Promise<LabAgentPage | null> {
+    return this.get<LabAgentPage>(`api/lab/agents?${query}`);
+  }
+
+  /** One trainee's training view, or null for an unknown agent. */
+  labAgent(id: string): Promise<LabAgentDetail | null> {
+    return this.get<LabAgentDetail>(`api/lab/agents/${encodeURIComponent(id)}`);
+  }
+
+  async labGraduates(): Promise<LabGraduate[]> {
+    return (await this.get<LabGraduate[]>('api/lab/graduates')) ?? [];
   }
 }
