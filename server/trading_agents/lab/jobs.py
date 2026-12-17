@@ -19,7 +19,9 @@ which must be JSON. Only modules under the pool's `allowed` prefixes may be name
   container's quota if lower) minus one.
 - `pause()` / `resume()`, quiet hours (at most `quiet_max_workers`) and pause-on-battery cap it
   at once. Running jobs are never interrupted by a cap; they finish and no new ones start.
-- Rooms get slots in proportion to their shares (`set_share`, default 1.0 each).
+- Rooms get slots in proportion to their shares (`set_share`, default 1.0 each); between rooms
+  equally short of their share, the one that has started fewest jobs for its share goes first,
+  so rooms take turns even on a single worker.
 - A job whose worker dies (killed, out of memory, crashed interpreter) is retried until it has had
   `[compute] max_attempts` attempts. A job whose function raises fails at once: the inputs are
   fixed data and fixed code, so a retry would raise again.
@@ -355,6 +357,7 @@ class AdaptivePool:
         self.workers: list[Worker] = []
         self.draining: set[int] = set()        # id() of workers that take no new job
         self.shares: dict[str, float] = {}
+        self.served: dict[str, int] = {}       # jobs started per room: breaks ties, so rooms take turns
         self.paused = False
         self.target = 1
         self.effective = 0
@@ -504,12 +507,14 @@ class AdaptivePool:
                 idle = [w]
             rooms = set(queued) | set(running)
             total = sum(self.shares.get(r, 1.0) for r in rooms) or 1.0
-            room = min(queued, key=lambda r: (running.get(r, 0) - self.shares.get(r, 1.0) / total * self.effective, r))
+            room = min(queued, key=lambda r: (running.get(r, 0) - self.shares.get(r, 1.0) / total * self.effective,
+                                              self.served.get(r, 0) / (self.shares.get(r, 1.0) or 1e-9), r))
             job = self.queue.claim(room)
             if job is None:
                 del queued[room]
                 continue
             idle[0].submit(job)
+            self.served[room] = self.served.get(room, 0) + 1
             running[room] = running.get(room, 0) + 1
             queued[room] -= 1
             if not queued[room]:
