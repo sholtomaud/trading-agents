@@ -40,6 +40,13 @@ e2e: e2e-image ## Playwright against the real server; report in client/playwrigh
 	$(RUN) -v $(ROOT)/client/playwright-report:/repo/client/playwright-report \
 	  -v $(ROOT)/client/test-results:/repo/client/test-results $(IMAGE):e2e
 
+.PHONY: e2e-update
+e2e-update: e2e-image ## Re-record the screenshot baselines in the same image (then review the PNG diff)
+	mkdir -p $(ROOT)/client/test-results
+	$(RUN) -v $(ROOT)/client/e2e:/repo/client/e2e \
+	  -v $(ROOT)/client/test-results:/repo/client/test-results \
+	  $(IMAGE):e2e npx playwright test --update-snapshots
+
 .PHONY: clean
 clean: ## Remove the client images and test output
 	-$(CONTAINER) image rm $(IMAGE):test $(IMAGE):build $(IMAGE):e2e

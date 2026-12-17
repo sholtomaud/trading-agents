@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "1387ce502adeef583538e96242ca802938c9359e50c5edb427bd7e40d80ea52aafd76529e21ccf09ddf6fedf155134e9",
+  "rootDigest": "140bdf65e954f61f2b840126193e578fc526ac0fc21037303ea962fb0b4a38c0e3535a41318f4f6c0a21a587f96657a1",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -313,6 +313,11 @@
       "path": "tests/test_deploy.py",
       "zone": "tests",
       "digest": "31bd64b6bbc5f79a1bbd605755543b373030320512ea76a94707e661cca63d3ab5dbfccfd4cd68750e9c765a0fa5bdb8"
+    },
+    {
+      "path": "tests/test_e2e_image.py",
+      "zone": "tests",
+      "digest": "5f0e311f2c51d2037f7aa7a998755b949c13021d8c0ef201864fc9247fb4d64f598b4d67e7f194e54483a747e4daff67"
     },
     {
       "path": "tests/test_golden.py",

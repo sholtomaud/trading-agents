@@ -31,6 +31,10 @@ test-fast: ## Server and client unit tests only (the pre-commit hook)
 	$(SUB) -C server test-unit
 	$(SUB) -C client test
 
+.PHONY: e2e-update
+e2e-update: ## Re-record the Playwright screenshot baselines in the e2e image
+	$(SUB) -C client e2e-update
+
 .PHONY: contract
 contract: ## Regenerate contract/ from the server's models (writes to the host)
 	$(SUB) -C server contract

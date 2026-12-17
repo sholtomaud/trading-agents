@@ -12,3 +12,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Initial seal: harness, workflows, hooks, vendored engines, fixtures and every test from work packages 0 to 7
 - **Previous Attestation:** `000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000`
 - **Attestation SHA-384:** `4ba10a29e368c4d00fa09d08121cfa66ed105b99422e38c807ef3f490b394ebfca326d32ccca6cbd0c9535a509264870`
+
+## 2026-12-17T08:30:47Z — `ca2c42c` (PASS)
+
+- **Commit:** `ca2c42c`
+- **Timestamp:** `2026-12-17T08:30:47Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `140bdf65e954f61f2b840126193e578fc526ac0fc21037303ea962fb0b4a38c0e3535a41318f4f6c0a21a587f96657a1`
+- **Verdict:** `PASS`
+- **Summary:** Add tests/test_e2e_image.py (new test, nothing weakened); screenshot baselines re-recorded in the pinned Playwright image
+- **Previous Attestation:** `4ba10a29e368c4d00fa09d08121cfa66ed105b99422e38c807ef3f490b394ebfca326d32ccca6cbd0c9535a509264870`
+- **Attestation SHA-384:** `600fbfd9d1cf239a2347c17af29f46252f3370f05b9147687acadb32f2c4100b824f0809d57dff7f00c84d004ee75f2a`
