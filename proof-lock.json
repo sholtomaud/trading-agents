@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "e1dbc26cccf887253dcf9faf7a068c61a1af2d297d0f16b1e3e1be5e75d81b87ac3feb0a52771a5b0ae93c462c11ae81",
+  "rootDigest": "3ef047003e7d68370dc6767d283a207fd52c95ff603af9138b719af5c7ce16ce1e4479b18975b30dc8078fa81142d849",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -65,6 +65,11 @@
       "digest": "cd25cfe6dd486598a72cb702548764df8d9b6af8ac837a83614e70a5c803d937ad9af1fde566d4dacb32cad08119d9db"
     },
     {
+      "path": "client/e2e/trainees.spec.ts",
+      "zone": "tests",
+      "digest": "aafbe307d85478a5b16ac3f2094f5de04518e5da3eb3295b53ea24014d80101ce8a6d3eedf0b43446c3810277916c699"
+    },
+    {
       "path": "client/e2e/trials.spec.ts",
       "zone": "tests",
       "digest": "96b30c571d5b311b5e677378a1c30828ea292c2ffe5e74eb3b00e4fa849461dba91ec00b6a0e521675f46afafc61e20c"
@@ -120,6 +125,11 @@
       "digest": "812dfd1966c8241f04ce10fb04d26a1504025294aacc89cbbede2cc4a44c811d2e4bbdcd6a802460c174f1a405d96131"
     },
     {
+      "path": "client/tests/lab-api.test.ts",
+      "zone": "tests",
+      "digest": "1c0922f53754dbf05c5a32486c391632786b9438778696187486b8a701c57570da72a3146f10f0e54d6f1e0357c0a2c8"
+    },
+    {
       "path": "client/tests/risk-view.test.ts",
       "zone": "tests",
       "digest": "13fccb9d2ebdac58c17f870a040a1c6dec78bfc0146f2ab719e978cd0f66e5631465fb656a6202f5d5c418d820e082e9"
@@ -153,6 +163,11 @@
       "path": "client/tests/stream-reducer.test.ts",
       "zone": "tests",
       "digest": "9f52ae3efbc5f54d6790c2dd88a335c7a8c9145884209e5db14b05d2717acfd4205141fa118ae76086bd717d665553dd"
+    },
+    {
+      "path": "client/tests/trainees-view.test.ts",
+      "zone": "tests",
+      "digest": "762be20812a8e2bdbbed94ecbbab9981fafead6ed4d91df7238599a0948cbe497796d70bd2b8e852725d8ea7730da589"
     },
     {
       "path": "client/tests/trial-metrics.test.ts",
@@ -220,6 +235,11 @@
       "digest": "50e48ed6c4e77b2f8b6895c063873217bc909ac748621382efbe72c8c076e4e426bba0841eb9fa3e803a2d25fbc629cb"
     },
     {
+      "path": "server/tests/lab_stub.py",
+      "zone": "tests",
+      "digest": "db01f76306fa396905bf451cb3110f0e589a2468b4b5540d0d79816ee458de562a4332835a266803ae87c6c42d0fcee9"
+    },
+    {
       "path": "server/tests/live_batch.py",
       "zone": "tests",
       "digest": "fd57bc752e5d6449ba778b679e630624b15eded19771e133e6111ef79aa40aca82e79fd74d293a86bafa208a4ed82b3a"
@@ -270,6 +290,11 @@
       "digest": "623c7f55e22de3f8833562ffc4df4d22defd1ba55998fe920d7403e350d3da29a8ec567875126d588ed5896f843c455c"
     },
     {
+      "path": "server/tests/test_lab_cli.py",
+      "zone": "tests",
+      "digest": "9ffa6112700e8198b1df6c15db49023f03144bb403b819aff36305a72c756431d0c04bd523bbeaeb2bf49dfd5034c477"
+    },
+    {
       "path": "server/tests/test_lab_config.py",
       "zone": "tests",
       "digest": "985906c806f21cb2f3ce6b0e032c35377273e261dcea1179d1b1edc6aaa2c4c240318cefe833686ac050ac611589777f"
@@ -278,6 +303,11 @@
       "path": "server/tests/test_lab_data.py",
       "zone": "tests",
       "digest": "61f2dc697bea70c4b59df74f6ab0337d63552abe65e7147840f781385a127ed2e5cf60c377ec36199b17410132d2f5c6"
+    },
+    {
+      "path": "server/tests/test_lab_gate.py",
+      "zone": "tests",
+      "digest": "cb80e26d8aec653ca13eb276473184b00af51d5fc17d519f34baa7af08f80df67c94992913370e9d5a353cecad4e56e5"
     },
     {
       "path": "server/tests/test_lab_jobs.py",
@@ -310,9 +340,34 @@
       "digest": "db638f30a60a453fa15c32c13df4fa5eaad9f33890dd299415f900d65cea9a153bc7afde41498f42562cdc08db67d251"
     },
     {
+      "path": "server/tests/test_lab_pool_rooms.py",
+      "zone": "tests",
+      "digest": "ff70cf5c2a4bfe47253f9593cc50ba953d196ba2ece6c41342597d26b655ec819b9d39c9dd784958b244e6dee2c9bbb7"
+    },
+    {
       "path": "server/tests/test_lab_resources.py",
       "zone": "tests",
       "digest": "eb942befb4bda6e39526a9a3a42a03adfa5f511955f783e5bd1175bcd6ad0da4aaecb8522ca04abf9094e4bd0382807b"
+    },
+    {
+      "path": "server/tests/test_lab_rooms_api.py",
+      "zone": "tests",
+      "digest": "976b08f33b1d6a6d5acfc9b7d6e780167e6e77535e4a5a98e59deaab7a0fa29430aaf233c1b6c506af52d5edb2cb6fe1"
+    },
+    {
+      "path": "server/tests/test_lab_rooms_config.py",
+      "zone": "tests",
+      "digest": "82ad473e28a5e622754e271a6aaa1f7c6e557abc7aa8720a026f013d30a3776d33d144222c3d051b82154db0aafe217d"
+    },
+    {
+      "path": "server/tests/test_lab_rooms.py",
+      "zone": "tests",
+      "digest": "8c427789ac73cc082bcb95b23a190c3c053c75207c6ca583870dc68ae7af230472543138b011632e034cab4c9a125798"
+    },
+    {
+      "path": "server/tests/test_lab_work.py",
+      "zone": "tests",
+      "digest": "8f890a996f0d4396a062b9dfc5a4ab83f97bcc2c3f1345c4f528c039abaf787f0823d8990d42d94ea73a088818703779"
     },
     {
       "path": "server/tests/test_live_api.py",

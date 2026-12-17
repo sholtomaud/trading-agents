@@ -56,3 +56,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Lab job pool, data cache, method plug-ins and ledger: new test files only
 - **Previous Attestation:** `e5cd91189cdb47a9c6ab62312f1ebedfb720ef408d5be02bed6cd82e5ccfa45d8e1acc5b85165d52cb994df3410a4d64`
 - **Attestation SHA-384:** `e80a17135591a6b9e62aa8a2b01fa9f1fd9c0fa9834d4f16c8054a732d3c2f5570e68d337b6fcaf0a3e0c67a257c2703`
+
+## 2026-12-17T12:44:14Z — `ce057da` (PASS)
+
+- **Commit:** `ce057da`
+- **Timestamp:** `2026-12-17T12:44:14Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `3ef047003e7d68370dc6767d283a207fd52c95ff603af9138b719af5c7ce16ce1e4479b18975b30dc8078fa81142d849`
+- **Verdict:** `PASS`
+- **Summary:** Rooms, trainee agents, graduation gate and Trainees pages: new test files only
+- **Previous Attestation:** `e80a17135591a6b9e62aa8a2b01fa9f1fd9c0fa9834d4f16c8054a732d3c2f5570e68d337b6fcaf0a3e0c67a257c2703`
+- **Attestation SHA-384:** `872b38d5a2d60523fd8720797c60b34998f0ce66cf43dcc510c352a6fb011b8fde23b8aa4fe9ec3a00aae6b73272cede`
