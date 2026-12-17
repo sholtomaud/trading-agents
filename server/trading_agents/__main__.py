@@ -15,12 +15,23 @@ from .source import RunDirSource
 STORE_FILE = 'trading_agents.sqlite3'
 
 
+def make_pool(settings: config.Settings):
+    """The lab's adaptive job pool, or None when [compute] is off."""
+    if not settings.compute.enabled:
+        return None
+    from .lab.jobs import AdaptivePool, JobQueue
+    queue = JobQueue(settings.lab_db, max_attempts=settings.compute.max_attempts)
+    return AdaptivePool(queue, settings.compute)
+
+
 def build(settings: config.Settings):
     feed = make_feed(settings)
-    feeds = ((feed.run,) if feed is not None else ()) + (run_floor,)
+    pool = make_pool(settings)
+    feeds = ((feed.run,) if feed is not None else ()) + (run_floor,) + ((pool.run,) if pool is not None else ())
     if settings.data_mode != 'store':
         app = create_app(settings, RunDirSource(settings.runs_dir), background=feeds)
         app.state.feed = feed
+        app.state.ctx.pool = pool
         return app
     from .market import ArchiveMarket, FixtureMarket
     from .refresh import Refresher
@@ -33,6 +44,7 @@ def build(settings: config.Settings):
     refresher = Refresher(store, market, interval=settings.refresh_seconds)
     app = create_app(settings, store, background=(refresher.run_forever, *feeds))
     app.state.feed = feed
+    app.state.ctx.pool = pool
     refresher.on_result = app.state.ctx.publish_refresh
     app.state.refresher = refresher
     if settings.dev_market:

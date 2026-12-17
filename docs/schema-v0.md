@@ -132,6 +132,25 @@ the sealed contract tests pin. The client gets the floor in the snapshot, marks 
 market itself from `price` messages, and fetches `GET /api/floor` again when a `mark`, `trade`,
 `trial`, `status` or `risk_*` event arrives.
 
+### The lab's job pool (rooms plan, work package 8)
+
+`GET /api/lab/pool` returns a `PoolStats`: the adaptive pool that runs the lab's jobs
+(`server/trading_agents/lab/jobs.py`). With `[compute] enabled = false`, the default, it returns
+`enabled: false` with zeros and `load` null.
+
+| Field | Notes |
+| --- | --- |
+| `enabled`, `paused` | Whether `[compute]` is on, and whether the pool is paused |
+| `target`, `hard_max`, `limited_by` | Workers the pool may run now, its hard maximum (`max_workers`, or CPUs minus one), and why `target` is lower: `paused`, `battery`, `quiet_hours`, `memory` (critical: no workers) or `headroom` (shedding under load); null when it is not |
+| `workers`, `running`, `queued`, `done`, `failed` | Worker processes alive, jobs running in them, and job counts by state over all rooms |
+| `rooms` | `PoolRoom[]`: per room its `share` (weight of the pool's slots) and job counts |
+| `load` | `PoolLoad`: the latest reading of CPU and memory headroom (fractions from 0 to 1), the load average, memory sizes and PSI pressure. Inside a container this is the container's VM or cgroup, not the host |
+| `power` | `mains`, `battery` or `unknown` (in a container: treated as mains) |
+| `quiet_hours`, `min_cpu_headroom`, `min_mem_headroom` | The `[compute]` settings that size the pool |
+| `sampled_at` | When `load` was read |
+
+There is no stream message for the pool; clients poll the endpoint.
+
 ## Example
 
 `fixtures/golden/forward_*.json` are real `velez-run/v1` documents for all three trials as of 2026-12-15.

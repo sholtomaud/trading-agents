@@ -555,5 +555,5 @@ class AdaptivePool:
             'quiet_hours': f'{q[0]:%H:%M}-{q[1]:%H:%M}' if q else None,
             'min_cpu_headroom': self.settings.min_cpu_headroom,
             'min_mem_headroom': self.settings.min_mem_headroom,
-            'sampled_at': self.sampled_at,
+            'sampled_at': self.sampled_at.astimezone() if self.sampled_at else None,
         }

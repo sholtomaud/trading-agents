@@ -16,7 +16,7 @@ from . import __version__, contract
 from . import floor as F
 from . import trials as T
 from .config import Settings
-from .models import Candidate, Event, FloorSnapshot, RiskLimits, Status, Trade, Trial, TrialSummary
+from .models import Candidate, Event, FloorSnapshot, PoolStats, RiskLimits, Status, Trade, Trial, TrialSummary
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -33,6 +33,7 @@ class Context:
     feed: Literal['ok', 'lagging', 'down'] = 'ok'
     next_refresh_at: dt.datetime | None = None
     floor: Any = None  # floor.Floor, set by create_app
+    pool: Any = None   # lab.jobs.AdaptivePool when [compute] enabled = true (set by __main__.build)
 
     def status(self) -> Status:
         return Status(version=__version__, started_at=self.started_at, data_as_of=self.source.data_as_of(),
@@ -143,6 +144,13 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         """The trading floor: each agent's state, intraday exposure from live prices (an estimate; official
         marks stay daily), the cash ledger and the advisory risk manager's limits and breaches."""
         return ctx.floor.snapshot()
+
+    @app.get('/api/lab/pool', response_model=PoolStats, tags=['lab'])
+    def get_pool() -> PoolStats:
+        """The lab's job pool: workers, jobs per room and the headroom readings that size it."""
+        if ctx.pool is None:
+            return PoolStats(enabled=False)
+        return PoolStats.model_validate(ctx.pool.stats())
 
     @app.get('/asyncapi.json', include_in_schema=False)
     def get_asyncapi() -> JSONResponse:

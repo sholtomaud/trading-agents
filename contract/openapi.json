@@ -313,6 +313,28 @@
           }
         }
       }
+    },
+    "/api/lab/pool": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Pool",
+        "description": "The lab's job pool: workers, jobs per room and the headroom readings that size it.",
+        "operationId": "get_pool_api_lab_pool_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolStats"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1434,6 +1456,293 @@
         ],
         "title": "MarkMessage",
         "type": "object"
+      },
+      "PoolLoad": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "linux",
+              "cgroup",
+              "macos"
+            ],
+            "title": "Source"
+          },
+          "cpus": {
+            "type": "number",
+            "title": "Cpus",
+            "description": "CPUs the pool may use: cores, or the cgroup quota if lower"
+          },
+          "load1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load1"
+          },
+          "cpu_headroom": {
+            "type": "number",
+            "title": "Cpu Headroom",
+            "description": "Free share of CPU, 0 to 1"
+          },
+          "mem_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Total"
+          },
+          "mem_available": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Available"
+          },
+          "mem_headroom": {
+            "type": "number",
+            "title": "Mem Headroom",
+            "description": "Free share of memory, 0 to 1"
+          },
+          "cpu_pressure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Pressure",
+            "description": "PSI \"some avg10\" as a fraction; null where not available"
+          },
+          "mem_pressure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Pressure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "cpus",
+          "load1",
+          "cpu_headroom",
+          "mem_total",
+          "mem_available",
+          "mem_headroom",
+          "cpu_pressure",
+          "mem_pressure"
+        ],
+        "title": "PoolLoad",
+        "description": "One reading of the machine (lab/resources.py): inside a container, the container's VM or cgroup."
+      },
+      "PoolRoom": {
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "room_id",
+          "share",
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "PoolRoom"
+      },
+      "PoolStats": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "default": false
+          },
+          "limited_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "paused",
+                  "battery",
+                  "quiet_hours",
+                  "memory",
+                  "headroom"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limited By",
+            "description": "Why the pool runs fewer workers than its hard maximum, if it does"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target",
+            "description": "Workers the pool may run now",
+            "default": 0
+          },
+          "hard_max": {
+            "type": "integer",
+            "title": "Hard Max",
+            "default": 0
+          },
+          "workers": {
+            "type": "integer",
+            "title": "Workers",
+            "default": 0
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running",
+            "default": 0
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued",
+            "default": 0
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/PoolRoom"
+            },
+            "type": "array",
+            "title": "Rooms",
+            "default": []
+          },
+          "load": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolLoad"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power": {
+            "type": "string",
+            "enum": [
+              "mains",
+              "battery",
+              "unknown"
+            ],
+            "title": "Power",
+            "default": "unknown"
+          },
+          "quiet_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiet Hours"
+          },
+          "min_cpu_headroom": {
+            "type": "number",
+            "title": "Min Cpu Headroom",
+            "default": 0.0
+          },
+          "min_mem_headroom": {
+            "type": "number",
+            "title": "Min Mem Headroom",
+            "default": 0.0
+          },
+          "sampled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampled At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "paused",
+          "limited_by",
+          "target",
+          "hard_max",
+          "workers",
+          "running",
+          "queued",
+          "done",
+          "failed",
+          "rooms",
+          "load",
+          "power",
+          "quiet_hours",
+          "min_cpu_headroom",
+          "min_mem_headroom",
+          "sampled_at"
+        ],
+        "title": "PoolStats",
+        "description": "The lab's job pool (GET /api/lab/pool). `enabled` is false, with zeros, when [compute] is off."
       },
       "PriceData": {
         "properties": {

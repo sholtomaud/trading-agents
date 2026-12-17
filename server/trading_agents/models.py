@@ -317,6 +317,50 @@ class HeartbeatMessage(_Envelope):
     data: HeartbeatData
 
 
+class PoolLoad(Model):
+    """One reading of the machine (lab/resources.py): inside a container, the container's VM or cgroup."""
+    source: Literal['linux', 'cgroup', 'macos']
+    cpus: float = Field(description='CPUs the pool may use: cores, or the cgroup quota if lower')
+    load1: float | None
+    cpu_headroom: float = Field(description='Free share of CPU, 0 to 1')
+    mem_total: int | None
+    mem_available: int | None
+    mem_headroom: float = Field(description='Free share of memory, 0 to 1')
+    cpu_pressure: float | None = Field(description='PSI "some avg10" as a fraction; null where not available')
+    mem_pressure: float | None
+
+
+class PoolRoom(Model):
+    room_id: str
+    share: float
+    queued: int
+    running: int
+    done: int
+    failed: int
+
+
+class PoolStats(Model):
+    """The lab's job pool (GET /api/lab/pool). `enabled` is false, with zeros, when [compute] is off."""
+    enabled: bool
+    paused: bool = False
+    limited_by: Literal['paused', 'battery', 'quiet_hours', 'memory', 'headroom'] | None = Field(
+        None, description='Why the pool runs fewer workers than its hard maximum, if it does')
+    target: int = Field(0, description='Workers the pool may run now')
+    hard_max: int = 0
+    workers: int = 0
+    running: int = 0
+    queued: int = 0
+    done: int = 0
+    failed: int = 0
+    rooms: list[PoolRoom] = []
+    load: PoolLoad | None = None
+    power: Literal['mains', 'battery', 'unknown'] = 'unknown'
+    quiet_hours: str | None = None
+    min_cpu_headroom: float = 0.0
+    min_mem_headroom: float = 0.0
+    sampled_at: dt.datetime | None = None
+
+
 STREAM_MESSAGES: tuple[type[_Envelope], ...] = (
     SnapshotMessage, MarkMessage, TradeMessage, TrialMessage, EventMessage, PriceMessage, StatusMessage,
     HeartbeatMessage)

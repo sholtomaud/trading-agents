@@ -201,6 +201,55 @@ export interface MarkMessage {
   data: MarkData;
 }
 
+/** One reading of the machine (lab/resources.py): inside a container, the container's VM or cgroup. */
+export interface PoolLoad {
+  source: "linux" | "cgroup" | "macos";
+  /** CPUs the pool may use: cores, or the cgroup quota if lower */
+  cpus: number;
+  load1: number | null;
+  /** Free share of CPU, 0 to 1 */
+  cpu_headroom: number;
+  mem_total: number | null;
+  mem_available: number | null;
+  /** Free share of memory, 0 to 1 */
+  mem_headroom: number;
+  /** PSI "some avg10" as a fraction; null where not available */
+  cpu_pressure: number | null;
+  mem_pressure: number | null;
+}
+
+export interface PoolRoom {
+  room_id: string;
+  share: number;
+  queued: number;
+  running: number;
+  done: number;
+  failed: number;
+}
+
+/** The lab's job pool (GET /api/lab/pool). `enabled` is false, with zeros, when [compute] is off. */
+export interface PoolStats {
+  enabled: boolean;
+  paused: boolean;
+  /** Why the pool runs fewer workers than its hard maximum, if it does */
+  limited_by: "paused" | "battery" | "quiet_hours" | "memory" | "headroom" | null;
+  /** Workers the pool may run now */
+  target: number;
+  hard_max: number;
+  workers: number;
+  running: number;
+  queued: number;
+  done: number;
+  failed: number;
+  rooms: PoolRoom[];
+  load: PoolLoad | null;
+  power: "mains" | "battery" | "unknown";
+  quiet_hours: string | null;
+  min_cpu_headroom: number;
+  min_mem_headroom: number;
+  sampled_at: string | null;
+}
+
 export interface PriceData {
   symbol: string;
   t: string;
