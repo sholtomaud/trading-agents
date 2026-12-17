@@ -115,7 +115,7 @@
 }
 
 :host price-ticker {
-  flex: 1 1 320px;
+  flex: 1 1 100%;
 }
 
 :host world-clock {

@@ -82,7 +82,7 @@ export class LeaderboardTable extends BaseComponent {
       `<td><a class="name" href="${e(r.href)}">${e(r.name)}</a></td>` +
       (floor ? `<td>${e(r.floor)}</td>` : '') +
       (full ? `<td>${e(r.family)}</td><td><span class="tag">${e(r.source)}</span></td><td>${link(r.discoveredBy)}</td>` : '') +
-      `<td>${e(r.days)}</td>` +
+      `<td class="days">${e(r.days)}</td>` +
       `<td class="r num ${r.retTone}">${e(r.ret)}</td><td class="r num">${e(r.sharpe)}</td>` +
       `<td class="r num">${e(r.maxDd)}</td><td class="r num ${r.vsBhTone}">${e(r.vsBh)}</td>` +
       (full

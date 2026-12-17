@@ -102,6 +102,7 @@
   :host .tape {
     overflow-x: auto;
     scrollbar-width: none;
+    mask-image: none;
   }
 
   :host .track > ul[aria-hidden='true'] {
