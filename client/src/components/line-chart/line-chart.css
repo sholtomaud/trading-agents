@@ -69,6 +69,10 @@
   color: var(--muted);
 }
 
+:host .tone-warn {
+  color: var(--warn);
+}
+
 :host .line {
   fill: none;
   stroke: currentColor;

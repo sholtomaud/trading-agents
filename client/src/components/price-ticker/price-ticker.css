@@ -1,0 +1,114 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+:host .tape {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent);
+}
+
+:host .track {
+  display: flex;
+  width: max-content;
+  animation: price-ticker-scroll var(--duration, 40s) linear infinite;
+}
+
+:host .tape:hover .track,
+:host .tape:focus-within .track {
+  animation-play-state: paused;
+}
+
+:host ul {
+  display: flex;
+  gap: 22px;
+  margin: 0;
+  padding: 0 22px 0 0;
+  list-style: none;
+}
+
+:host li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  transition: background-color 0.6s ease-out;
+}
+
+:host .sym {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+:host .px {
+  color: var(--text);
+}
+
+:host li.flash-up {
+  background: color-mix(in srgb, var(--up) 22%, transparent);
+  transition: none;
+}
+
+:host li.flash-down {
+  background: color-mix(in srgb, var(--down) 22%, transparent);
+  transition: none;
+}
+
+:host .tape.stale .px,
+:host .tape.stale .chg {
+  color: var(--faint);
+}
+
+:host .health {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+:host .health.stale {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+:host .health.simulated {
+  color: var(--accent);
+}
+
+@keyframes price-ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* No scrolling for people who ask for less motion: one copy, scrollable by hand. */
+@media (prefers-reduced-motion: reduce) {
+  :host .track {
+    animation: none;
+  }
+
+  :host .tape {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  :host .track > ul[aria-hidden='true'] {
+    display: none;
+  }
+
+  :host li {
+    transition: none;
+  }
+}

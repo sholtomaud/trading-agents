@@ -5,7 +5,7 @@ import { escapeHtml as e } from '../../services/format.ts';
 import template from './line-chart.html?raw';
 import style from './line-chart.css?raw';
 
-export type Tone = 'up' | 'down' | 'accent' | 'muted';
+export type Tone = 'up' | 'down' | 'accent' | 'muted' | 'warn';
 
 export interface LineSeries {
   /** Also the path's class, e.g. `equity`. */
