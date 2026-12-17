@@ -15,7 +15,7 @@ SCHEMA_VERSION = 0
 Engine = Literal['velez_gate', 'trend', 'carry']
 TrialStatus = Literal['waiting', 'running', 'finished', 'halted']
 EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_closed', 'data_late',
-                    'funding_published', 'halted', 'resumed', 'error']
+                    'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared']
 FeedState = Literal['ok', 'lagging', 'down']
 
 
@@ -109,13 +109,144 @@ class Candidate(Model):
     why: str
 
 
+# ---------------------------------------------------------------- the trading floor (v0 addition)
+
+AgentStateName = Literal['waiting', 'flat', 'in_position']
+
+
+class FloorPosition(Model):
+    """One open position or carry leg, marked to the latest live price when there is one."""
+    trial_id: str
+    symbol: str = Field(description='The price feed symbol it is marked with: BTCUSDT or ETHUSDT')
+    leg: str = Field(description='long, short, or for carry: long spot / short perp')
+    side: Literal['long', 'short']
+    units: float = Field(description='Coins held: notional / price')
+    entry_time: str
+    entry_price: float
+    entry_notional: float
+    ref_price: float = Field(description='The price the agent\'s base_equity already includes this position at')
+    pnl_since: Literal['entry', 'last_close'] = Field(description='What unrealised_pnl is measured from')
+    note: str | None
+    price: float | None = Field(description='Latest live price; null without a live price')
+    exposure: float | None = Field(description='|units x price|, intraday estimate')
+    unrealised_pnl: float | None = Field(description='Side-aware change since ref_price, intraday estimate')
+
+
+class AgentState(Model):
+    """What one paper-trial agent is doing now, from its run document and the live prices."""
+    trial_id: str
+    name: str
+    engine: Engine
+    status: TrialStatus
+    state: AgentStateName
+    decision_every_seconds: int = Field(description='The engine decides at each close of this many seconds (UTC)')
+    next_decision_at: dt.datetime
+    inputs_through: dt.datetime | None = Field(description='End of the last complete day the agent has been replayed on')
+    waiting_for: str
+    hedged: bool
+    positions: list[FloorPosition]
+    mark_date: dt.date | None
+    mark_equity: float | None
+    peak_equity: float | None
+    base_equity: float | None = Field(description='Equity with every position at its ref_price')
+    equity_basis: str
+    gross_exposure_ref: float = Field(description='Gross exposure at the positions\' ref prices (no live price needed)')
+    net_exposure_ref: float
+    leverage_ref: float | None
+    intraday_equity: float | None
+    unrealised_pnl: float | None
+    gross_exposure: float | None
+    net_exposure: float | None
+    leverage: float | None
+    drawdown: float | None = Field(description='From the peak daily mark, on intraday equity when live, else the mark')
+
+
+class LedgerRow(Model):
+    """Cash in and out for one trial (trial_id null: the whole floor)."""
+    trial_id: str | None
+    name: str
+    cash_in: float = Field(description='Starting capital')
+    fees_paid: float
+    realised_pnl: float | None = Field(description='Closed trades, after fees; null where the engine has none to separate')
+    unrealised_pnl: float | None = Field(description='Intraday estimate; null without live prices')
+    funding: float | None = Field(description='Null where it cannot be separated exactly from the marks')
+    funding_note: str | None
+    equity: float = Field(description='Last daily mark (starting capital before the first)')
+    deployed: float = Field(description='Capital in open positions')
+    cash: float
+    basis: str
+
+
+class RiskLimits(Model):
+    max_gross_leverage: float = 3.0
+    max_trial_drawdown: float = 0.2
+    max_floor_drawdown: float = 0.1
+
+
+class Breach(Model):
+    key: str
+    scope: Literal['trial', 'floor']
+    trial_id: str | None
+    metric: Literal['gross_leverage', 'drawdown']
+    value: float
+    limit: float
+    since: dt.datetime
+    message: str
+
+
+class FloorTotals(Model):
+    mark_equity: float = Field(description='Sum of the last daily marks (starting capital for waiting trials)')
+    peak_equity: float = Field(description='Peak of the summed daily marks')
+    equity: float | None = Field(description='Intraday estimate; null without live prices')
+    unrealised_pnl: float | None
+    gross_exposure: float | None
+    net_exposure: float | None
+    leverage: float | None
+    gross_exposure_ref: float
+    net_exposure_ref: float
+    leverage_ref: float | None
+    drawdown: float
+    worst_trial_id: str | None
+    worst_trial_drawdown: float | None
+
+
+class FloorPrice(Model):
+    symbol: str
+    close: float
+    t: dt.datetime
+    received_at: dt.datetime
+
+
+class FloorSnapshot(Model):
+    """The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager."""
+    as_of: dt.datetime
+    data_as_of: dt.date | None
+    feed: FeedState
+    feed_kind: Literal['binance', 'fake', 'none']
+    simulated_prices: bool = Field(description='True for the fake feed: recorded closes replayed, not live prices')
+    live: bool = Field(description='A price fresher than live_for_seconds and the feed is not down')
+    live_for_seconds: int
+    prices: list[FloorPrice]
+    price_age_seconds: int | None
+    agents: list[AgentState]
+    totals: FloorTotals
+    ledger: list[LedgerRow]
+    limits: RiskLimits
+    breaches: list[Breach]
+    advisory: str
+
+
 # ---------------------------------------------------------------- stream payloads
 
 class SnapshotData(Model):
+    # floor is optional (a v0 addition), so its default must not make it required.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
     server_id: str
     status: Status
     trials: list[Trial]
     events: list[Event]
+    floor: FloorSnapshot | None = None
 
 
 class MarkData(Model):

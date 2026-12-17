@@ -46,7 +46,7 @@ The `velez-run/v1` trade object (see `vendor/velez_research/report/RUN_FORMAT.md
 | --- | --- | --- |
 | `seq` | integer | Same counter as the stream envelope |
 | `ts` | datetime | |
-| `kind` | `trial_started` \| `day_closed` \| `position_opened` \| `position_closed` \| `data_late` \| `funding_published` \| `halted` \| `resumed` \| `error` | |
+| `kind` | `trial_started` \| `day_closed` \| `position_opened` \| `position_closed` \| `data_late` \| `funding_published` \| `halted` \| `resumed` \| `error` \| `risk_breach` \| `risk_cleared` | The last two are v0 additions (see below) |
 | `trial_id` | string \| null | |
 | `message` | string | One plain sentence for the activity feed |
 
@@ -97,6 +97,40 @@ state and reconnects (backoff 1 s, 2 s, 4 s, capped at 30 s) to get a fresh snap
 
 `price` never changes a trial's marks: trials are marked from complete archive days only, exactly as the
 frozen methodology defines them.
+
+## v0 additions
+
+Additive changes that keep `v: 0`: a client that ignores them keeps working.
+
+### The trading floor (phase 1)
+
+`GET /api/floor` returns a `FloorSnapshot`, and the `snapshot` message carries the same object in an
+optional `floor` field. It is derived only from the run documents and the `price` messages
+(`server/trading_agents/floor.py` documents every formula):
+
+| Field | Notes |
+| --- | --- |
+| `agents` | `AgentState[]`: `state` is `waiting` (no complete day), `flat` (no open position, or in cash) or `in_position`; the open `positions` (carry: a long spot and a short perp leg per coin), `decision_every_seconds` and `next_decision_at` (velez_gate: the next bar close; trend and carry: the next daily close), `inputs_through`, `waiting_for` |
+| `positions[]` | `units`, `entry_price`, `ref_price` (the price the agent's `base_equity` already includes it at) and `pnl_since` (`entry` or `last_close`); `price`, `exposure` and `unrealised_pnl` are null without a live price |
+| `totals` | Floor equity, peak of the summed daily marks, gross and net exposure, leverage, unrealised P&L, drawdown, worst trial |
+| `ledger` | `LedgerRow[]`, one per trial and a last one (`trial_id` null) for the floor: cash in, fees, realised P&L from closed trades, unrealised, funding (null where it cannot be separated exactly from the marks: carry), deployed and cash |
+| `limits` | The `[risk]` section of the .ini: `max_gross_leverage`, `max_trial_drawdown`, `max_floor_drawdown` |
+| `breaches` | `Breach[]` active now |
+| `live`, `prices`, `price_age_seconds`, `feed_kind`, `simulated_prices` | Intraday numbers are present only while a price is newer than `live_for_seconds` (120) and the feed is not down. `simulated_prices` is true for the fake feed (recorded closes replayed) |
+
+Every intraday number is an estimate from the latest 1-minute close. Official marks stay daily:
+`price` still never changes a trial's marks. Carry legs are both marked at the spot price (the feed
+has no perp price), so each coin's legs net to zero intraday.
+
+The risk manager is advisory: it never trades, halts or resizes anything. It raises one
+`risk_breach` event when a limit is crossed and one `risk_cleared` event when the value is back
+under 95% of the limit (active breaches are held in memory, so a restart raises a still-active
+breach again).
+
+There is no `floor` stream message: adding a message type changes the set of stream messages that
+the sealed contract tests pin. The client gets the floor in the snapshot, marks positions to
+market itself from `price` messages, and fetches `GET /api/floor` again when a `mark`, `trade`,
+`trial`, `status` or `risk_*` event arrives.
 
 ## Example
 

@@ -13,9 +13,10 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import __version__, contract
+from . import floor as F
 from . import trials as T
 from .config import Settings
-from .models import Candidate, Event, Status, Trade, Trial, TrialSummary
+from .models import Candidate, Event, FloorSnapshot, RiskLimits, Status, Trade, Trial, TrialSummary
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -31,6 +32,7 @@ class Context:
     started_at: dt.datetime = field(default_factory=utcnow)
     feed: Literal['ok', 'lagging', 'down'] = 'ok'
     next_refresh_at: dt.datetime | None = None
+    floor: Any = None  # floor.Floor, set by create_app
 
     def status(self) -> Status:
         return Status(version=__version__, started_at=self.started_at, data_as_of=self.source.data_as_of(),
@@ -66,6 +68,10 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     if hub is None:
         hub = Hub(start_seq=max((e.seq for e in source.events()), default=0))
     ctx = Context(settings=settings, source=source, hub=hub)
+    limits = RiskLimits(max_gross_leverage=settings.max_gross_leverage, max_trial_drawdown=settings.max_trial_drawdown,
+                        max_floor_drawdown=settings.max_floor_drawdown)
+    ctx.floor = F.Floor(source, hub, limits, feed_kind=settings.feed, feed_state=lambda: ctx.feed)
+    hub.listeners.append(ctx.floor.on_publish)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -83,6 +89,7 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
                               'Read-only in v0. The /ws stream is described in /asyncapi.json; its message '
                               'models are also listed in the components below.')
     app.state.ctx = ctx
+    app.state.background = background
 
     def need(tid: str) -> Trial:
         t = source.trial(tid)
@@ -131,6 +138,12 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     def get_candidates() -> list[Candidate]:
         return source.candidates()
 
+    @app.get('/api/floor', response_model=FloorSnapshot, tags=['floor'])
+    def get_floor() -> FloorSnapshot:
+        """The trading floor: each agent's state, intraday exposure from live prices (an estimate; official
+        marks stay daily), the cash ledger and the advisory risk manager's limits and breaches."""
+        return ctx.floor.snapshot()
+
     @app.get('/asyncapi.json', include_in_schema=False)
     def get_asyncapi() -> JSONResponse:
         return JSONResponse(contract.asyncapi())
@@ -142,7 +155,7 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         q = hub.subscribe()
         try:
             evs = sorted(source.events(), key=lambda e: e.seq)[-EVENTS_IN_SNAPSHOT:]
-            snap = hub.snapshot(ctx.status(), ctx.trials(), evs)
+            snap = hub.snapshot(ctx.status(), ctx.trials(), evs, ctx.floor.snapshot())
             await socket.send_text(snap.model_dump_json())
             while True:
                 text = await q.get()

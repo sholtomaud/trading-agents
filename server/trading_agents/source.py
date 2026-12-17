@@ -65,6 +65,10 @@ class RunDirSource:
     def candidates(self) -> list[Candidate]:
         return [T.candidate_model(tid, c) for tid, c in self._cands.items()]
 
+    def add_event(self, e: Event) -> None:
+        """Keep an event raised by the server (the floor risk manager) for as long as it runs."""
+        self.events().append(e)
+
     def data_as_of(self) -> dt.date | None:
         ends = []
         for tid in self._cands:

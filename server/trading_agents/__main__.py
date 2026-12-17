@@ -9,6 +9,7 @@ import uvicorn
 from . import config
 from .app import create_app
 from .feed import make_feed
+from .floor import run_floor
 from .source import RunDirSource
 
 STORE_FILE = 'trading_agents.sqlite3'
@@ -16,7 +17,7 @@ STORE_FILE = 'trading_agents.sqlite3'
 
 def build(settings: config.Settings):
     feed = make_feed(settings)
-    feeds = (feed.run,) if feed is not None else ()
+    feeds = ((feed.run,) if feed is not None else ()) + (run_floor,)
     if settings.data_mode != 'store':
         app = create_app(settings, RunDirSource(settings.runs_dir), background=feeds)
         app.state.feed = feed

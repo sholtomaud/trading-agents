@@ -37,6 +37,8 @@ class Hub:
         self.clock = clock
         self._subs: set[asyncio.Queue[str | None]] = set()
         self._last_sent = time.monotonic()
+        # Called with (type, data model) after each broadcast (the trading floor watches prices).
+        self.listeners: list[Callable[[str, Any], None]] = []
 
     @property
     def subscriber_count(self) -> int:
@@ -76,10 +78,12 @@ class Hub:
                 self._subs.discard(q)
                 _close(q)
         self._last_sent = time.monotonic()
+        for listen in list(self.listeners):
+            listen(type_, env.data)
         return env
 
-    def snapshot(self, status: Any, trials: list[Any], events: list[Any]) -> SnapshotMessage:
-        data = SnapshotData(server_id=self.server_id, status=status, trials=trials, events=events)
+    def snapshot(self, status: Any, trials: list[Any], events: list[Any], floor: Any = None) -> SnapshotMessage:
+        data = SnapshotData(server_id=self.server_id, status=status, trials=trials, events=events, floor=floor)
         return SnapshotMessage(seq=self.sent, ts=self.clock(), data=data)
 
     async def heartbeat_loop(self, interval: float) -> None:
