@@ -18,7 +18,8 @@ DEFAULTS = {
     'server': {'host': '127.0.0.1', 'port': '8000', 'static_dir': '', 'heartbeat_seconds': '15'},
     'data': {'dir': '../var', 'runs_dir': '../fixtures/golden', 'mode': 'stub', 'market': 'archive',
              'refresh_seconds': '3600', 'cutoff': '', 'universe_size': '50', 'cache_max_gb': '20'},
-    'feed': {'kind': 'none'},
+    'feed': {'kind': 'none', 'ticker_symbols': ', '.join(
+        s + 'USDT' for s in ('BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'TRX', 'TON', 'DOT'))},
     'dev': {'market_controls': 'false'},
     'risk': {'max_gross_leverage': '3.0', 'max_trial_drawdown': '0.2', 'max_floor_drawdown': '0.1'},
     'compute': {'enabled': 'false', 'max_workers': '0', 'min_cpu_headroom': '0.25', 'min_mem_headroom': '0.2',
@@ -31,6 +32,11 @@ DEFAULTS = {
             'generation_seconds': '120', 'cull_after': '25', 'novelty_weight': '0.25', 'archive_bins': '4',
             'min_validation_sharpe': '1.0', 'min_validation_trades': '10', 'gate_min_sharpe': '1.0',
             'gate_min_trades': '30', 'tick_seconds': '2'},
+    'fund': {'directional_capital': '10000', 'market_neutral_capital': '10000', 'traders_per_floor': '5',
+             'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': ''},
+    'strategies': {'min_days': '14', 'trail_days': '30', 'probations_to_retire': '3', 'check_seconds': '600'},
+    'tuning': {'min_validation_sharpe_lo': '0.5', 'min_validation_sharpe_hi': '2.0', 'gate_min_sharpe_lo': '1.0',
+               'gate_min_sharpe_hi': '2.0', 'tests_per_room_per_day': '5', 'drought_days': '14', 'step': '0.1'},
 }
 
 
@@ -202,6 +208,74 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
 
 
 @dataclass(frozen=True)
+class FundSettings:
+    """[fund], [strategies] and [tuning]: the shared strategy pool, its traders, floors and the fund, and the
+    hard bounds inside which the bots tune the gate (docs/rooms-plan.md, Amendment 2)."""
+    directional_capital: float = 10000.0   # [fund]: paper capital of each floor
+    market_neutral_capital: float = 10000.0
+    traders_per_floor: int = 5             # one per style: top1, top3, inverse_vol, momentum, diversifier
+    supervisor_every_days: int = 7         # the floor supervisor re-splits capital this often
+    min_trader_share: float = 0.05         # ... giving each trader at least this share
+    db: str = ''                           # empty: <data dir>/fund.sqlite3
+    min_days: int = 14                     # [strategies]: forward days before a strategy is ranked
+    trail_days: int = 30                   # probation after trailing buy-and-hold this many days running
+    probations_to_retire: int = 3
+    check_seconds: float = 600.0           # how often the pool looks for graduates and a new complete day
+    min_validation_sharpe_lo: float = 0.5  # [tuning]: hard bounds the room managers stay inside
+    min_validation_sharpe_hi: float = 2.0
+    gate_min_sharpe_lo: float = 1.0        # ... and the floor supervisors
+    gate_min_sharpe_hi: float = 2.0
+    tests_per_room_per_day: int = 5        # the room managers' test-window budget
+    drought_days: int = 14                 # lower the gate after this many days without a graduate
+    tuning_step: float = 0.1
+
+    def capital(self, floor: str) -> float:
+        return self.directional_capital if floor == 'directional' else self.market_neutral_capital
+
+
+def _fund(cp: configparser.ConfigParser, resolve, lab: LabSettings) -> FundSettings:
+    db = cp.get('fund', 'db').strip()
+    f = FundSettings(
+        directional_capital=cp.getfloat('fund', 'directional_capital'),
+        market_neutral_capital=cp.getfloat('fund', 'market_neutral_capital'),
+        traders_per_floor=cp.getint('fund', 'traders_per_floor'),
+        supervisor_every_days=cp.getint('fund', 'supervisor_every_days'),
+        min_trader_share=cp.getfloat('fund', 'min_trader_share'),
+        db=resolve(db) if db else '',
+        min_days=cp.getint('strategies', 'min_days'),
+        trail_days=cp.getint('strategies', 'trail_days'),
+        probations_to_retire=cp.getint('strategies', 'probations_to_retire'),
+        check_seconds=cp.getfloat('strategies', 'check_seconds'),
+        min_validation_sharpe_lo=cp.getfloat('tuning', 'min_validation_sharpe_lo'),
+        min_validation_sharpe_hi=cp.getfloat('tuning', 'min_validation_sharpe_hi'),
+        gate_min_sharpe_lo=cp.getfloat('tuning', 'gate_min_sharpe_lo'),
+        gate_min_sharpe_hi=cp.getfloat('tuning', 'gate_min_sharpe_hi'),
+        tests_per_room_per_day=cp.getint('tuning', 'tests_per_room_per_day'),
+        drought_days=cp.getint('tuning', 'drought_days'),
+        tuning_step=cp.getfloat('tuning', 'step'),
+    )
+    for name in ('directional_capital', 'market_neutral_capital', 'check_seconds', 'tuning_step'):
+        if not getattr(f, name) > 0:
+            raise ValueError(f'{name} = {getattr(f, name)}: expected more than 0')
+    for name in ('traders_per_floor', 'supervisor_every_days', 'probations_to_retire', 'trail_days',
+                 'tests_per_room_per_day', 'drought_days'):
+        if getattr(f, name) < 1:
+            raise ValueError(f'{name} = {getattr(f, name)}: expected 1 or more')
+    if f.min_days < 2:
+        raise ValueError(f'[strategies] min_days = {f.min_days}: expected 2 or more (a Sharpe needs returns)')
+    if not 0 <= f.min_trader_share * f.traders_per_floor <= 1:
+        raise ValueError(f'[fund] min_trader_share = {f.min_trader_share}: the traders\' minimum shares add up '
+                         'to more than the whole floor')
+    for name, value in (('min_validation_sharpe', lab.min_validation_sharpe), ('gate_min_sharpe', lab.gate_min_sharpe)):
+        lo, hi = getattr(f, f'{name}_lo'), getattr(f, f'{name}_hi')
+        if not lo <= hi:
+            raise ValueError(f'[tuning] {name}_lo = {lo} is above {name}_hi = {hi}')
+        if not lo <= value <= hi:
+            raise ValueError(f'[lab] {name} = {value}: outside the [tuning] bounds {lo} to {hi}')
+    return f
+
+
+@dataclass(frozen=True)
 class Settings:
     host: str = '127.0.0.1'
     port: int = 8000
@@ -222,7 +296,14 @@ class Settings:
     universe_size: int = 50               # [data]: symbols in the lab's default universe
     cache_max_gb: float = 20.0            # [data]: disk cap of the lab's market cache
     lab: LabSettings = field(default_factory=LabSettings)
+    fund: FundSettings = field(default_factory=FundSettings)
+    ticker_symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['feed']['ticker_symbols'].split(','))
     extra: dict = field(default_factory=dict)
+
+    @property
+    def fund_db(self) -> str:
+        """The strategy pool's SQLite file: [fund] db, or <data dir>/fund.sqlite3."""
+        return self.fund.db or os.path.join(self.data_dir, 'fund.sqlite3')
 
     @property
     def lab_db(self) -> str:
@@ -278,6 +359,11 @@ def load(path: str | None = None) -> Settings:
         raise ValueError(f'[data] cache_max_gb = {cache_max_gb}: expected more than 0')
     compute = _compute(cp, resolve)
     lab = _lab(cp)
+    fund = _fund(cp, resolve, lab)
+    ticker = tuple(x.strip().upper() for x in cp.get('feed', 'ticker_symbols').split(',') if x.strip())
+    for x in ticker:
+        if not _SYMBOL.match(x):
+            raise ValueError(f'[feed] ticker_symbols: {x!r} is not a symbol such as BTCUSDT')
     extra = {s: dict(cp.items(s)) for s in cp.sections() if s not in DEFAULTS}
     return Settings(
         host=cp.get('server', 'host'),
@@ -299,5 +385,7 @@ def load(path: str | None = None) -> Settings:
         universe_size=universe_size,
         cache_max_gb=cache_max_gb,
         lab=lab,
+        fund=fund,
+        ticker_symbols=ticker,
         extra=extra,
     )
