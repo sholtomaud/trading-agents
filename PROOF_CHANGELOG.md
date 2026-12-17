@@ -23,3 +23,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Add tests/test_e2e_image.py (new test, nothing weakened); screenshot baselines re-recorded in the pinned Playwright image
 - **Previous Attestation:** `4ba10a29e368c4d00fa09d08121cfa66ed105b99422e38c807ef3f490b394ebfca326d32ccca6cbd0c9535a509264870`
 - **Attestation SHA-384:** `600fbfd9d1cf239a2347c17af29f46252f3370f05b9147687acadb32f2c4100b824f0809d57dff7f00c84d004ee75f2a`
+
+## 2026-12-17T08:36:26Z — `e0d3e10` (PASS)
+
+- **Commit:** `e0d3e10`
+- **Timestamp:** `2026-12-17T08:36:26Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `718ada3813109eccd7570660d80b17af39327343a600ff824fa435c259fe2ba12eec7b3cc4c161ffd9a5627ea9ad9258`
+- **Verdict:** `PASS`
+- **Summary:** Add server/tests/test_refresh_visible.py (new test, nothing weakened)
+- **Previous Attestation:** `600fbfd9d1cf239a2347c17af29f46252f3370f05b9147687acadb32f2c4100b824f0809d57dff7f00c84d004ee75f2a`
+- **Attestation SHA-384:** `4fd7e75b45f5f8e0bf8da7f6c742edcc07e55635a77809f4b5f8ea359c998635c67a0642f1db9e6e1c0a8a1d00f48d17`

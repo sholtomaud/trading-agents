@@ -110,6 +110,9 @@ class Refresher:
             latest = self.market.latest_day()
         except MarketError as e:
             return Plan(late_day=missing or self.clock().date() - dt.timedelta(days=1), error=str(e))
+        if latest is None and stored is None:
+            return Plan(late_day=self.clock().date() - dt.timedelta(days=1),
+                        error='no complete day published in the last few days')
         if latest is None or (stored is not None and (latest < stored or (latest == stored and not force))):
             if missing and self.clock() - _midnight(missing + dt.timedelta(days=1)) >= LATE_AFTER:
                 return Plan(late_day=missing)
@@ -224,6 +227,18 @@ class Refresher:
             self.store.set_meta('late_for', day)
         return res
 
+    def _failed(self, why: str) -> RefreshResult:
+        """An unexpected failure: one `error` event per distinct reason, marks untouched."""
+        res = RefreshResult(data_as_of=self.store.data_as_of(), error=why)
+        if self.store.meta('error_last') == why:
+            return res
+        kept = f' Marks stay at {res.data_as_of.isoformat()}.' if res.data_as_of else ''
+        with self.store.transaction():
+            res.events = self._number([(self.clock(), 'error', None,
+                                        f'Refresh failed ({why}); retrying every hour.{kept}')])
+            self.store.set_meta('error_last', why)
+        return res
+
     def _number(self, raw: list[tuple[dt.datetime, str, str | None, str]]) -> list[Event]:
         """Order by time, trial and kind (as the stub does), number from next_seq and store."""
         out = []
@@ -255,8 +270,11 @@ class Refresher:
                     self.on_result(result)
             except asyncio.CancelledError:
                 raise
-            except Exception:  # noqa: BLE001 - an engine failure must not stop the schedule
+            except Exception as e:  # noqa: BLE001 - an engine failure must not stop the schedule
                 log.exception('refresh failed')
+                result = self._failed(f'{type(e).__name__}: {e}')
+                if self.on_result is not None and result.events:
+                    self.on_result(result)
             ctx.next_refresh_at = self.clock() + dt.timedelta(seconds=self.interval)
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), self.interval)

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "140bdf65e954f61f2b840126193e578fc526ac0fc21037303ea962fb0b4a38c0e3535a41318f4f6c0a21a587f96657a1",
+  "rootDigest": "718ada3813109eccd7570660d80b17af39327343a600ff824fa435c259fe2ba12eec7b3cc4c161ffd9a5627ea9ad9258",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -278,6 +278,11 @@
       "path": "server/tests/test_money_text.py",
       "zone": "tests",
       "digest": "c93f7e3cae54c107b22b99a1fa653d216e83104ed40b09cb112dc316f007dc471403edb6084a9a87adfd5021a9e0ab06"
+    },
+    {
+      "path": "server/tests/test_refresh_visible.py",
+      "zone": "tests",
+      "digest": "cee5c76dcd2f16e5eff33649e59d7258afb128d9f8dabf9cad610564a05f7e6837f82368be9c0855ceb2e6b11a460fe3"
     },
     {
       "path": "server/tests/test_refresh.py",
