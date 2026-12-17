@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "42a67a96876565c3cda532b7b7cefe324be62fb634bc3125a3b0f252a863357c248bb1ffe5b096da1889461c8c973b19",
+  "rootDigest": "e1dbc26cccf887253dcf9faf7a068c61a1af2d297d0f16b1e3e1be5e75d81b87ac3feb0a52771a5b0ae93c462c11ae81",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -210,6 +210,16 @@
       "digest": "77ad7f4b197012211be293d7a2cbc64ce2576161c606d8ff27e788ef15957cfc145625aae7f226058033a49d17c37b0e"
     },
     {
+      "path": "server/tests/lab_fixtures.py",
+      "zone": "tests",
+      "digest": "14f2b24e4982bfdec921238e64c0a344fb71277e862c6ecc3fcf26e64551760662d5804c0d19e9243ffeb701c8d13a61"
+    },
+    {
+      "path": "server/tests/lab_job_fns.py",
+      "zone": "tests",
+      "digest": "50e48ed6c4e77b2f8b6895c063873217bc909ac748621382efbe72c8c076e4e426bba0841eb9fa3e803a2d25fbc629cb"
+    },
+    {
       "path": "server/tests/live_batch.py",
       "zone": "tests",
       "digest": "fd57bc752e5d6449ba778b679e630624b15eded19771e133e6111ef79aa40aca82e79fd74d293a86bafa208a4ed82b3a"
@@ -253,6 +263,56 @@
       "path": "server/tests/test_floor.py",
       "zone": "tests",
       "digest": "afb7917a45181fb8c9bec03b6c8da0a41338810af43ab4a86ccd59b98c0224a830ae029fd181be09f6b1f8605395afde"
+    },
+    {
+      "path": "server/tests/test_lab_api.py",
+      "zone": "tests",
+      "digest": "623c7f55e22de3f8833562ffc4df4d22defd1ba55998fe920d7403e350d3da29a8ec567875126d588ed5896f843c455c"
+    },
+    {
+      "path": "server/tests/test_lab_config.py",
+      "zone": "tests",
+      "digest": "985906c806f21cb2f3ce6b0e032c35377273e261dcea1179d1b1edc6aaa2c4c240318cefe833686ac050ac611589777f"
+    },
+    {
+      "path": "server/tests/test_lab_data.py",
+      "zone": "tests",
+      "digest": "61f2dc697bea70c4b59df74f6ab0337d63552abe65e7147840f781385a127ed2e5cf60c377ec36199b17410132d2f5c6"
+    },
+    {
+      "path": "server/tests/test_lab_jobs.py",
+      "zone": "tests",
+      "digest": "b1b6f37cafbd3c02f376cd4860d4bd732d9f7e0ede84617b723caf67097f8ff802fc536fc0314fd3bc7fd5718933cb9d"
+    },
+    {
+      "path": "server/tests/test_lab_ledger.py",
+      "zone": "tests",
+      "digest": "c4bf3fd575bd7f4ae61183ec25cba2e3614574b32713e7c377fcda9ed631db5e5a0672f456a3497fcf5fd7b6e8c13960"
+    },
+    {
+      "path": "server/tests/test_lab_methods_api.py",
+      "zone": "tests",
+      "digest": "74e9e79e104598228a2eccf08bb14eab2c3bf360cbda38c044935f8fea77cd9457725103936f2c63da6d6daed973d02b"
+    },
+    {
+      "path": "server/tests/test_lab_methods_new.py",
+      "zone": "tests",
+      "digest": "16e52a4b094bdfccac5ef40c8bbb03537a6c9ace62e9a61d6b9590bb602640f714c2b7cb91d427abb6792b74da315b5b"
+    },
+    {
+      "path": "server/tests/test_lab_methods_vendored.py",
+      "zone": "tests",
+      "digest": "02c0df064ae80b84db356c43d341961af13959bee026a5c071344366a34db67934ab74218ed8835aafca03d3e9414d74"
+    },
+    {
+      "path": "server/tests/test_lab_metrics.py",
+      "zone": "tests",
+      "digest": "db638f30a60a453fa15c32c13df4fa5eaad9f33890dd299415f900d65cea9a153bc7afde41498f42562cdc08db67d251"
+    },
+    {
+      "path": "server/tests/test_lab_resources.py",
+      "zone": "tests",
+      "digest": "eb942befb4bda6e39526a9a3a42a03adfa5f511955f783e5bd1175bcd6ad0da4aaecb8522ca04abf9094e4bd0382807b"
     },
     {
       "path": "server/tests/test_live_api.py",
