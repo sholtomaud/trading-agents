@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "3ef047003e7d68370dc6767d283a207fd52c95ff603af9138b719af5c7ce16ce1e4479b18975b30dc8078fa81142d849",
+  "rootDigest": "b929efbbee8bc6ee1330ecda057a2bd6d9cab9438987c144f77fdc40b1c220fb238c600962eb54920c230d184776f8fd",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -45,9 +45,19 @@
       "digest": "d6607ba2caf0f98708d0367381eb093b35a3ebe86efded7551e8172a4ef487082705384bbccd9fcf51b40a2a32bbd537"
     },
     {
+      "path": "client/e2e/floor-detail.spec.ts",
+      "zone": "tests",
+      "digest": "0f2069b6c0541fecc33789b2aa9c136abdd250ece39e630fd9d16b6b991709c6fc62c08d135037a0ba6f2ac96c97b6b4"
+    },
+    {
       "path": "client/e2e/floor.spec.ts",
       "zone": "tests",
       "digest": "9450e39e7a651775077090005ecda644b0d95f0e9f2e1bc6be21a3f87b8b83ef72f447cf83c023ded12a94d5b1490117"
+    },
+    {
+      "path": "client/e2e/fund.spec.ts",
+      "zone": "tests",
+      "digest": "38cee8a2451bcf2c74d50c390f0041d69fb74749021e653c1264b76bc16d1cf4c9eb37385cbace6c7ff3e915f7788dde"
     },
     {
       "path": "client/e2e/home.spec.ts",
@@ -63,6 +73,21 @@
       "path": "client/e2e/risk.spec.ts",
       "zone": "tests",
       "digest": "cd25cfe6dd486598a72cb702548764df8d9b6af8ac837a83614e70a5c803d937ad9af1fde566d4dacb32cad08119d9db"
+    },
+    {
+      "path": "client/e2e/strategies.spec.ts",
+      "zone": "tests",
+      "digest": "4a25e337c0246cc5559bed7f289132f36082097192398604a6fb1b5b56348d8c1f7851f79a4659a473090c6439124167"
+    },
+    {
+      "path": "client/e2e/ticker-clock.spec.ts",
+      "zone": "tests",
+      "digest": "383f1b1735c1034f97de356626727d17d0bcc1e7bafb25d70e0ffb71c02c35ccb8ad3cc92531c7f219153992ddd2534a"
+    },
+    {
+      "path": "client/e2e/trader.spec.ts",
+      "zone": "tests",
+      "digest": "65e7c0893b87e1da7d16c095b2db5b2db529efc1eb4a2d33d38cc207fc03a778c29a97ab339449741e7d879dd9b27cd0"
     },
     {
       "path": "client/e2e/trainees.spec.ts",
@@ -130,6 +155,16 @@
       "digest": "1c0922f53754dbf05c5a32486c391632786b9438778696187486b8a701c57570da72a3146f10f0e54d6f1e0357c0a2c8"
     },
     {
+      "path": "client/tests/pool-api.test.ts",
+      "zone": "tests",
+      "digest": "60d56cdd80c0cb916fe15b7e61fe9e58f99eea308ff923b72388e9502ee832f10839215cc4349456a5a7e9c24a8ad708"
+    },
+    {
+      "path": "client/tests/pool-view.test.ts",
+      "zone": "tests",
+      "digest": "44228f8282c15ebac5d007f0d5773d8e7eb170b4d1da76b3af170428f79fd442b9c5734d5833bdb908b3a6bdc4ecb66c"
+    },
+    {
       "path": "client/tests/risk-view.test.ts",
       "zone": "tests",
       "digest": "13fccb9d2ebdac58c17f870a040a1c6dec78bfc0146f2ab719e978cd0f66e5631465fb656a6202f5d5c418d820e082e9"
@@ -165,6 +200,11 @@
       "digest": "9f52ae3efbc5f54d6790c2dd88a335c7a8c9145884209e5db14b05d2717acfd4205141fa118ae76086bd717d665553dd"
     },
     {
+      "path": "client/tests/ticker.test.ts",
+      "zone": "tests",
+      "digest": "d7cf2135bd44f817b47ee01007169837a7bed34104c0d6b23bcc303daf3a1035442e9f79b352574035e6155a64e2164c"
+    },
+    {
       "path": "client/tests/trainees-view.test.ts",
       "zone": "tests",
       "digest": "762be20812a8e2bdbbed94ecbbab9981fafead6ed4d91df7238599a0948cbe497796d70bd2b8e852725d8ea7730da589"
@@ -178,6 +218,11 @@
       "path": "client/tests/trial-view.test.ts",
       "zone": "tests",
       "digest": "9985fa6f31497fea7de0b1691b6d572acb6675c0b06fd77fe24b97934bad84f57cdfae67db90d6a844576c586889a897"
+    },
+    {
+      "path": "client/tests/world-clock.test.ts",
+      "zone": "tests",
+      "digest": "49bc0380a6ba606043010f177f9fc751f70abd40c7845655ccc5a369167f5bbb784092d886e06df8328bd3324b8d28b1"
     },
     {
       "path": "fixtures/golden/forward_carry_btc_eth.json",
@@ -283,6 +328,26 @@
       "path": "server/tests/test_floor.py",
       "zone": "tests",
       "digest": "afb7917a45181fb8c9bec03b6c8da0a41338810af43ab4a86ccd59b98c0224a830ae029fd181be09f6b1f8605395afde"
+    },
+    {
+      "path": "server/tests/test_forward.py",
+      "zone": "tests",
+      "digest": "b0fefd061f7f7a181541d2033a9483f9cfa1f6bc781370dbc650476f3675932fa8bf34e912b9962a6ea5b552e510556d"
+    },
+    {
+      "path": "server/tests/test_fund_api.py",
+      "zone": "tests",
+      "digest": "1859b99b17a0337d0f3dd28d0d0968fcf79525285ca9d42b20b2e9d2019432add44d5e8bbdc10d3d0f6c582a92afc5e4"
+    },
+    {
+      "path": "server/tests/test_fund_book.py",
+      "zone": "tests",
+      "digest": "372099009545addb0beaeab0939ee39855f3de74d0949ede7df7ff380a6abb05ef14680be4249bcbe25a84a5be3dd934"
+    },
+    {
+      "path": "server/tests/test_fund_config.py",
+      "zone": "tests",
+      "digest": "fbf165286e4054ed0d1e16eaba00aa2a316442fd6637856bee5c0832088b1c1430167fab4be1a65b7b26b2b7479745f9"
     },
     {
       "path": "server/tests/test_lab_api.py",
@@ -443,6 +508,16 @@
       "path": "server/tests/test_stream.py",
       "zone": "tests",
       "digest": "32613a0b2dcfdbeb1ce141c52ae9840eff690ae7c0fd8649900fb7d07d483b212fb30910d6908e74777bb67c24ec8a89"
+    },
+    {
+      "path": "server/tests/test_ticker.py",
+      "zone": "tests",
+      "digest": "4acc10c74e96a52539a0c66e89f8967368a33bf830050cd74889c8a4faa5b95d27e0cd26c6aa1a0ab72af9c20aabd0c0"
+    },
+    {
+      "path": "server/tests/test_tuning.py",
+      "zone": "tests",
+      "digest": "781af15a4cb032549ff5313c253be7c46a75c4669a117a624cb3943d5b71ff473d89454cd9e9cc2eefa2f7c58b08de78"
     },
     {
       "path": "tests/test_bots.py",

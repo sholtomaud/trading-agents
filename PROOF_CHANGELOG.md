@@ -67,3 +67,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Rooms, trainee agents, graduation gate and Trainees pages: new test files only
 - **Previous Attestation:** `e80a17135591a6b9e62aa8a2b01fa9f1fd9c0fa9834d4f16c8054a732d3c2f5570e68d337b6fcaf0a3e0c67a257c2703`
 - **Attestation SHA-384:** `872b38d5a2d60523fd8720797c60b34998f0ce66cf43dcc510c352a6fb011b8fde23b8aa4fe9ec3a00aae6b73272cede`
+
+## 2026-12-17T20:56:22Z — `35ad8b5` (PASS)
+
+- **Commit:** `35ad8b5`
+- **Timestamp:** `2026-12-17T20:56:22Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b929efbbee8bc6ee1330ecda057a2bd6d9cab9438987c144f77fdc40b1c220fb238c600962eb54920c230d184776f8fd`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the strategy pool, forward runner, traders, fund API, gate tuning, ticker and world clock, and re-records screenshot baselines because the header grew. No existing test was changed.
+- **Previous Attestation:** `872b38d5a2d60523fd8720797c60b34998f0ce66cf43dcc510c352a6fb011b8fde23b8aa4fe9ec3a00aae6b73272cede`
+- **Attestation SHA-384:** `a180ff6502375a7f432215ad913d82452ae24632888bee3b9342ab7022c6a0f5b910b0f9d44a5ed132bea562548faab8`
