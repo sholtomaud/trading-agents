@@ -16,8 +16,9 @@ from . import __version__, contract
 from . import floor as F
 from . import trials as T
 from .config import Settings
-from .models import (Candidate, Event, FloorSnapshot, LabAgentDetail, LabAgentPage, LabGraduate, LabRooms, PoolStats,
-                     RiskLimits, Status, Trade, Trial, TrialSummary)
+from .models import (Candidate, Event, FloorDetail, FloorName, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
+                     LabAgentPage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
+                     StrategyStatus, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -36,6 +37,8 @@ class Context:
     floor: Any = None  # floor.Floor, set by create_app
     pool: Any = None   # lab.jobs.AdaptivePool when [compute] enabled = true (set by __main__.build)
     lab: Any = None    # lab.rooms.Lab when [lab] enabled = true (set by __main__.build)
+    fund: Any = None   # the strategy pool, traders, floors and fund (docs/rooms-plan.md, "Strategy pool")
+    ticker: Any = None # the header ticker's latest prices
 
     def status(self) -> Status:
         return Status(version=__version__, started_at=self.started_at, data_as_of=self.source.data_as_of(),
@@ -188,6 +191,60 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         if ctx.lab is None:
             return []
         return [LabGraduate.model_validate(g) for g in ctx.lab.graduates()]
+
+    def fund_or_503() -> Any:
+        if ctx.fund is None:
+            raise HTTPException(503, 'the strategy pool is not running')
+        return ctx.fund
+
+    @app.get('/api/fund', response_model=Fund, tags=['fund'])
+    def get_fund() -> Fund:
+        """The fund overview: every floor side by side, ranked on forward paper results, with the best
+        strategies across floors, the lab at a glance and the gate settings the bots are tuning."""
+        return Fund.model_validate(fund_or_503().fund())
+
+    @app.get('/api/floors', response_model=list[FloorSummary], tags=['fund'])
+    def get_floors() -> list[FloorSummary]:
+        return [FloorSummary.model_validate(f) for f in fund_or_503().floors()]
+
+    @app.get('/api/floors/{floor_id}', response_model=FloorDetail, tags=['fund'])
+    def get_floor_detail(floor_id: str) -> FloorDetail:
+        """One floor: its traders, its strategy leaderboard and how its supervisor splits capital."""
+        d = fund_or_503().floor(floor_id)
+        if d is None:
+            raise HTTPException(404, f'no floor {floor_id!r}')
+        return FloorDetail.model_validate(d)
+
+    @app.get('/api/strategies', response_model=Leaderboard, tags=['fund'])
+    def get_strategies(floor: FloorName | None = None, status: StrategyStatus | None = None) -> Leaderboard:
+        """The strategy leaderboard: every strategy in the pool, ranked on forward paper results."""
+        return Leaderboard.model_validate(fund_or_503().leaderboard(floor=floor, status=status))
+
+    @app.get('/api/strategies/{strategy_id}', response_model=Strategy, tags=['fund'])
+    def get_strategy(strategy_id: str) -> Strategy:
+        d = fund_or_503().strategy(strategy_id)
+        if d is None:
+            raise HTTPException(404, f'no strategy {strategy_id!r}')
+        return Strategy.model_validate(d)
+
+    @app.get('/api/traders/{trader_id}', response_model=Trader, tags=['fund'])
+    def get_trader(trader_id: str) -> Trader:
+        d = fund_or_503().trader(trader_id)
+        if d is None:
+            raise HTTPException(404, f'no trader {trader_id!r}')
+        return Trader.model_validate(d)
+
+    @app.get('/api/lab/tuning', response_model=TuningState, tags=['lab'])
+    def get_tuning() -> TuningState:
+        """Gate settings the room managers and floor supervisors tune, within hard bounds, and their history."""
+        return TuningState.model_validate(fund_or_503().tuning())
+
+    @app.get('/api/ticker', response_model=Ticker, tags=['status'])
+    def get_ticker() -> Ticker:
+        """The header ticker: symbols and their latest prices from the live feed. Display only."""
+        if ctx.ticker is None:
+            return Ticker(feed=ctx.feed, items=[])
+        return Ticker.model_validate(ctx.ticker.snapshot(ctx.feed))
 
     @app.get('/asyncapi.json', include_in_schema=False)
     def get_asyncapi() -> JSONResponse:

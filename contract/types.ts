@@ -35,6 +35,17 @@ export interface AgentState {
   drawdown: number | null;
 }
 
+/** The test-window result the strategy was frozen on. Never used to rank. */
+export interface BacktestStats {
+  window_start: string | null;
+  window_end: string | null;
+  sharpe: number | null;
+  return_pct: number | null;
+  trades: number | null;
+  deflated_sharpe: number | null;
+  n_trials: number | null;
+}
+
 export interface Benchmark {
   name: string;
   equity: [string, number][];
@@ -75,6 +86,33 @@ export interface EventMessage {
   ts: string;
   type: "event";
   data: Event;
+}
+
+export interface FloorCurve {
+  floor: "directional" | "market_neutral";
+  name: string;
+  /** As a multiple of the floor's start (1.0), for comparison */
+  equity: [string, number][];
+}
+
+export interface FloorDetail {
+  id: "directional" | "market_neutral";
+  name: string;
+  description: string;
+  /** Place among floors on forward results (1 = best) */
+  rank: number | null;
+  capital: number;
+  equity_now: number;
+  forward: ForwardStats;
+  strategies: number;
+  active_strategies: number;
+  traders: number;
+  best_strategy: StrategyRef | null;
+  spark: number[];
+  equity: [string, number][];
+  supervisor: SupervisorRule;
+  traders_list: TraderSummary[];
+  leaderboard: StrategySummary[];
 }
 
 /** One open position or carry leg, marked to the latest live price when there is one. */
@@ -131,6 +169,22 @@ export interface FloorSnapshot {
   advisory: string;
 }
 
+export interface FloorSummary {
+  id: "directional" | "market_neutral";
+  name: string;
+  description: string;
+  /** Place among floors on forward results (1 = best) */
+  rank: number | null;
+  capital: number;
+  equity_now: number;
+  forward: ForwardStats;
+  strategies: number;
+  active_strategies: number;
+  traders: number;
+  best_strategy: StrategyRef | null;
+  spark: number[];
+}
+
 export interface FloorTotals {
   /** Sum of the last daily marks (starting capital for waiting trials) */
   mark_equity: number;
@@ -150,6 +204,48 @@ export interface FloorTotals {
   worst_trial_drawdown: number | null;
 }
 
+/** Forward paper results from the forward start to the latest complete day, after full costs. */
+export interface ForwardStats {
+  /** Complete days on forward paper */
+  days: number;
+  /** Total return, percent */
+  return_pct: number | null;
+  /** Annualised daily Sharpe; null before min_days */
+  sharpe: number | null;
+  /** Largest peak-to-trough fall, a fraction (0.12 = 12%) */
+  max_drawdown: number | null;
+  /** Return minus buy-and-hold return, percentage points */
+  vs_benchmark_pct: number | null;
+  trades: number;
+}
+
+/** GET /api/fund: every floor side by side, ranked on forward paper results. */
+export interface Fund {
+  as_of: string | null;
+  capital: number;
+  equity_now: number;
+  forward: ForwardStats;
+  floors: FloorSummary[];
+  curves: FloorCurve[];
+  /** The best five across floors, by forward rank */
+  top_strategies: StrategySummary[];
+  lab: LabPulse;
+  tuning: GateSetting[];
+}
+
+export interface GateSetting {
+  name: "min_validation_sharpe" | "gate_min_sharpe" | "gate_min_trades";
+  label: string;
+  value: number;
+  /** Hard floor from the .ini; the bots never go below it */
+  lo: number;
+  /** Hard ceiling from the .ini */
+  hi: number;
+  set_by: "config" | "room_manager" | "floor_supervisor";
+  changed_at: string | null;
+  reason: string | null;
+}
+
 export interface HTTPValidationError {
   detail?: ValidationError[];
 }
@@ -162,6 +258,12 @@ export interface HeartbeatMessage {
   ts: string;
   type: "heartbeat";
   data: HeartbeatData;
+}
+
+export interface Holding {
+  strategy_id: string;
+  strategy_name: string;
+  weight: number;
 }
 
 export interface LabAgentDetail {
@@ -337,6 +439,19 @@ export interface LabMetrics {
   days: number | null;
 }
 
+/** The lab at a glance, for the fund overview. */
+export interface LabPulse {
+  enabled: boolean;
+  agents: number;
+  searching: number;
+  evaluating: number;
+  graduated: number;
+  trials: number;
+  workers: number;
+  /** Strategies added to the pool in the last 7 days */
+  discovered_7d: number;
+}
+
 export interface LabRoom {
   id: string;
   name: string;
@@ -406,6 +521,15 @@ export interface LabWindows {
   train: LabWindow;
   validation: LabWindow;
   test: LabWindow;
+}
+
+export interface Leaderboard {
+  floor: "directional" | "market_neutral" | null;
+  /** What the rank uses, in words */
+  ranked_on: string;
+  /** Forward days before a strategy is ranked */
+  min_days: number;
+  strategies: StrategySummary[];
 }
 
 /** Cash in and out for one trial (trial_id null: the whole floor). */
@@ -508,6 +632,12 @@ export interface PriceMessage {
   data: PriceData;
 }
 
+export interface Rebalance {
+  date: string;
+  holdings: Holding[];
+  reason: string;
+}
+
 export interface RiskLimits {
   max_gross_leverage: number;
   max_trial_drawdown: number;
@@ -547,7 +677,86 @@ export interface StatusMessage {
   data: Status;
 }
 
+export interface Strategy {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  family: string;
+  source: "seed" | "lab";
+  /** Lab agent id, or "velez-agent" for a seed */
+  discovered_by: string | null;
+  symbols: string[];
+  params_summary: string;
+  frozen_on: string;
+  forward_start: string;
+  status: "warming_up" | "active" | "probation" | "retired";
+  /** Place on its floor's leaderboard (1 = best); null while warming up */
+  rank: number | null;
+  forward: ForwardStats;
+  backtest: BacktestStats;
+  /** Traders holding it now */
+  traders: number;
+  /** Forward equity, last 60 days, as a multiple of the start (1.0) */
+  spark: number[];
+  params: Record<string, unknown>;
+  code_hash: string | null;
+  /** For a seed: its trial page */
+  trial_id: string | null;
+  equity: [string, number][];
+  benchmark: Benchmark | null;
+  held_by: TraderRef[];
+}
+
+export interface StrategyRef {
+  id: string;
+  name: string;
+}
+
+export interface StrategySummary {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  family: string;
+  source: "seed" | "lab";
+  /** Lab agent id, or "velez-agent" for a seed */
+  discovered_by: string | null;
+  symbols: string[];
+  params_summary: string;
+  frozen_on: string;
+  forward_start: string;
+  status: "warming_up" | "active" | "probation" | "retired";
+  /** Place on its floor's leaderboard (1 = best); null while warming up */
+  rank: number | null;
+  forward: ForwardStats;
+  backtest: BacktestStats;
+  /** Traders holding it now */
+  traders: number;
+  /** Forward equity, last 60 days, as a multiple of the start (1.0) */
+  spark: number[];
+}
+
 export type StreamMessage = SnapshotMessage | MarkMessage | TradeMessage | TrialMessage | EventMessage | PriceMessage | StatusMessage | HeartbeatMessage;
+
+/** How the floor supervisor splits capital between traders, and when it last did. */
+export interface SupervisorRule {
+  rule: string;
+  last_rebalance: string | null;
+  next_rebalance: string | null;
+}
+
+/** GET /api/ticker: the header ticker's symbols and latest prices (display only). */
+export interface Ticker {
+  feed: "ok" | "lagging" | "down";
+  items: TickerItem[];
+}
+
+export interface TickerItem {
+  symbol: string;
+  price: number | null;
+  /** Price 24 hours ago, where the feed gives it */
+  open_24h: number | null;
+  t: string | null;
+}
 
 /** A velez-run/v1 trade plus where it came from. Open positions have exit_time, exit_price and pnl null. */
 export interface Trade {
@@ -578,6 +787,48 @@ export interface TradeMessage {
   ts: string;
   type: "trade";
   data: TradeData;
+}
+
+export interface Trader {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  style: "top1" | "top3" | "inverse_vol" | "momentum" | "diversifier";
+  style_description: string;
+  /** Paper capital the floor supervisor gives it now */
+  capital: number;
+  /** Share of the floor's capital, 0 to 1 */
+  capital_share: number;
+  equity_now: number;
+  forward: ForwardStats;
+  holdings: Holding[];
+  spark: number[];
+  equity: [string, number][];
+  /** Most recent first, at most 30 */
+  rebalances: Rebalance[];
+}
+
+export interface TraderRef {
+  id: string;
+  name: string;
+  /** Share of the trader's capital in this strategy, 0 to 1 */
+  weight: number;
+}
+
+export interface TraderSummary {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  style: "top1" | "top3" | "inverse_vol" | "momentum" | "diversifier";
+  style_description: string;
+  /** Paper capital the floor supervisor gives it now */
+  capital: number;
+  /** Share of the floor's capital, 0 to 1 */
+  capital_share: number;
+  equity_now: number;
+  forward: ForwardStats;
+  holdings: Holding[];
+  spark: number[];
 }
 
 /** One frozen candidate on forward paper trial. */
@@ -628,6 +879,22 @@ export interface TrialSummary {
   fees_paid: number;
   data_as_of: string | null;
   estimated: boolean;
+}
+
+export interface TuningChange {
+  ts: string;
+  name: string;
+  old: number;
+  new: number;
+  by: "room_manager" | "floor_supervisor";
+  reason: string;
+}
+
+/** Gate settings the bots tune within hard bounds, and every change they made. */
+export interface TuningState {
+  settings: GateSetting[];
+  /** Most recent first, at most 100 */
+  history: TuningChange[];
 }
 
 export interface ValidationError {

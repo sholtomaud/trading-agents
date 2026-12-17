@@ -549,6 +549,300 @@
           }
         }
       }
+    },
+    "/api/fund": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Fund",
+        "description": "The fund overview: every floor side by side, ranked on forward paper results, with the best\nstrategies across floors, the lab at a glance and the gate settings the bots are tuning.",
+        "operationId": "get_fund_api_fund_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fund"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/floors": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floors",
+        "operationId": "get_floors_api_floors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FloorSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Get Floors Api Floors Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/floors/{floor_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floor Detail",
+        "description": "One floor: its traders, its strategy leaderboard and how its supervisor splits capital.",
+        "operationId": "get_floor_detail_api_floors__floor_id__get",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Floor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strategies": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Strategies",
+        "description": "The strategy leaderboard: every strategy in the pool, ranked on forward paper results.",
+        "operationId": "get_strategies_api_strategies_get",
+        "parameters": [
+          {
+            "name": "floor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "directional",
+                    "market_neutral"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Floor"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "warming_up",
+                    "active",
+                    "probation",
+                    "retired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leaderboard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strategies/{strategy_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Strategy",
+        "operationId": "get_strategy_api_strategies__strategy_id__get",
+        "parameters": [
+          {
+            "name": "strategy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Strategy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Strategy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/traders/{trader_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Trader",
+        "operationId": "get_trader_api_traders__trader_id__get",
+        "parameters": [
+          {
+            "name": "trader_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trader Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trader"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/tuning": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Tuning",
+        "description": "Gate settings the room managers and floor supervisors tune, within hard bounds, and their history.",
+        "operationId": "get_tuning_api_lab_tuning_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TuningState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ticker": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "summary": "Get Ticker",
+        "description": "The header ticker: symbols and their latest prices from the live feed. Display only.",
+        "operationId": "get_ticker_api_ticker_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticker"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -798,6 +1092,101 @@
         "title": "AgentState",
         "description": "What one paper-trial agent is doing now, from its run document and the live prices."
       },
+      "BacktestStats": {
+        "properties": {
+          "window_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Pct"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "n_trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Trials"
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_start",
+          "window_end",
+          "sharpe",
+          "return_pct",
+          "trades",
+          "deflated_sharpe",
+          "n_trials"
+        ],
+        "title": "BacktestStats",
+        "description": "The test-window result the strategy was frozen on. Never used to rank."
+      },
       "Benchmark": {
         "properties": {
           "name": {
@@ -1025,6 +1414,175 @@
         ],
         "title": "EventMessage",
         "type": "object"
+      },
+      "FloorCurve": {
+        "properties": {
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity",
+            "description": "As a multiple of the floor's start (1.0), for comparison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "floor",
+          "name",
+          "equity"
+        ],
+        "title": "FloorCurve"
+      },
+      "FloorDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place among floors on forward results (1 = best)"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "strategies": {
+            "type": "integer",
+            "title": "Strategies"
+          },
+          "active_strategies": {
+            "type": "integer",
+            "title": "Active Strategies"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders"
+          },
+          "best_strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrategyRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "supervisor": {
+            "$ref": "#/components/schemas/SupervisorRule"
+          },
+          "traders_list": {
+            "items": {
+              "$ref": "#/components/schemas/TraderSummary"
+            },
+            "type": "array",
+            "title": "Traders List"
+          },
+          "leaderboard": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySummary"
+            },
+            "type": "array",
+            "title": "Leaderboard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "rank",
+          "capital",
+          "equity_now",
+          "forward",
+          "strategies",
+          "active_strategies",
+          "traders",
+          "best_strategy",
+          "spark",
+          "equity",
+          "supervisor",
+          "traders_list",
+          "leaderboard"
+        ],
+        "title": "FloorDetail"
       },
       "FloorPosition": {
         "properties": {
@@ -1301,6 +1859,94 @@
         "title": "FloorSnapshot",
         "description": "The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager."
       },
+      "FloorSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place among floors on forward results (1 = best)"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "strategies": {
+            "type": "integer",
+            "title": "Strategies"
+          },
+          "active_strategies": {
+            "type": "integer",
+            "title": "Active Strategies"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders"
+          },
+          "best_strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrategyRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "rank",
+          "capital",
+          "equity_now",
+          "forward",
+          "strategies",
+          "active_strategies",
+          "traders",
+          "best_strategy",
+          "spark"
+        ],
+        "title": "FloorSummary"
+      },
       "FloorTotals": {
         "properties": {
           "mark_equity": {
@@ -1433,6 +2079,227 @@
         ],
         "title": "FloorTotals"
       },
+      "ForwardStats": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Complete days on forward paper"
+          },
+          "return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Pct",
+            "description": "Total return, percent"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe",
+            "description": "Annualised daily Sharpe; null before min_days"
+          },
+          "max_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown",
+            "description": "Largest peak-to-trough fall, a fraction (0.12 = 12%)"
+          },
+          "vs_benchmark_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vs Benchmark Pct",
+            "description": "Return minus buy-and-hold return, percentage points"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "return_pct",
+          "sharpe",
+          "max_drawdown",
+          "vs_benchmark_pct",
+          "trades"
+        ],
+        "title": "ForwardStats",
+        "description": "Forward paper results from the forward start to the latest complete day, after full costs."
+      },
+      "Fund": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/FloorSummary"
+            },
+            "type": "array",
+            "title": "Floors"
+          },
+          "curves": {
+            "items": {
+              "$ref": "#/components/schemas/FloorCurve"
+            },
+            "type": "array",
+            "title": "Curves"
+          },
+          "top_strategies": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySummary"
+            },
+            "type": "array",
+            "title": "Top Strategies",
+            "description": "The best five across floors, by forward rank"
+          },
+          "lab": {
+            "$ref": "#/components/schemas/LabPulse"
+          },
+          "tuning": {
+            "items": {
+              "$ref": "#/components/schemas/GateSetting"
+            },
+            "type": "array",
+            "title": "Tuning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "capital",
+          "equity_now",
+          "forward",
+          "floors",
+          "curves",
+          "top_strategies",
+          "lab",
+          "tuning"
+        ],
+        "title": "Fund",
+        "description": "GET /api/fund: every floor side by side, ranked on forward paper results."
+      },
+      "GateSetting": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "min_validation_sharpe",
+              "gate_min_sharpe",
+              "gate_min_trades"
+            ],
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "lo": {
+            "type": "number",
+            "title": "Lo",
+            "description": "Hard floor from the .ini; the bots never go below it"
+          },
+          "hi": {
+            "type": "number",
+            "title": "Hi",
+            "description": "Hard ceiling from the .ini"
+          },
+          "set_by": {
+            "type": "string",
+            "enum": [
+              "config",
+              "room_manager",
+              "floor_supervisor"
+            ],
+            "title": "Set By"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "value",
+          "lo",
+          "hi",
+          "set_by",
+          "changed_at",
+          "reason"
+        ],
+        "title": "GateSetting"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1487,6 +2354,29 @@
         ],
         "title": "HeartbeatMessage",
         "type": "object"
+      },
+      "Holding": {
+        "properties": {
+          "strategy_id": {
+            "type": "string",
+            "title": "Strategy Id"
+          },
+          "strategy_name": {
+            "type": "string",
+            "title": "Strategy Name"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_id",
+          "strategy_name",
+          "weight"
+        ],
+        "title": "Holding"
       },
       "LabAgentDetail": {
         "properties": {
@@ -2452,6 +3342,63 @@
         ],
         "title": "LabMetrics"
       },
+      "LabPulse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "agents": {
+            "type": "integer",
+            "title": "Agents",
+            "default": 0
+          },
+          "searching": {
+            "type": "integer",
+            "title": "Searching",
+            "default": 0
+          },
+          "evaluating": {
+            "type": "integer",
+            "title": "Evaluating",
+            "default": 0
+          },
+          "graduated": {
+            "type": "integer",
+            "title": "Graduated",
+            "default": 0
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "default": 0
+          },
+          "workers": {
+            "type": "integer",
+            "title": "Workers",
+            "default": 0
+          },
+          "discovered_7d": {
+            "type": "integer",
+            "title": "Discovered 7D",
+            "description": "Strategies added to the pool in the last 7 days",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "agents",
+          "searching",
+          "evaluating",
+          "graduated",
+          "trials",
+          "workers",
+          "discovered_7d"
+        ],
+        "title": "LabPulse",
+        "description": "The lab at a glance, for the fund overview."
+      },
       "LabRoom": {
         "properties": {
           "id": {
@@ -2806,6 +3753,50 @@
           "test"
         ],
         "title": "LabWindows"
+      },
+      "Leaderboard": {
+        "properties": {
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "directional",
+                  "market_neutral"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "ranked_on": {
+            "type": "string",
+            "title": "Ranked On",
+            "description": "What the rank uses, in words"
+          },
+          "min_days": {
+            "type": "integer",
+            "title": "Min Days",
+            "description": "Forward days before a strategy is ranked"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySummary"
+            },
+            "type": "array",
+            "title": "Strategies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "floor",
+          "ranked_on",
+          "min_days",
+          "strategies"
+        ],
+        "title": "Leaderboard"
       },
       "LedgerRow": {
         "properties": {
@@ -3338,6 +4329,33 @@
         "title": "PriceMessage",
         "type": "object"
       },
+      "Rebalance": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "holdings",
+          "reason"
+        ],
+        "title": "Rebalance"
+      },
       "RiskLimits": {
         "properties": {
           "max_gross_leverage": {
@@ -3544,6 +4562,345 @@
         "title": "StatusMessage",
         "type": "object"
       },
+      "Strategy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "seed",
+              "lab"
+            ],
+            "title": "Source"
+          },
+          "discovered_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered By",
+            "description": "Lab agent id, or \"velez-agent\" for a seed"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "forward_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Forward Start"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "warming_up",
+              "active",
+              "probation",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place on its floor's leaderboard (1 = best); null while warming up"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "backtest": {
+            "$ref": "#/components/schemas/BacktestStats"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders",
+            "description": "Traders holding it now"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "Forward equity, last 60 days, as a multiple of the start (1.0)"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "code_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Hash"
+          },
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id",
+            "description": "For a seed: its trial page"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Benchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_by": {
+            "items": {
+              "$ref": "#/components/schemas/TraderRef"
+            },
+            "type": "array",
+            "title": "Held By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "source",
+          "discovered_by",
+          "symbols",
+          "params_summary",
+          "frozen_on",
+          "forward_start",
+          "status",
+          "rank",
+          "forward",
+          "backtest",
+          "traders",
+          "spark",
+          "params",
+          "code_hash",
+          "trial_id",
+          "equity",
+          "benchmark",
+          "held_by"
+        ],
+        "title": "Strategy"
+      },
+      "StrategyRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "StrategyRef"
+      },
+      "StrategySummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "seed",
+              "lab"
+            ],
+            "title": "Source"
+          },
+          "discovered_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered By",
+            "description": "Lab agent id, or \"velez-agent\" for a seed"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "forward_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Forward Start"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "warming_up",
+              "active",
+              "probation",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place on its floor's leaderboard (1 = best); null while warming up"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "backtest": {
+            "$ref": "#/components/schemas/BacktestStats"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders",
+            "description": "Traders holding it now"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "Forward equity, last 60 days, as a multiple of the start (1.0)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "source",
+          "discovered_by",
+          "symbols",
+          "params_summary",
+          "frozen_on",
+          "forward_start",
+          "status",
+          "rank",
+          "forward",
+          "backtest",
+          "traders",
+          "spark"
+        ],
+        "title": "StrategySummary"
+      },
       "StreamMessage": {
         "oneOf": [
           {
@@ -3585,6 +4942,124 @@
           }
         },
         "title": "StreamMessage"
+      },
+      "SupervisorRule": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "last_rebalance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Rebalance"
+          },
+          "next_rebalance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Rebalance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "last_rebalance",
+          "next_rebalance"
+        ],
+        "title": "SupervisorRule",
+        "description": "How the floor supervisor splits capital between traders, and when it last did."
+      },
+      "Ticker": {
+        "properties": {
+          "feed": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TickerItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed",
+          "items"
+        ],
+        "title": "Ticker",
+        "description": "GET /api/ticker: the header ticker's symbols and latest prices (display only)."
+      },
+      "TickerItem": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "open_24h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open 24H",
+            "description": "Price 24 hours ago, where the feed gives it"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "price",
+          "open_24h",
+          "t"
+        ],
+        "title": "TickerItem"
       },
       "Trade": {
         "properties": {
@@ -3727,6 +5202,220 @@
         ],
         "title": "TradeMessage",
         "type": "object"
+      },
+      "Trader": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "top1",
+              "top3",
+              "inverse_vol",
+              "momentum",
+              "diversifier"
+            ],
+            "title": "Style"
+          },
+          "style_description": {
+            "type": "string",
+            "title": "Style Description"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "Paper capital the floor supervisor gives it now"
+          },
+          "capital_share": {
+            "type": "number",
+            "title": "Capital Share",
+            "description": "Share of the floor's capital, 0 to 1"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "rebalances": {
+            "items": {
+              "$ref": "#/components/schemas/Rebalance"
+            },
+            "type": "array",
+            "title": "Rebalances",
+            "description": "Most recent first, at most 30"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "style",
+          "style_description",
+          "capital",
+          "capital_share",
+          "equity_now",
+          "forward",
+          "holdings",
+          "spark",
+          "equity",
+          "rebalances"
+        ],
+        "title": "Trader"
+      },
+      "TraderRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "Share of the trader's capital in this strategy, 0 to 1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "weight"
+        ],
+        "title": "TraderRef"
+      },
+      "TraderSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "top1",
+              "top3",
+              "inverse_vol",
+              "momentum",
+              "diversifier"
+            ],
+            "title": "Style"
+          },
+          "style_description": {
+            "type": "string",
+            "title": "Style Description"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "Paper capital the floor supervisor gives it now"
+          },
+          "capital_share": {
+            "type": "number",
+            "title": "Capital Share",
+            "description": "Share of the floor's capital, 0 to 1"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "style",
+          "style_description",
+          "capital",
+          "capital_share",
+          "equity_now",
+          "forward",
+          "holdings",
+          "spark"
+        ],
+        "title": "TraderSummary"
       },
       "Trial": {
         "properties": {
@@ -4048,6 +5737,75 @@
         ],
         "title": "TrialSummary",
         "description": "A Trial without its equity and benchmark series (GET /api/trials)."
+      },
+      "TuningChange": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "old": {
+            "type": "number",
+            "title": "Old"
+          },
+          "new": {
+            "type": "number",
+            "title": "New"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "room_manager",
+              "floor_supervisor"
+            ],
+            "title": "By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "name",
+          "old",
+          "new",
+          "by",
+          "reason"
+        ],
+        "title": "TuningChange"
+      },
+      "TuningState": {
+        "properties": {
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/GateSetting"
+            },
+            "type": "array",
+            "title": "Settings"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/TuningChange"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Most recent first, at most 100"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "history"
+        ],
+        "title": "TuningState",
+        "description": "Gate settings the bots tune within hard bounds, and every change they made."
       },
       "ValidationError": {
         "properties": {

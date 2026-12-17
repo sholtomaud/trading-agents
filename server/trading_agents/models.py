@@ -584,3 +584,209 @@ MESSAGE_BY_TYPE: dict[str, type[_Envelope]] = {m.model_fields['type'].default: m
 def message(type_: str, seq: int, ts: dt.datetime, data: Any) -> _Envelope:
     """Build a stream envelope of the given type."""
     return MESSAGE_BY_TYPE[type_](seq=seq, ts=ts, data=data)
+
+
+# -- the strategy pool, traders, floors and the fund (docs/rooms-plan.md, "Strategy pool") --------
+# Strategies are shared within a floor and ranked on forward paper results only. Backtest numbers
+# ride alongside, labelled as such, and never decide a rank.
+
+StrategySource = Literal['seed', 'lab']
+StrategyStatus = Literal['warming_up', 'active', 'probation', 'retired']
+TraderStyle = Literal['top1', 'top3', 'inverse_vol', 'momentum', 'diversifier']
+
+
+class ForwardStats(Model):
+    """Forward paper results from the forward start to the latest complete day, after full costs."""
+    days: int = Field(description='Complete days on forward paper')
+    return_pct: float | None = Field(description='Total return, percent')
+    sharpe: float | None = Field(description='Annualised daily Sharpe; null before min_days')
+    max_drawdown: float | None = Field(description='Largest peak-to-trough fall, a fraction (0.12 = 12%)')
+    vs_benchmark_pct: float | None = Field(description='Return minus buy-and-hold return, percentage points')
+    trades: int = 0
+
+
+class BacktestStats(Model):
+    """The test-window result the strategy was frozen on. Never used to rank."""
+    window_start: dt.date | None
+    window_end: dt.date | None
+    sharpe: float | None
+    return_pct: float | None
+    trades: int | None
+    deflated_sharpe: float | None
+    n_trials: int | None
+
+
+class StrategyRef(Model):
+    id: str
+    name: str
+
+
+class TraderRef(Model):
+    id: str
+    name: str
+    weight: float = Field(description='Share of the trader\'s capital in this strategy, 0 to 1')
+
+
+class StrategySummary(Model):
+    id: str
+    name: str
+    floor: FloorName
+    family: str
+    source: StrategySource
+    discovered_by: str | None = Field(description='Lab agent id, or "velez-agent" for a seed')
+    symbols: list[str]
+    params_summary: str
+    frozen_on: dt.date
+    forward_start: dt.date
+    status: StrategyStatus
+    rank: int | None = Field(description='Place on its floor\'s leaderboard (1 = best); null while warming up')
+    forward: ForwardStats
+    backtest: BacktestStats
+    traders: int = Field(description='Traders holding it now')
+    spark: list[float] = Field(description='Forward equity, last 60 days, as a multiple of the start (1.0)')
+
+
+class Strategy(StrategySummary):
+    params: dict[str, Any]
+    code_hash: str | None
+    trial_id: str | None = Field(description='For a seed: its trial page')
+    equity: list[EquityPoint]
+    benchmark: Benchmark | None
+    held_by: list[TraderRef]
+
+
+class Leaderboard(Model):
+    floor: FloorName | None
+    ranked_on: str = Field(description='What the rank uses, in words')
+    min_days: int = Field(description='Forward days before a strategy is ranked')
+    strategies: list[StrategySummary]
+
+
+class Holding(Model):
+    strategy_id: str
+    strategy_name: str
+    weight: float
+
+
+class TraderSummary(Model):
+    id: str
+    name: str
+    floor: FloorName
+    style: TraderStyle
+    style_description: str
+    capital: float = Field(description='Paper capital the floor supervisor gives it now')
+    capital_share: float = Field(description='Share of the floor\'s capital, 0 to 1')
+    equity_now: float
+    forward: ForwardStats
+    holdings: list[Holding]
+    spark: list[float]
+
+
+class Rebalance(Model):
+    date: dt.date
+    holdings: list[Holding]
+    reason: str
+
+
+class Trader(TraderSummary):
+    equity: list[EquityPoint]
+    rebalances: list[Rebalance] = Field(description='Most recent first, at most 30')
+
+
+class SupervisorRule(Model):
+    """How the floor supervisor splits capital between traders, and when it last did."""
+    rule: str
+    last_rebalance: dt.date | None
+    next_rebalance: dt.date | None
+
+
+class FloorSummary(Model):
+    id: FloorName
+    name: str
+    description: str
+    rank: int | None = Field(description='Place among floors on forward results (1 = best)')
+    capital: float
+    equity_now: float
+    forward: ForwardStats
+    strategies: int
+    active_strategies: int
+    traders: int
+    best_strategy: StrategyRef | None
+    spark: list[float]
+
+
+class FloorDetail(FloorSummary):
+    equity: list[EquityPoint]
+    supervisor: SupervisorRule
+    traders_list: list[TraderSummary]
+    leaderboard: list[StrategySummary]
+
+
+class FloorCurve(Model):
+    floor: FloorName
+    name: str
+    equity: list[EquityPoint] = Field(description='As a multiple of the floor\'s start (1.0), for comparison')
+
+
+class LabPulse(Model):
+    """The lab at a glance, for the fund overview."""
+    enabled: bool
+    agents: int = 0
+    searching: int = 0
+    evaluating: int = 0
+    graduated: int = 0
+    trials: int = 0
+    workers: int = 0
+    discovered_7d: int = Field(0, description='Strategies added to the pool in the last 7 days')
+
+
+class GateSetting(Model):
+    name: Literal['min_validation_sharpe', 'gate_min_sharpe', 'gate_min_trades']
+    label: str
+    value: float
+    lo: float = Field(description='Hard floor from the .ini; the bots never go below it')
+    hi: float = Field(description='Hard ceiling from the .ini')
+    set_by: Literal['config', 'room_manager', 'floor_supervisor']
+    changed_at: dt.datetime | None
+    reason: str | None
+
+
+class TuningChange(Model):
+    ts: dt.datetime
+    name: str
+    old: float
+    new: float
+    by: Literal['room_manager', 'floor_supervisor']
+    reason: str
+
+
+class TuningState(Model):
+    """Gate settings the bots tune within hard bounds, and every change they made."""
+    settings: list[GateSetting]
+    history: list[TuningChange] = Field(description='Most recent first, at most 100')
+
+
+class Fund(Model):
+    """GET /api/fund: every floor side by side, ranked on forward paper results."""
+    as_of: dt.date | None
+    capital: float
+    equity_now: float
+    forward: ForwardStats
+    floors: list[FloorSummary]
+    curves: list[FloorCurve]
+    top_strategies: list[StrategySummary] = Field(description='The best five across floors, by forward rank')
+    lab: LabPulse
+    tuning: list[GateSetting]
+
+
+class TickerItem(Model):
+    symbol: str
+    price: float | None
+    open_24h: float | None = Field(description='Price 24 hours ago, where the feed gives it')
+    t: dt.datetime | None
+
+
+class Ticker(Model):
+    """GET /api/ticker: the header ticker's symbols and latest prices (display only)."""
+    feed: FeedState
+    items: list[TickerItem]

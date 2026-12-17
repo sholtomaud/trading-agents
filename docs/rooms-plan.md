@@ -110,3 +110,57 @@ All of it is built test-first, as the rest of the repository is.
    market risk; *Market-neutral* holds hedged ones such as carry. The fund manager compares the two.
 6. **First method families (default):** the three vendored engines (velez_gate genome, trend and
    volatility target, funding carry), then mean reversion and breakout.
+
+## Amendment 2 (Dec 17, 2026): a shared strategy pool, traders and the fund overview
+
+The owner's direction: strategies are not a fixed list. Thousands of agents keep discovering them,
+monitoring bots rank them, and any agent on a floor can trade any strategy in that floor's pool.
+Strategies are shared within a floor, not owned by one agent, and a floor's pool is its edge over
+other floors. Gate settings are the bots' job to tune, not the owner's.
+
+### Entities
+
+| Entity | What it is |
+| --- | --- |
+| **Strategy** | A frozen recipe: method family, parameters, symbols, code hash, data cut-off. It belongs to one floor's pool. Sources: `seed` (the three velez-agent candidates, now just named entries: `hourly_5x` and `trend_1d` on Directional, `carry_btc_eth` on Market-neutral) and `lab` (every gate graduate, named after its family and agent). |
+| **Trader** | An agent on a floor that picks strategies from the pool and splits its capital between them. Styles: `top1`, `top3`, `inverse_vol`, `momentum`, `diversifier`. Several traders can hold the same strategy. |
+| **Floor supervisor** | Splits the floor's capital between its traders on their forward results, and tunes the test-window gate. |
+| **Room manager** | Tunes when its agents may spend a test-window score, to keep within a budget. |
+| **Fund manager** | Ranks floors on forward results and shows them side by side. |
+
+### Rules
+
+1. **Forward paper decides.** Every strategy is replayed forward from its data cut-off to the latest
+   complete archive day, with full costs, once a day. The leaderboard ranks on forward Sharpe once a
+   strategy has `min_days` (default 14) forward days. Before that it is *warming up* and unranked.
+   Backtest numbers are shown next to it, labelled, and never decide a rank.
+2. **No lookahead in allocation.** Traders and supervisors rebalance at a day's close, using only
+   forward results up to that close, and the new weights apply from the next day.
+3. **Probation and retirement.** A ranked strategy whose forward drawdown passes the floor's limit,
+   or that trails buy-and-hold for 30 days, goes on probation (traders drop it). Three probations
+   retire it. Retired strategies stay listed.
+4. **The bots tune the gate, inside hard bounds.** Room managers move `min_validation_sharpe` to keep
+   test-window scores within a daily budget per room. Floor supervisors move `gate_min_sharpe` up
+   when graduates do badly forward and down when nothing has graduated for a while. Both stay within
+   bounds set in the .ini. Every change is logged with its reason and shown in the app.
+   `gate_min_trades` and the beats-buy-and-hold rule do not move. The deflated Sharpe and number of
+   trials are still recorded with every verdict, so a looser gate is visible as weaker evidence.
+
+### Views
+
+- **Home is the fund overview.** Floors side by side, ranked, with their equity curves on one chart,
+  the top strategies across floors, the lab's pulse (agents training, trials, workers), and the gate
+  settings the bots chose.
+- **Floor page.** Its strategy leaderboard, its traders and their capital, and its supervisor's rule.
+- **Strategy page.** Forward equity against buy-and-hold, the frozen backtest, who discovered it and
+  which traders hold it. A seed links to its trial page.
+- **Agents.** Trainees (the lab) and traders (the floors) in one place.
+- **Ticker and world clock** on every page: latest prices from the live feed, scrolling, marked stale
+  when the feed is; local time, UTC, and whether New York, London, Frankfurt, Tokyo, Hong Kong and
+  Sydney are open. Crypto is 24/7.
+
+### API
+
+`GET /api/fund`, `/api/floors`, `/api/floors/{id}`, `/api/strategies?floor=&status=`,
+`/api/strategies/{id}`, `/api/traders/{id}`, `/api/lab/tuning`, `/api/ticker`. The models are in
+`server/trading_agents/models.py`. No new stream message types; pages poll.
