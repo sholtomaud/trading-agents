@@ -361,6 +361,216 @@ class PoolStats(Model):
     sampled_at: dt.datetime | None = None
 
 
+# -- the lab: rooms of trainee agents (docs/rooms-plan.md, work packages 11 and 12) -------------
+# Every number below is a backtest (train, validation or test window) on real archive data with
+# full costs. None of it is forward paper evidence: that comes only from the trading floor.
+
+AgentStateName = Literal['idle', 'searching', 'evaluating', 'graduated', 'struck', 'retired']
+FloorName = Literal['directional', 'market_neutral']
+
+
+class LabWindow(Model):
+    start: dt.date
+    end: dt.date = Field(description='Exclusive')
+
+
+class LabWindows(Model):
+    train: LabWindow
+    validation: LabWindow
+    test: LabWindow
+
+
+class LabGateRules(Model):
+    min_sharpe: float = Field(description='Test-window Sharpe at least this, after full costs')
+    min_trades: int = Field(description='At least this many test-window trades')
+    min_validation_sharpe: float = Field(description='A candidate goes to the test window only from here')
+    min_validation_trades: int
+
+
+class LabStateCounts(Model):
+    idle: int = 0
+    searching: int = 0
+    evaluating: int = 0
+    graduated: int = 0
+    struck: int = 0
+    retired: int = 0
+
+
+class LabJobCounts(Model):
+    queued: int = 0
+    running: int = 0
+    done: int = 0
+    failed: int = 0
+
+
+class LabArchive(Model):
+    filled: int = Field(description='Cells of the diversity archive holding a candidate')
+    cells: int
+    bins: int = Field(description='Bins per behaviour axis (holding time, turnover, net exposure, long share)')
+
+
+class LabRoom(Model):
+    id: str
+    name: str
+    floor: FloorName
+    families: list[str]
+    universe: list[str]
+    agents: int = Field(description='Agents still learning (idle, searching or evaluating)')
+    states: LabStateCounts
+    trials: int = Field(description='Train and validation evaluations in the ledger')
+    tests: int = Field(description='Candidates scored on the test window (gate verdicts)')
+    graduations: int
+    jobs: LabJobCounts
+    share: float
+    compute_share: float = Field(description="The room's fraction of the pool's slots")
+    archive: LabArchive
+
+
+class LabRooms(Model):
+    """GET /api/lab/rooms. `enabled` is false, with no rooms, when [lab] is off."""
+    enabled: bool
+    running: bool = Field(False, description='The rooms are training ([compute] enabled); false: the lab is shown as it was left')
+    rooms: list[LabRoom] = []
+    windows: LabWindows | None = None
+    gate: LabGateRules | None = None
+    families: list[str] = []
+    generation_seconds: float = 0.0
+    agents_per_room: int = 0
+
+
+class LabTestSummary(Model):
+    passed: bool
+    sharpe: float | None
+    trades: int | None
+    total_return: float | None
+    buy_and_hold_return: float | None
+    deflated_sharpe: float | None
+
+
+class LabAgentSummary(Model):
+    id: str
+    room_id: str
+    family: str
+    state: AgentStateName
+    generation: int
+    trials: int
+    best_train: float | None = Field(description='Best train-window Sharpe (backtest)')
+    best_validation: float | None = Field(description='Best validation-window Sharpe (backtest)')
+    test: LabTestSummary | None = Field(description='Its latest test-window verdict, if any')
+    tests: int
+    strikes: int
+    stagnant: int = Field(description='Generations since its validation score last improved')
+    note: str | None
+    last_activity: str
+
+
+class LabAgentPage(Model):
+    total: int
+    offset: int
+    limit: int
+    counts: LabStateCounts
+    agents: list[LabAgentSummary]
+
+
+class LabCurvePoint(Model):
+    generation: int
+    best_train: float | None
+    median_train: float | None
+    validation: float | None = Field(description="Validation Sharpe of this generation's selected candidate")
+    best_validation: float | None
+    evaluated: int
+    novel: int = Field(description="Candidates that landed in an empty cell of the room's archive")
+    created_at: str
+
+
+class LabMetrics(Model):
+    sharpe: float | None = None
+    total_return: float | None = None
+    max_dd: float | None = None
+    trades: int | None = None
+    win_rate: float | None = None
+    fees: float | None = None
+    buy_and_hold_return: float | None = None
+    days: int | None = None
+
+
+class LabCandidate(Model):
+    trial_id: int
+    window: Literal['train', 'validation']
+    params: str = Field(description='A short summary of the configuration')
+    symbols: list[str]
+    metrics: LabMetrics
+    train: LabMetrics | None = Field(description='The same candidate on the train window (validation rows)')
+    behaviour: list[float]
+    tested: bool
+    created_at: str
+
+
+class LabGateReason(Model):
+    rule: str
+    passed: bool
+    value: float | None
+    threshold: float | None
+    text: str
+
+
+class LabGateVerdict(Model):
+    id: int
+    trial_id: int
+    passed: bool
+    reasons: list[LabGateReason]
+    metrics: LabMetrics | None
+    deflated_sharpe: float | None = Field(description='Probability the true Sharpe beats the best of n_trials no-edge tries')
+    n_trials: int
+    window: dict[str, str]
+    created_at: str
+
+
+class LabGraduate(Model):
+    """A candidate that passed the gate, frozen: it never changes again."""
+    id: int
+    agent_id: str
+    room_id: str
+    floor: FloorName
+    family: str
+    params: dict[str, Any]
+    params_summary: str
+    symbols: list[str]
+    code_hash: str
+    data_cutoff: dt.date = Field(description='End of the test window: the graduate has seen no data after it')
+    windows: LabWindows
+    validation: LabMetrics
+    test: LabMetrics
+    deflated_sharpe: float | None
+    n_trials: int
+    trial_id: int
+    created_at: str
+
+
+class LabRoomRef(Model):
+    id: str
+    name: str
+    floor: FloorName
+    universe: list[str]
+
+
+class LabAgentDetail(LabAgentSummary):
+    seed: int
+    retired_reason: str | None
+    created_at: str
+    next_step_at: str | None
+    parent: str | None = Field(description='Summary of the configuration it is mutating')
+    room: LabRoomRef | None
+    windows: LabWindows
+    curve: list[LabCurvePoint]
+    candidates: list[LabCandidate] = Field(description='Its best candidates by validation Sharpe')
+    behaviour: list[float] | None = Field(description='Behaviour of its best validation candidate')
+    gate: list[LabGateVerdict]
+    recent: list[LabCandidate]
+    graduate: LabGraduate | None
+    room_trials: int
+
+
 STREAM_MESSAGES: tuple[type[_Envelope], ...] = (
     SnapshotMessage, MarkMessage, TradeMessage, TrialMessage, EventMessage, PriceMessage, StatusMessage,
     HeartbeatMessage)

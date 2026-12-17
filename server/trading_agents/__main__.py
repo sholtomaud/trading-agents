@@ -24,14 +24,27 @@ def make_pool(settings: config.Settings):
     return AdaptivePool(queue, settings.compute)
 
 
+def make_lab(settings: config.Settings, pool):
+    """The lab's rooms, or None when [lab] is off. They train only with the pool ([compute] enabled);
+    without it the API shows the lab as it was left."""
+    if not settings.lab.enabled:
+        return None
+    from .lab.rooms import Lab
+    return Lab(settings, pool=pool)
+
+
 def build(settings: config.Settings):
     feed = make_feed(settings)
     pool = make_pool(settings)
+    lab = make_lab(settings, pool)
     feeds = ((feed.run,) if feed is not None else ()) + (run_floor,) + ((pool.run,) if pool is not None else ())
+    if lab is not None and pool is not None:
+        feeds += (lab.run,)
     if settings.data_mode != 'store':
         app = create_app(settings, RunDirSource(settings.runs_dir), background=feeds)
         app.state.feed = feed
         app.state.ctx.pool = pool
+        app.state.ctx.lab = lab
         return app
     from .market import ArchiveMarket, FixtureMarket
     from .refresh import Refresher
@@ -45,6 +58,7 @@ def build(settings: config.Settings):
     app = create_app(settings, store, background=(refresher.run_forever, *feeds))
     app.state.feed = feed
     app.state.ctx.pool = pool
+    app.state.ctx.lab = lab
     refresher.on_result = app.state.ctx.publish_refresh
     app.state.refresher = refresher
     if settings.dev_market:

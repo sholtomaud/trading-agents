@@ -335,6 +335,220 @@
           }
         }
       }
+    },
+    "/api/lab/rooms": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Rooms",
+        "description": "The lab's rooms of trainee agents: agents by state, trials, gate verdicts, graduations, jobs,\ncompute share and diversity-archive coverage. Backtest numbers only (train/validation/test).",
+        "operationId": "get_lab_rooms_api_lab_rooms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRooms"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/agents": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Agents",
+        "description": "Trainee agents, a page at a time. Sorting by a backtest score is a tool for finding agents,\nnot a ranking: rankings use forward paper results only (the Trading floor).",
+        "operationId": "get_lab_agents_api_lab_agents_get",
+        "parameters": [
+          {
+            "name": "room",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Room"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "family",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "validation",
+                "train",
+                "trials",
+                "generation",
+                "activity",
+                "id"
+              ],
+              "type": "string",
+              "default": "validation",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAgentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/agents/{agent_id}": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Agent",
+        "description": "One trainee: training curve, best candidates by validation, gate verdicts, recent trials and,\nfor a graduate, its frozen definition.",
+        "operationId": "get_lab_agent_api_lab_agents__agent_id__get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAgentDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/graduates": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Graduates",
+        "description": "Candidates that passed the gate, frozen. They join a floor as forward paper trials in floor v2.",
+        "operationId": "get_lab_graduates_api_lab_graduates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LabGraduate"
+                  },
+                  "type": "array",
+                  "title": "Response Get Lab Graduates Api Lab Graduates Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1273,6 +1487,1325 @@
         ],
         "title": "HeartbeatMessage",
         "type": "object"
+      },
+      "LabAgentDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "searching",
+              "evaluating",
+              "graduated",
+              "struck",
+              "retired"
+            ],
+            "title": "State"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "best_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Train",
+            "description": "Best train-window Sharpe (backtest)"
+          },
+          "best_validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Validation",
+            "description": "Best validation-window Sharpe (backtest)"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabTestSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest test-window verdict, if any"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "strikes": {
+            "type": "integer",
+            "title": "Strikes"
+          },
+          "stagnant": {
+            "type": "integer",
+            "title": "Stagnant",
+            "description": "Generations since its validation score last improved"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "last_activity": {
+            "type": "string",
+            "title": "Last Activity"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "retired_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "next_step_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Step At"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent",
+            "description": "Summary of the configuration it is mutating"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabRoomRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "windows": {
+            "$ref": "#/components/schemas/LabWindows"
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/LabCurvePoint"
+            },
+            "type": "array",
+            "title": "Curve"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/LabCandidate"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "description": "Its best candidates by validation Sharpe"
+          },
+          "behaviour": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behaviour",
+            "description": "Behaviour of its best validation candidate"
+          },
+          "gate": {
+            "items": {
+              "$ref": "#/components/schemas/LabGateVerdict"
+            },
+            "type": "array",
+            "title": "Gate"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/LabCandidate"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "graduate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabGraduate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "room_trials": {
+            "type": "integer",
+            "title": "Room Trials"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "room_id",
+          "family",
+          "state",
+          "generation",
+          "trials",
+          "best_train",
+          "best_validation",
+          "test",
+          "tests",
+          "strikes",
+          "stagnant",
+          "note",
+          "last_activity",
+          "seed",
+          "retired_reason",
+          "created_at",
+          "next_step_at",
+          "parent",
+          "room",
+          "windows",
+          "curve",
+          "candidates",
+          "behaviour",
+          "gate",
+          "recent",
+          "graduate",
+          "room_trials"
+        ],
+        "title": "LabAgentDetail"
+      },
+      "LabAgentPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/LabStateCounts"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/LabAgentSummary"
+            },
+            "type": "array",
+            "title": "Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "offset",
+          "limit",
+          "counts",
+          "agents"
+        ],
+        "title": "LabAgentPage"
+      },
+      "LabAgentSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "searching",
+              "evaluating",
+              "graduated",
+              "struck",
+              "retired"
+            ],
+            "title": "State"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "best_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Train",
+            "description": "Best train-window Sharpe (backtest)"
+          },
+          "best_validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Validation",
+            "description": "Best validation-window Sharpe (backtest)"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabTestSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest test-window verdict, if any"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "strikes": {
+            "type": "integer",
+            "title": "Strikes"
+          },
+          "stagnant": {
+            "type": "integer",
+            "title": "Stagnant",
+            "description": "Generations since its validation score last improved"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "last_activity": {
+            "type": "string",
+            "title": "Last Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "room_id",
+          "family",
+          "state",
+          "generation",
+          "trials",
+          "best_train",
+          "best_validation",
+          "test",
+          "tests",
+          "strikes",
+          "stagnant",
+          "note",
+          "last_activity"
+        ],
+        "title": "LabAgentSummary"
+      },
+      "LabArchive": {
+        "properties": {
+          "filled": {
+            "type": "integer",
+            "title": "Filled",
+            "description": "Cells of the diversity archive holding a candidate"
+          },
+          "cells": {
+            "type": "integer",
+            "title": "Cells"
+          },
+          "bins": {
+            "type": "integer",
+            "title": "Bins",
+            "description": "Bins per behaviour axis (holding time, turnover, net exposure, long share)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filled",
+          "cells",
+          "bins"
+        ],
+        "title": "LabArchive"
+      },
+      "LabCandidate": {
+        "properties": {
+          "trial_id": {
+            "type": "integer",
+            "title": "Trial Id"
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "train",
+              "validation"
+            ],
+            "title": "Window"
+          },
+          "params": {
+            "type": "string",
+            "title": "Params",
+            "description": "A short summary of the configuration"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/LabMetrics"
+          },
+          "train": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same candidate on the train window (validation rows)"
+          },
+          "behaviour": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Behaviour"
+          },
+          "tested": {
+            "type": "boolean",
+            "title": "Tested"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trial_id",
+          "window",
+          "params",
+          "symbols",
+          "metrics",
+          "train",
+          "behaviour",
+          "tested",
+          "created_at"
+        ],
+        "title": "LabCandidate"
+      },
+      "LabCurvePoint": {
+        "properties": {
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "best_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Train"
+          },
+          "median_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Train"
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation",
+            "description": "Validation Sharpe of this generation's selected candidate"
+          },
+          "best_validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Validation"
+          },
+          "evaluated": {
+            "type": "integer",
+            "title": "Evaluated"
+          },
+          "novel": {
+            "type": "integer",
+            "title": "Novel",
+            "description": "Candidates that landed in an empty cell of the room's archive"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generation",
+          "best_train",
+          "median_train",
+          "validation",
+          "best_validation",
+          "evaluated",
+          "novel",
+          "created_at"
+        ],
+        "title": "LabCurvePoint"
+      },
+      "LabGateReason": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "passed",
+          "value",
+          "threshold",
+          "text"
+        ],
+        "title": "LabGateReason"
+      },
+      "LabGateRules": {
+        "properties": {
+          "min_sharpe": {
+            "type": "number",
+            "title": "Min Sharpe",
+            "description": "Test-window Sharpe at least this, after full costs"
+          },
+          "min_trades": {
+            "type": "integer",
+            "title": "Min Trades",
+            "description": "At least this many test-window trades"
+          },
+          "min_validation_sharpe": {
+            "type": "number",
+            "title": "Min Validation Sharpe",
+            "description": "A candidate goes to the test window only from here"
+          },
+          "min_validation_trades": {
+            "type": "integer",
+            "title": "Min Validation Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_sharpe",
+          "min_trades",
+          "min_validation_sharpe",
+          "min_validation_trades"
+        ],
+        "title": "LabGateRules"
+      },
+      "LabGateVerdict": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "trial_id": {
+            "type": "integer",
+            "title": "Trial Id"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/LabGateReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe",
+            "description": "Probability the true Sharpe beats the best of n_trials no-edge tries"
+          },
+          "n_trials": {
+            "type": "integer",
+            "title": "N Trials"
+          },
+          "window": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Window"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trial_id",
+          "passed",
+          "reasons",
+          "metrics",
+          "deflated_sharpe",
+          "n_trials",
+          "window",
+          "created_at"
+        ],
+        "title": "LabGateVerdict"
+      },
+      "LabGraduate": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "code_hash": {
+            "type": "string",
+            "title": "Code Hash"
+          },
+          "data_cutoff": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Cutoff",
+            "description": "End of the test window: the graduate has seen no data after it"
+          },
+          "windows": {
+            "$ref": "#/components/schemas/LabWindows"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/LabMetrics"
+          },
+          "test": {
+            "$ref": "#/components/schemas/LabMetrics"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "n_trials": {
+            "type": "integer",
+            "title": "N Trials"
+          },
+          "trial_id": {
+            "type": "integer",
+            "title": "Trial Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_id",
+          "room_id",
+          "floor",
+          "family",
+          "params",
+          "params_summary",
+          "symbols",
+          "code_hash",
+          "data_cutoff",
+          "windows",
+          "validation",
+          "test",
+          "deflated_sharpe",
+          "n_trials",
+          "trial_id",
+          "created_at"
+        ],
+        "title": "LabGraduate",
+        "description": "A candidate that passed the gate, frozen: it never changes again."
+      },
+      "LabJobCounts": {
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "title": "Queued",
+            "default": 0
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running",
+            "default": 0
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "LabJobCounts"
+      },
+      "LabMetrics": {
+        "properties": {
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          },
+          "max_dd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Dd"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees"
+          },
+          "buy_and_hold_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy And Hold Return"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sharpe",
+          "total_return",
+          "max_dd",
+          "trades",
+          "win_rate",
+          "fees",
+          "buy_and_hold_return",
+          "days"
+        ],
+        "title": "LabMetrics"
+      },
+      "LabRoom": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "universe": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Universe"
+          },
+          "agents": {
+            "type": "integer",
+            "title": "Agents",
+            "description": "Agents still learning (idle, searching or evaluating)"
+          },
+          "states": {
+            "$ref": "#/components/schemas/LabStateCounts"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Train and validation evaluations in the ledger"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests",
+            "description": "Candidates scored on the test window (gate verdicts)"
+          },
+          "graduations": {
+            "type": "integer",
+            "title": "Graduations"
+          },
+          "jobs": {
+            "$ref": "#/components/schemas/LabJobCounts"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "compute_share": {
+            "type": "number",
+            "title": "Compute Share",
+            "description": "The room's fraction of the pool's slots"
+          },
+          "archive": {
+            "$ref": "#/components/schemas/LabArchive"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "families",
+          "universe",
+          "agents",
+          "states",
+          "trials",
+          "tests",
+          "graduations",
+          "jobs",
+          "share",
+          "compute_share",
+          "archive"
+        ],
+        "title": "LabRoom"
+      },
+      "LabRoomRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "universe": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Universe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "universe"
+        ],
+        "title": "LabRoomRef"
+      },
+      "LabRooms": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running",
+            "description": "The rooms are training ([compute] enabled); false: the lab is shown as it was left",
+            "default": false
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/LabRoom"
+            },
+            "type": "array",
+            "title": "Rooms",
+            "default": []
+          },
+          "windows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabWindows"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabGateRules"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Families",
+            "default": []
+          },
+          "generation_seconds": {
+            "type": "number",
+            "title": "Generation Seconds",
+            "default": 0.0
+          },
+          "agents_per_room": {
+            "type": "integer",
+            "title": "Agents Per Room",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "running",
+          "rooms",
+          "windows",
+          "gate",
+          "families",
+          "generation_seconds",
+          "agents_per_room"
+        ],
+        "title": "LabRooms",
+        "description": "GET /api/lab/rooms. `enabled` is false, with no rooms, when [lab] is off."
+      },
+      "LabStateCounts": {
+        "properties": {
+          "idle": {
+            "type": "integer",
+            "title": "Idle",
+            "default": 0
+          },
+          "searching": {
+            "type": "integer",
+            "title": "Searching",
+            "default": 0
+          },
+          "evaluating": {
+            "type": "integer",
+            "title": "Evaluating",
+            "default": 0
+          },
+          "graduated": {
+            "type": "integer",
+            "title": "Graduated",
+            "default": 0
+          },
+          "struck": {
+            "type": "integer",
+            "title": "Struck",
+            "default": 0
+          },
+          "retired": {
+            "type": "integer",
+            "title": "Retired",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "idle",
+          "searching",
+          "evaluating",
+          "graduated",
+          "struck",
+          "retired"
+        ],
+        "title": "LabStateCounts"
+      },
+      "LabTestSummary": {
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          },
+          "buy_and_hold_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy And Hold Return"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passed",
+          "sharpe",
+          "trades",
+          "total_return",
+          "buy_and_hold_return",
+          "deflated_sharpe"
+        ],
+        "title": "LabTestSummary"
+      },
+      "LabWindow": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Exclusive"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "LabWindow"
+      },
+      "LabWindows": {
+        "properties": {
+          "train": {
+            "$ref": "#/components/schemas/LabWindow"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/LabWindow"
+          },
+          "test": {
+            "$ref": "#/components/schemas/LabWindow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "train",
+          "validation",
+          "test"
+        ],
+        "title": "LabWindows"
       },
       "LedgerRow": {
         "properties": {

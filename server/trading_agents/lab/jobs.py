@@ -179,6 +179,16 @@ class JobQueue:
                              (state, error, self._now() if state == 'failed' else None, job_id))
         return state
 
+    def compact(self, job_id: int) -> None:
+        """Drop a harvested job's result and arguments, keeping its row (state, timings) for the counts."""
+        with self._lock:
+            row = self._db.execute('SELECT payload FROM jobs WHERE id = ?', (job_id,)).fetchone()
+            if row is None:
+                return
+            fn = json.loads(row['payload']).get('fn')
+            self._db.execute('UPDATE jobs SET result = NULL, payload = ? WHERE id = ?',
+                             (json.dumps({'fn': fn, 'kwargs': {}}), job_id))
+
     def release(self, job_id: int) -> None:
         """Back to the queue without using up an attempt (the pool shut down under it)."""
         with self._lock:

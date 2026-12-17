@@ -4,6 +4,7 @@ from __future__ import annotations
 import configparser
 import datetime as dt
 import os
+import re
 from dataclasses import dataclass, field
 
 DATA_MODES = ('stub', 'store')
@@ -23,6 +24,13 @@ DEFAULTS = {
     'compute': {'enabled': 'false', 'max_workers': '0', 'min_cpu_headroom': '0.25', 'min_mem_headroom': '0.2',
                 'quiet_hours': '', 'quiet_max_workers': '0', 'pause_on_battery': 'true', 'max_attempts': '3',
                 'db': ''},
+    'lab': {'enabled': 'false', 'rooms': '3', 'agents_per_room': '120', 'seed': '0',
+            'room_families': 'velez_gate, trend; mean_reversion, breakout; carry', 'symbols': '',
+            'symbols_per_room': '10', 'train_start': '2023-01-01', 'validation_start': '2025-01-01',
+            'test_start': '2025-10-01', 'test_end': '2026-12-01', 'history_days': '300', 'children': '4',
+            'generation_seconds': '120', 'cull_after': '25', 'novelty_weight': '0.25', 'archive_bins': '4',
+            'min_validation_sharpe': '1.0', 'min_validation_trades': '10', 'gate_min_sharpe': '1.0',
+            'gate_min_trades': '30', 'tick_seconds': '2'},
 }
 
 
@@ -80,6 +88,119 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
     return c
 
 
+FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout')
+_SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
+
+
+@dataclass(frozen=True)
+class LabSettings:
+    """[lab]: rooms of learning agents (docs/rooms-plan.md, work packages 11 and 12).
+
+    The train, validation and test windows are half-open and follow each other:
+    [train_start, validation_start), [validation_start, test_start), [test_start, test_end).
+    The defaults end before the frozen candidates' forward trials start (2026-12-02), so nothing
+    the lab fits or scores looks into the forward period. Data is loaded from `history_days`
+    before train_start, for indicators to warm up; trading starts at each window's start."""
+    enabled: bool = False
+    rooms: int = 3
+    agents_per_room: int = 120
+    seed: int = 0
+    room_families: tuple[tuple[str, ...], ...] = (('velez_gate', 'trend'), ('mean_reversion', 'breakout'), ('carry',))
+    symbols: tuple[str, ...] = ()          # empty: the cache's universe ([data] universe_size)
+    symbols_per_room: int = 10
+    train_start: dt.date = dt.date(2023, 1, 1)
+    validation_start: dt.date = dt.date(2025, 1, 1)
+    test_start: dt.date = dt.date(2025, 10, 1)
+    test_end: dt.date = dt.date(2026, 12, 1)
+    history_days: int = 300
+    children: int = 4                      # lambda of the (1 + lambda) search: candidates per generation
+    generation_seconds: float = 120.0      # at least this long between two generations of one agent
+    cull_after: int = 25                   # generations without a better validation score before retiring
+    novelty_weight: float = 0.25           # fitness bonus for a candidate in an empty cell of the room's archive
+    archive_bins: int = 4                  # bins per behaviour axis of the diversity archive
+    min_validation_sharpe: float = 1.0     # a candidate goes to the test window only from here
+    min_validation_trades: int = 10
+    gate_min_sharpe: float = 1.0           # velez-agent's gate, on the test window after full costs
+    gate_min_trades: int = 30
+    tick_seconds: float = 2.0
+
+    @property
+    def history_start(self) -> dt.date:
+        return self.train_start - dt.timedelta(days=self.history_days)
+
+    def windows(self):
+        from .lab.types import Window
+        return [Window('train', self.train_start, self.validation_start),
+                Window('validation', self.validation_start, self.test_start),
+                Window('test', self.test_start, self.test_end)]
+
+    def families_of(self, room_index: int) -> tuple[str, ...]:
+        return self.room_families[room_index % len(self.room_families)]
+
+
+def _lab(cp: configparser.ConfigParser) -> LabSettings:
+    sec = 'lab'
+
+    def day(key):
+        try:
+            return dt.date.fromisoformat(cp.get(sec, key).strip())
+        except ValueError:
+            raise ValueError(f'[lab] {key}: expected YYYY-MM-DD') from None
+
+    rooms = tuple(tuple(f.strip() for f in part.split(',') if f.strip())
+                  for part in cp.get(sec, 'room_families').split(';') if part.strip())
+    if not rooms or any(not r for r in rooms):
+        raise ValueError('[lab] room_families: expected families per room, e.g. "velez_gate, trend; carry"')
+    for r in rooms:
+        for f in r:
+            if f not in FAMILIES:
+                raise ValueError(f'[lab] room_families: unknown family {f!r}; known: {", ".join(FAMILIES)}')
+    symbols = tuple(x.strip() for x in cp.get(sec, 'symbols').split(',') if x.strip())
+    for x in symbols:
+        if not _SYMBOL.match(x):
+            raise ValueError(f'[lab] symbols: {x!r} is not a symbol such as BTCUSDT')
+    lab = LabSettings(
+        enabled=cp.getboolean(sec, 'enabled'),
+        rooms=cp.getint(sec, 'rooms'),
+        agents_per_room=cp.getint(sec, 'agents_per_room'),
+        seed=cp.getint(sec, 'seed'),
+        room_families=rooms,
+        symbols=symbols,
+        symbols_per_room=cp.getint(sec, 'symbols_per_room'),
+        train_start=day('train_start'),
+        validation_start=day('validation_start'),
+        test_start=day('test_start'),
+        test_end=day('test_end'),
+        history_days=cp.getint(sec, 'history_days'),
+        children=cp.getint(sec, 'children'),
+        generation_seconds=cp.getfloat(sec, 'generation_seconds'),
+        cull_after=cp.getint(sec, 'cull_after'),
+        novelty_weight=cp.getfloat(sec, 'novelty_weight'),
+        archive_bins=cp.getint(sec, 'archive_bins'),
+        min_validation_sharpe=cp.getfloat(sec, 'min_validation_sharpe'),
+        min_validation_trades=cp.getint(sec, 'min_validation_trades'),
+        gate_min_sharpe=cp.getfloat(sec, 'gate_min_sharpe'),
+        gate_min_trades=cp.getint(sec, 'gate_min_trades'),
+        tick_seconds=cp.getfloat(sec, 'tick_seconds'),
+    )
+    for name in ('rooms', 'agents_per_room', 'symbols_per_room', 'children', 'cull_after'):
+        if getattr(lab, name) < 1:
+            raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 1 or more')
+    for name in ('history_days', 'min_validation_trades', 'gate_min_trades'):
+        if getattr(lab, name) < 0:
+            raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 0 or more')
+    for name in ('generation_seconds', 'novelty_weight'):
+        if getattr(lab, name) < 0:
+            raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 0 or more')
+    if lab.archive_bins < 2:
+        raise ValueError(f'[lab] archive_bins = {lab.archive_bins}: expected 2 or more')
+    if not lab.tick_seconds > 0:
+        raise ValueError(f'[lab] tick_seconds = {lab.tick_seconds}: expected more than 0')
+    if not lab.train_start < lab.validation_start < lab.test_start < lab.test_end:
+        raise ValueError('[lab] windows: expected train_start < validation_start < test_start < test_end')
+    return lab
+
+
 @dataclass(frozen=True)
 class Settings:
     host: str = '127.0.0.1'
@@ -100,6 +221,7 @@ class Settings:
     compute: ComputeSettings = field(default_factory=ComputeSettings)
     universe_size: int = 50               # [data]: symbols in the lab's default universe
     cache_max_gb: float = 20.0            # [data]: disk cap of the lab's market cache
+    lab: LabSettings = field(default_factory=LabSettings)
     extra: dict = field(default_factory=dict)
 
     @property
@@ -155,6 +277,7 @@ def load(path: str | None = None) -> Settings:
     if not cache_max_gb > 0:
         raise ValueError(f'[data] cache_max_gb = {cache_max_gb}: expected more than 0')
     compute = _compute(cp, resolve)
+    lab = _lab(cp)
     extra = {s: dict(cp.items(s)) for s in cp.sections() if s not in DEFAULTS}
     return Settings(
         host=cp.get('server', 'host'),
@@ -175,5 +298,6 @@ def load(path: str | None = None) -> Settings:
         compute=compute,
         universe_size=universe_size,
         cache_max_gb=cache_max_gb,
+        lab=lab,
         extra=extra,
     )

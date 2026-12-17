@@ -151,6 +151,30 @@ market itself from `price` messages, and fetches `GET /api/floor` again when a `
 
 There is no stream message for the pool; clients poll the endpoint.
 
+### The lab: rooms of trainee agents (rooms plan, work packages 11 and 12)
+
+Every number here is a **backtest** on the train, validation or test window of real Binance
+archive data, after full costs. None of it is forward paper evidence; that is only on the trading
+floor. Clients poll these endpoints: there is no stream message for the lab.
+
+| Method and path | Returns |
+| --- | --- |
+| `GET /api/lab/rooms` | `LabRooms`: `enabled` (false, with no rooms, when `[lab]` is off), `running` (the rooms train only while `[compute]` is on; otherwise the lab is shown as it was left), `windows`, the `gate` rules, and per room its `floor`, families, symbol `universe`, `agents` still learning, `states` (agents by state), `trials` (ledger rows), `tests` (gate verdicts), `graduations`, `jobs` by state, `share` and `compute_share` of the pool, and `archive` coverage |
+| `GET /api/lab/agents?room=&state=&family=&sort=&limit=&offset=` | `LabAgentPage`: `total`, `counts` by state and a page of `LabAgentSummary` (generation, trials, best train and validation Sharpe, the latest `test` verdict, strikes, `stagnant`, `note`, `last_activity`). `sort` is `validation` (default), `train`, `trials`, `generation`, `activity` or `id`; `limit` 1 to 500 |
+| `GET /api/lab/agents/{id}` | `LabAgentDetail`: the summary plus its `curve` (per generation: best and median train Sharpe, the selected candidate's validation Sharpe, best validation so far, candidates evaluated and how many were novel), its best `candidates` by validation (with the same candidate's train metrics), the `behaviour` of its best candidate, every `gate` verdict with reasons, the deflated Sharpe ratio and N, `recent` trials, and for a graduate its frozen definition (`graduate`); 404 for an unknown agent |
+| `GET /api/lab/graduates` | `LabGraduate[]`: frozen candidates (family, parameters, symbols, method code hash, `data_cutoff`, windows, validation and test metrics, deflated Sharpe ratio and the room's trial count) |
+
+States: `idle` (waiting for its next generation, or for data: see `note`), `searching` (a
+generation is queued or running), `evaluating` (its best candidate is on the test window),
+`graduated`, `struck` (floor v2) and `retired` (culled after `[lab] cull_after` generations without
+a better validation score; a new agent takes its place). Missing archive data is reported in
+`note` and never filled in.
+
+The gate (`server/trading_agents/lab/gate.py`) is velez-agent's: test Sharpe at least 1.0, at least
+30 test trades, and a total return above buy-and-hold of the same market over the same window,
+all after full costs. Each candidate is scored on the test window once; every verdict is kept.
+Graduates join a floor as forward paper trials in work package 13; until then they are only listed.
+
 ## Example
 
 `fixtures/golden/forward_*.json` are real `velez-run/v1` documents for all three trials as of 2026-12-15.

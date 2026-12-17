@@ -16,7 +16,8 @@ from . import __version__, contract
 from . import floor as F
 from . import trials as T
 from .config import Settings
-from .models import Candidate, Event, FloorSnapshot, PoolStats, RiskLimits, Status, Trade, Trial, TrialSummary
+from .models import (Candidate, Event, FloorSnapshot, LabAgentDetail, LabAgentPage, LabGraduate, LabRooms, PoolStats,
+                     RiskLimits, Status, Trade, Trial, TrialSummary)
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -34,6 +35,7 @@ class Context:
     next_refresh_at: dt.datetime | None = None
     floor: Any = None  # floor.Floor, set by create_app
     pool: Any = None   # lab.jobs.AdaptivePool when [compute] enabled = true (set by __main__.build)
+    lab: Any = None    # lab.rooms.Lab when [lab] enabled = true (set by __main__.build)
 
     def status(self) -> Status:
         return Status(version=__version__, started_at=self.started_at, data_as_of=self.source.data_as_of(),
@@ -151,6 +153,41 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         if ctx.pool is None:
             return PoolStats(enabled=False)
         return PoolStats.model_validate(ctx.pool.stats())
+
+    @app.get('/api/lab/rooms', response_model=LabRooms, tags=['lab'])
+    def get_lab_rooms() -> LabRooms:
+        """The lab's rooms of trainee agents: agents by state, trials, gate verdicts, graduations, jobs,
+        compute share and diversity-archive coverage. Backtest numbers only (train/validation/test)."""
+        if ctx.lab is None:
+            return LabRooms(enabled=False)
+        return LabRooms.model_validate(ctx.lab.overview())
+
+    @app.get('/api/lab/agents', response_model=LabAgentPage, tags=['lab'])
+    def get_lab_agents(room: str | None = None, state: str | None = None, family: str | None = None,
+                       sort: Literal['validation', 'train', 'trials', 'generation', 'activity', 'id'] = 'validation',
+                       limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)) -> LabAgentPage:
+        """Trainee agents, a page at a time. Sorting by a backtest score is a tool for finding agents,
+        not a ranking: rankings use forward paper results only (the Trading floor)."""
+        if ctx.lab is None:
+            return LabAgentPage(total=0, offset=offset, limit=limit, counts={}, agents=[])
+        return LabAgentPage.model_validate(ctx.lab.agents_page(room=room, state=state, family=family, sort=sort,
+                                                               limit=limit, offset=offset))
+
+    @app.get('/api/lab/agents/{agent_id}', response_model=LabAgentDetail, tags=['lab'])
+    def get_lab_agent(agent_id: str) -> LabAgentDetail:
+        """One trainee: training curve, best candidates by validation, gate verdicts, recent trials and,
+        for a graduate, its frozen definition."""
+        d = ctx.lab.agent_detail(agent_id) if ctx.lab is not None else None
+        if d is None:
+            raise HTTPException(404, f'no agent {agent_id!r}')
+        return LabAgentDetail.model_validate(d)
+
+    @app.get('/api/lab/graduates', response_model=list[LabGraduate], tags=['lab'])
+    def get_lab_graduates() -> list[LabGraduate]:
+        """Candidates that passed the gate, frozen. They join a floor as forward paper trials in floor v2."""
+        if ctx.lab is None:
+            return []
+        return [LabGraduate.model_validate(g) for g in ctx.lab.graduates()]
 
     @app.get('/asyncapi.json', include_in_schema=False)
     def get_asyncapi() -> JSONResponse:

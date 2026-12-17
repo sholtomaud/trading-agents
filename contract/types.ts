@@ -164,6 +164,250 @@ export interface HeartbeatMessage {
   data: HeartbeatData;
 }
 
+export interface LabAgentDetail {
+  id: string;
+  room_id: string;
+  family: string;
+  state: "idle" | "searching" | "evaluating" | "graduated" | "struck" | "retired";
+  generation: number;
+  trials: number;
+  /** Best train-window Sharpe (backtest) */
+  best_train: number | null;
+  /** Best validation-window Sharpe (backtest) */
+  best_validation: number | null;
+  /** Its latest test-window verdict, if any */
+  test: LabTestSummary | null;
+  tests: number;
+  strikes: number;
+  /** Generations since its validation score last improved */
+  stagnant: number;
+  note: string | null;
+  last_activity: string;
+  seed: number;
+  retired_reason: string | null;
+  created_at: string;
+  next_step_at: string | null;
+  /** Summary of the configuration it is mutating */
+  parent: string | null;
+  room: LabRoomRef | null;
+  windows: LabWindows;
+  curve: LabCurvePoint[];
+  /** Its best candidates by validation Sharpe */
+  candidates: LabCandidate[];
+  /** Behaviour of its best validation candidate */
+  behaviour: number[] | null;
+  gate: LabGateVerdict[];
+  recent: LabCandidate[];
+  graduate: LabGraduate | null;
+  room_trials: number;
+}
+
+export interface LabAgentPage {
+  total: number;
+  offset: number;
+  limit: number;
+  counts: LabStateCounts;
+  agents: LabAgentSummary[];
+}
+
+export interface LabAgentSummary {
+  id: string;
+  room_id: string;
+  family: string;
+  state: "idle" | "searching" | "evaluating" | "graduated" | "struck" | "retired";
+  generation: number;
+  trials: number;
+  /** Best train-window Sharpe (backtest) */
+  best_train: number | null;
+  /** Best validation-window Sharpe (backtest) */
+  best_validation: number | null;
+  /** Its latest test-window verdict, if any */
+  test: LabTestSummary | null;
+  tests: number;
+  strikes: number;
+  /** Generations since its validation score last improved */
+  stagnant: number;
+  note: string | null;
+  last_activity: string;
+}
+
+export interface LabArchive {
+  /** Cells of the diversity archive holding a candidate */
+  filled: number;
+  cells: number;
+  /** Bins per behaviour axis (holding time, turnover, net exposure, long share) */
+  bins: number;
+}
+
+export interface LabCandidate {
+  trial_id: number;
+  window: "train" | "validation";
+  /** A short summary of the configuration */
+  params: string;
+  symbols: string[];
+  metrics: LabMetrics;
+  /** The same candidate on the train window (validation rows) */
+  train: LabMetrics | null;
+  behaviour: number[];
+  tested: boolean;
+  created_at: string;
+}
+
+export interface LabCurvePoint {
+  generation: number;
+  best_train: number | null;
+  median_train: number | null;
+  /** Validation Sharpe of this generation's selected candidate */
+  validation: number | null;
+  best_validation: number | null;
+  evaluated: number;
+  /** Candidates that landed in an empty cell of the room's archive */
+  novel: number;
+  created_at: string;
+}
+
+export interface LabGateReason {
+  rule: string;
+  passed: boolean;
+  value: number | null;
+  threshold: number | null;
+  text: string;
+}
+
+export interface LabGateRules {
+  /** Test-window Sharpe at least this, after full costs */
+  min_sharpe: number;
+  /** At least this many test-window trades */
+  min_trades: number;
+  /** A candidate goes to the test window only from here */
+  min_validation_sharpe: number;
+  min_validation_trades: number;
+}
+
+export interface LabGateVerdict {
+  id: number;
+  trial_id: number;
+  passed: boolean;
+  reasons: LabGateReason[];
+  metrics: LabMetrics | null;
+  /** Probability the true Sharpe beats the best of n_trials no-edge tries */
+  deflated_sharpe: number | null;
+  n_trials: number;
+  window: Record<string, string>;
+  created_at: string;
+}
+
+/** A candidate that passed the gate, frozen: it never changes again. */
+export interface LabGraduate {
+  id: number;
+  agent_id: string;
+  room_id: string;
+  floor: "directional" | "market_neutral";
+  family: string;
+  params: Record<string, unknown>;
+  params_summary: string;
+  symbols: string[];
+  code_hash: string;
+  /** End of the test window: the graduate has seen no data after it */
+  data_cutoff: string;
+  windows: LabWindows;
+  validation: LabMetrics;
+  test: LabMetrics;
+  deflated_sharpe: number | null;
+  n_trials: number;
+  trial_id: number;
+  created_at: string;
+}
+
+export interface LabJobCounts {
+  queued: number;
+  running: number;
+  done: number;
+  failed: number;
+}
+
+export interface LabMetrics {
+  sharpe: number | null;
+  total_return: number | null;
+  max_dd: number | null;
+  trades: number | null;
+  win_rate: number | null;
+  fees: number | null;
+  buy_and_hold_return: number | null;
+  days: number | null;
+}
+
+export interface LabRoom {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  families: string[];
+  universe: string[];
+  /** Agents still learning (idle, searching or evaluating) */
+  agents: number;
+  states: LabStateCounts;
+  /** Train and validation evaluations in the ledger */
+  trials: number;
+  /** Candidates scored on the test window (gate verdicts) */
+  tests: number;
+  graduations: number;
+  jobs: LabJobCounts;
+  share: number;
+  /** The room's fraction of the pool's slots */
+  compute_share: number;
+  archive: LabArchive;
+}
+
+export interface LabRoomRef {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  universe: string[];
+}
+
+/** GET /api/lab/rooms. `enabled` is false, with no rooms, when [lab] is off. */
+export interface LabRooms {
+  enabled: boolean;
+  /** The rooms are training ([compute] enabled); false: the lab is shown as it was left */
+  running: boolean;
+  rooms: LabRoom[];
+  windows: LabWindows | null;
+  gate: LabGateRules | null;
+  families: string[];
+  generation_seconds: number;
+  agents_per_room: number;
+}
+
+export interface LabStateCounts {
+  idle: number;
+  searching: number;
+  evaluating: number;
+  graduated: number;
+  struck: number;
+  retired: number;
+}
+
+export interface LabTestSummary {
+  passed: boolean;
+  sharpe: number | null;
+  trades: number | null;
+  total_return: number | null;
+  buy_and_hold_return: number | null;
+  deflated_sharpe: number | null;
+}
+
+export interface LabWindow {
+  start: string;
+  /** Exclusive */
+  end: string;
+}
+
+export interface LabWindows {
+  train: LabWindow;
+  validation: LabWindow;
+  test: LabWindow;
+}
+
 /** Cash in and out for one trial (trial_id null: the whole floor). */
 export interface LedgerRow {
   trial_id: string | null;
