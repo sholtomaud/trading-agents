@@ -215,7 +215,7 @@ def ledger_row(trial: Trial, trades: list[Trade], a: AgentState) -> LedgerRow:
         deployed = sum(p.units * p.ref_price for p in a.positions)
         cash = equity - deployed
         basis = ('Deployed is the BTC share of the last mark. Rebalances are not closed trades, so no realised '
-                 'P&L is separated.')
+                 'P&L is separated.') if trades else 'No rebalance yet: all cash.'
     else:
         realised = round(sum(t.pnl or 0.0 for t in closed), 2)
         deployed = sum(t.notional for t in open_)
@@ -234,7 +234,9 @@ def _ledger_total(rows: list[LedgerRow]) -> LedgerRow:
     return LedgerRow(trial_id=None, name='Floor', cash_in=sum(r.cash_in for r in rows),
                      fees_paid=round(sum(r.fees_paid for r in rows), 2), realised_pnl=round(sum(known), 2),
                      unrealised_pnl=sum(unreal) if rows and all(u is not None for u in unreal) else None,
-                     funding=None, funding_note=None, equity=sum(r.equity for r in rows),
+                     funding=None, funding_note=(
+                         'Leaves out the carry funding, which cannot be separated exactly from its marks.'
+                         if any(r.funding_note for r in rows) else None), equity=sum(r.equity for r in rows),
                      deployed=sum(r.deployed for r in rows), cash=sum(r.cash for r in rows), basis=basis)
 
 

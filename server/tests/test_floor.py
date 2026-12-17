@@ -115,6 +115,8 @@ class GoldenFloorWithoutPrices(unittest.TestCase):
         self.assertEqual(total['name'], 'Floor')
         self.assertEqual(total['cash_in'], 30000.0)
         self.assertAlmostEqual(total['fees_paid'], 164.74, places=6)
+        self.assertIn('carry', total['funding_note'])  # the floor's funding leaves out what is not derivable
+        self.assertIn('No rebalance yet', ledger(self.snap, 'trend_1d')['basis'])
 
     def test_limits_are_reported_and_the_manager_is_advisory(self):
         s = self.snap
