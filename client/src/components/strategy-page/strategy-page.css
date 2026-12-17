@@ -1,0 +1,15 @@
+:host .backtest {
+  border-style: dashed;
+}
+
+:host .backtest .facts dd {
+  color: var(--muted);
+}
+
+:host .params {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}

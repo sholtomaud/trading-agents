@@ -1,0 +1,40 @@
+<div class="page-head">
+  <h1>Strategy</h1>
+  <p data-testid="subtitle"></p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner sg-banner"></p>
+  <section aria-labelledby="sg-fwd-title">
+    <h2 class="section-title" id="sg-fwd-title">Forward paper</h2>
+    <p class="lead">Replayed on real prices from the day after its freeze to the latest complete day, after full fees and funding. This decides its rank.</p>
+    <div class="tiles sg-tiles"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="sg-chart-title">
+    <h2 class="section-title" id="sg-chart-title">Forward equity against buy-and-hold</h2>
+    <p class="lead">Both as a change since the forward start, on the same days and costs.</p>
+    <line-chart class="sg-chart"></line-chart>
+    <p class="none sg-chart-none" hidden>No complete forward day yet.</p>
+  </section>
+
+  <div class="two">
+    <section class="panel backtest" aria-labelledby="sg-bt-title">
+      <h2 class="section-title" id="sg-bt-title">Backtest <span class="tag bt">frozen · never ranks</span></h2>
+      <p class="lead">The test-window result it was frozen on. Shown for context only: a backtest can be overfit, so it never decides a rank.</p>
+      <dl class="facts sg-bt"></dl>
+    </section>
+
+    <section class="panel" aria-labelledby="sg-def-title">
+      <h2 class="section-title" id="sg-def-title">Definition</h2>
+      <p class="lead">What was frozen. It never changes again.</p>
+      <dl class="facts sg-def"></dl>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="sg-held-title">
+    <h2 class="section-title" id="sg-held-title">Held by</h2>
+    <p class="lead">Traders on this floor with capital in it now.</p>
+    <div class="scroll"><table class="sg-held" aria-label="Held by"></table></div>
+  </section>
+</div>

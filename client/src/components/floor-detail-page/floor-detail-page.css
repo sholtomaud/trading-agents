@@ -1,0 +1,10 @@
+:host .fd-traders td.holdings {
+  color: var(--muted);
+  min-width: 220px;
+}
+
+:host .fd-traders .style-desc {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+}

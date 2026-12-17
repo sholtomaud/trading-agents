@@ -1,0 +1,54 @@
+<section class="fo" aria-labelledby="fo-title">
+  <h2 class="fo-title" id="fo-title">The fund</h2>
+  <p class="lead">
+    Paper capital split across trading floors. Every number here is <strong>forward paper trading</strong>: what each
+    strategy did after it was frozen, on real prices, with full fees and funding. Backtest numbers are labelled and never
+    decide a rank.
+  </p>
+  <div class="fo-message"></div>
+  <div class="fo-body" hidden>
+    <div class="tiles fo-tiles" data-testid="fund-tiles"></div>
+
+    <section aria-labelledby="fo-floors-title">
+      <h3 class="section-title" id="fo-floors-title">Floors, ranked</h3>
+      <p class="lead">Each floor trades only its own pool of strategies. Rank 1 has the best forward results so far.</p>
+      <div class="fo-floors"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="fo-chart-title">
+      <h3 class="section-title" id="fo-chart-title">Floors compared</h3>
+      <p class="lead">Each floor's equity as a change since its start, on one axis, so floors of any size compare.</p>
+      <line-chart class="fo-chart"></line-chart>
+      <p class="none fo-chart-none" hidden>No complete forward day yet.</p>
+    </section>
+
+    <section aria-labelledby="fo-top-title">
+      <h3 class="section-title" id="fo-top-title">Top 5 strategies across floors</h3>
+      <p class="lead">
+        The best ranked strategies in every pool, by forward results. New strategies warm up for a few weeks before
+        they can rank. <a href="/strategies">All strategies →</a>
+      </p>
+      <leaderboard-table class="fo-top"></leaderboard-table>
+    </section>
+
+    <div class="two">
+      <section class="panel" aria-labelledby="fo-lab-title">
+        <h3 class="section-title" id="fo-lab-title">Lab pulse</h3>
+        <p class="lead">
+          The lab trains agents that search for new strategies on past data. A candidate that passes the gate is frozen and
+          joins its floor's pool. <a href="/trainees">See the agents in training →</a>
+        </p>
+        <div class="tiles fo-lab"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="fo-gate-title">
+        <h3 class="section-title" id="fo-gate-title">Gate settings (tuned by the bots)</h3>
+        <p class="lead">
+          What a candidate must score to graduate. Bots move these inside hard bounds set in the .ini, and every change is
+          logged with its reason.
+        </p>
+        <div class="scroll"><table class="fo-gate" aria-label="Gate settings"></table></div>
+      </section>
+    </div>
+  </div>
+</section>
