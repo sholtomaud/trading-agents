@@ -245,6 +245,39 @@ class Background(Base):
         self.assertEqual(Strategy.model_validate(self.get(app, '/api/strategies/trend-r1-0001')).forward.days, 13)
 
 
+class OnTheJobPool(Base):
+    def test_with_a_job_pool_the_replay_runs_as_a_job(self):
+        import asyncio
+        import types
+        from trading_agents.lab.jobs import DEFAULT_ALLOWED, JobQueue, execute
+        lab = FakeLab([graduate()])
+        app = self.app(lab=lab, market='fixtures')
+        queue = JobQueue(os.path.join(self.dir, 'jobs.sqlite3'))
+        app.state.ctx.pool = types.SimpleNamespace(queue=queue)
+        svc = app.state.ctx.fund
+        svc.sync()
+
+        async def worker():   # stands in for the pool's worker processes
+            while True:
+                job = queue.claim()
+                if job is not None:
+                    kind, value = await asyncio.to_thread(execute, job.fn, job.kwargs, DEFAULT_ALLOWED)
+                    queue.complete(job.id, value) if kind == 'done' else queue.fail(job.id, value, retry=False)
+                await asyncio.sleep(0.01)
+
+        async def go():
+            w = asyncio.create_task(worker())
+            await svc.replay(svc.due())
+            w.cancel()
+            await asyncio.gather(w, return_exceptions=True)
+
+        asyncio.run(go())
+        self.assertEqual(svc.due(), [])
+        self.assertEqual(queue.counts()['floors']['done'], 1)
+        self.assertEqual(Strategy.model_validate(self.get(app, '/api/strategies/trend-r1-0001')).forward.days, 13)
+        queue.close()
+
+
 class Wiring(unittest.TestCase):
     def test_the_server_keeps_the_pool_current_in_the_background(self):
         from trading_agents import __main__ as entry
