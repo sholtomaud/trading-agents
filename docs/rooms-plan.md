@@ -1,7 +1,6 @@
 # Plan amendment: fund, floors, rooms and learning agents
 
-Dec 17, 2026. Amends [web-app-plan.md](web-app-plan.md). **Status: proposal, not approved.** Nothing
-below is built until the owner signs off on it and on the open decisions at the end.
+Dec 17, 2026. Amends [web-app-plan.md](web-app-plan.md). **Status: approved Dec 17, 2026**, with the decisions recorded at the end.
 
 ## What changes
 
@@ -95,14 +94,19 @@ backtest scores, but never rank a room by them.
 
 All of it is built test-first, as the rest of the repository is.
 
-## Open decisions for the owner
+## Decisions (Dec 17, 2026)
 
-1. **What is a floor?** One per asset class (crypto spot, perps)? One per style (directional,
-   market-neutral)? Or one per exchange? This decides how the fund manager compares them.
-2. **Who may freeze?** Under this amendment rooms freeze candidates here, not only velez-agent. Are
-   the gate thresholds the same as velez-agent's (test Sharpe ≥ 1.0, ≥ 30 test trades, beats
-   buy-and-hold), and is a human sign-off needed before a graduate joins a floor?
-3. **Compute budget.** How much of the laptop: all cores but one, half, only when plugged in, or only
-   at night?
-4. **First method families** after the three vendored ones.
-5. **Markets.** Which symbols beyond BTC and ETH.
+1. **Fully automated.** Rooms freeze and graduate their own candidates through the gate, with no
+   human sign-off. Graduates join a floor as forward paper trials only (no exchange keys).
+2. **The gate** is velez-agent's: test Sharpe ≥ 1.0, at least 30 test trades, beats buy-and-hold on
+   the test window, all after full costs. The deflated Sharpe ratio and the number of trials are
+   recorded with every graduate.
+3. **The laptop keeps working.** The pool adapts to load: it adds workers only while CPU and memory
+   leave headroom for the owner's other apps, and sheds them when they don't. Pause, quiet hours and
+   pause-on-battery stay available. Dependencies stay current through Dependabot and the weekly audit.
+4. **All symbols are allowed.** By default rooms draw from Binance USDT pairs that have a USD-M
+   perpetual, ranked by volume. The universe size and a disk cap for the cache are set in `[data]`.
+5. **Floors (default, owner may change):** one per style. *Directional* holds strategies that take
+   market risk; *Market-neutral* holds hedged ones such as carry. The fund manager compares the two.
+6. **First method families (default):** the three vendored engines (velez_gate genome, trend and
+   volatility target, funding carry), then mean reversion and breakout.
