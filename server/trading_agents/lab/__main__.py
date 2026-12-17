@@ -4,7 +4,8 @@
 
 Jobs run one after another here (no worker pool), on the same windows, data and costs as in the
 server. With --now the clock starts there and moves on one generation per round, so a run from
-fixtures is reproducible (the e2e tests snapshot such a lab). --reset deletes the lab database first.
+fixtures is reproducible (the e2e tests snapshot such a lab). --reset deletes the lab database first;
+--queue-next leaves every agent's next generation queued, as a lab in the middle of a run would be.
 """
 from __future__ import annotations
 
@@ -34,6 +35,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument('--config', help='.ini file (default: $TRADING_AGENTS_CONFIG or server/config.ini)')
     ap.add_argument('--generations', type=int, required=True)
     ap.add_argument('--reset', action='store_true', help='delete the lab database first')
+    ap.add_argument('--queue-next', action='store_true',
+                    help="then queue every agent's next generation without running it, as a running lab would be")
     ap.add_argument('--now', help='start the clock here (ISO time) instead of the wall clock')
     a = ap.parse_args(argv)
     s = config.load(a.config)
@@ -48,6 +51,9 @@ def main(argv: list[str] | None = None) -> None:
     try:
         lab.setup()
         lab.run_inline(a.generations)
+        if a.queue_next:
+            lab.clock.advance(s.lab.generation_seconds)
+            lab.tick()
         ov = lab.overview()
         for r in ov['rooms']:
             print(f"{r['name']}: {r['agents']} agents, {r['trials']} trials, {r['tests']} tested, "

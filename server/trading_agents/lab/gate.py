@@ -75,7 +75,8 @@ def floor_of(family: str) -> str:
 
 
 def _f(x, fmt='.2f'):
-    return format(x, fmt) if isinstance(x, (int, float)) else 'n/a'
+    """A number for a reason's text, with a real minus sign (U+2212) as the UI shows numbers."""
+    return format(x, fmt).replace('-', '\u2212') if isinstance(x, (int, float)) else 'n/a'
 
 
 def judge(m: dict[str, Any], min_sharpe: float = 1.0, min_trades: int = 30) -> tuple[bool, list[dict]]:

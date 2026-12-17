@@ -50,6 +50,19 @@ class Cli(unittest.TestCase):
             self.assertEqual([a.generation for a in store.agents()], [1, 1])
             store.close()
 
+    def test_queue_next_leaves_the_next_generation_queued(self):
+        with tempfile.TemporaryDirectory() as d:
+            ini = os.path.join(d, 'lab.ini')
+            with open(ini, 'w') as f:
+                f.write(INI.format(d=d))
+            with redirect_stdout(io.StringIO()):
+                cli.main(['--config', ini, '--generations', '1', '--queue-next', '--now', '2026-12-16T09:00:00Z'])
+            store = AgentStore(config.load(ini).lab_db)
+            agents = store.agents()
+            self.assertEqual([(a.state, a.generation) for a in agents], [('searching', 1), ('searching', 1)])
+            self.assertTrue(all(a.job_id is not None for a in agents))
+            store.close()
+
     def test_needs_the_lab_enabled(self):
         with tempfile.TemporaryDirectory() as d:
             ini = os.path.join(d, 'lab.ini')

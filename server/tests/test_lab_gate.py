@@ -28,6 +28,10 @@ class Judge(unittest.TestCase):
             self.assertFalse(ok)
             self.assertEqual([r['rule'] for r in reasons if not r['passed']], [rule])
         self.assertIn('Test Sharpe 0.99 < 1.00', judge(dict(sharpe=0.99))[1][0]['text'])
+        # Negative numbers carry a real minus sign, as everywhere in the UI.
+        reasons = judge(dict(sharpe=-4.4, trades=40, total_return=-0.26, buy_and_hold_return=-0.29))[1]
+        self.assertEqual(reasons[0]['text'], 'Test Sharpe −4.40 < 1.00')
+        self.assertEqual(reasons[2]['text'], 'Return −26.00% beats buy-and-hold −29.00%')
 
 
 class GateInTheRooms(unittest.TestCase):
