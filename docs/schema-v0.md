@@ -173,7 +173,36 @@ a better validation score; a new agent takes its place). Missing archive data is
 The gate (`server/trading_agents/lab/gate.py`) is velez-agent's: test Sharpe at least 1.0, at least
 30 test trades, and a total return above buy-and-hold of the same market over the same window,
 all after full costs. Each candidate is scored on the test window once; every verdict is kept.
-Graduates join a floor as forward paper trials in work package 13; until then they are only listed.
+Graduates join their floor's strategy pool (below) and are replayed forward from their data cut-off.
+
+### The fund: strategy pool, traders and floors (rooms plan, Amendment 2)
+
+`server/trading_agents/pool.py` keeps the pool in `[fund] db` (default `<data dir>/fund.sqlite3`);
+`server/trading_agents/fund.py` computes everything below from forward equity only. Clients poll.
+
+| Method and path | Returns |
+| --- | --- |
+| `GET /api/fund` | `Fund`: both floors ranked, their curves as multiples of their start, the five best strategies across floors (ranked first, then the ones warming up with the most days), `lab` (`LabPulse`, `enabled` false with the lab off) and the gate `tuning` |
+| `GET /api/floors`, `GET /api/floors/{id}` | `FloorSummary[]`; `FloorDetail` with the floor's equity (the sum of its traders' sleeves), its `supervisor` rule, traders and leaderboard; 404 for an unknown floor |
+| `GET /api/strategies?floor=&status=` | `Leaderboard`: ranked strategies by forward Sharpe, then those warming up, then retired ones |
+| `GET /api/strategies/{id}` | `Strategy`: forward equity and its buy-and-hold benchmark, the frozen backtest (never used to rank), who discovered it and which traders hold it; a seed's `trial_id` links its trial |
+| `GET /api/traders/{id}` | `Trader`: its sleeve's equity, current holdings and up to 30 rebalances, newest first, each with its reason |
+| `GET /api/lab/tuning` | `TuningState`: `min_validation_sharpe`, `gate_min_sharpe` and `gate_min_trades` with their `[tuning]` bounds and who set them, and every change, newest first |
+| `GET /api/ticker` | `Ticker`: the feed state and the latest price (and the price 24 hours before, where the feed gives it) of each `[feed] ticker_symbols` symbol and each trial symbol; nulls until a price arrives |
+
+- **Strategies.** Seeds are the paper trials (`hourly_5x`, `trend_1d` on Directional, `carry_btc_eth`
+  on Market-neutral) with the trials' own equity. Lab strategies are gate graduates (id
+  `<family>-<agent>`), replayed once a day (and at start-up) from their data cut-off to the latest
+  complete archive day with full costs. Forward days are daily returns: a curve of n points has n − 1.
+- **Rank.** Forward Sharpe (annualised daily, after costs) once a strategy has `[strategies] min_days`
+  forward days; before that `warming_up` with `rank` null. A ranked strategy is on `probation` while
+  its drawdown passes `[risk] max_trial_drawdown` or it has trailed buy-and-hold for `trail_days`
+  days running; its `probations_to_retire`-th probation retires it.
+- **Traders** (`<floor>-<style>`) choose at each close from the ranked, active strategies, using only
+  results up to that close; the weights earn from the next day. Before anything is ranked they hold
+  cash, and say so.
+- **Floors** are ranked on forward Sharpe once they have `min_days` forward days, otherwise on
+  forward return (after those ranked on Sharpe); a floor with no forward day has `rank` null.
 
 ## Example
 
