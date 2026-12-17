@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import __version__, contract
 from . import floor as F
+from . import ticker as TK
 from . import trials as T
 from .config import Settings
 from .models import (Candidate, Event, FloorDetail, FloorName, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
@@ -78,6 +79,8 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
                         max_floor_drawdown=settings.max_floor_drawdown)
     ctx.floor = F.Floor(source, hub, limits, feed_kind=settings.feed, feed_state=lambda: ctx.feed)
     hub.listeners.append(ctx.floor.on_publish)
+    ctx.ticker = TK.Ticker(list(settings.ticker_symbols) + TK.trial_symbols(source))
+    hub.listeners.append(ctx.ticker.on_publish)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):

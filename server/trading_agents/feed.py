@@ -6,7 +6,9 @@ trials are marked from complete archive days only (refresh.py).
 
 A feed is a `background` task for create_app: `feed.run(ctx)`. `[feed] kind` picks it:
 
-- `binance`: Binance's public combined kline stream (no key), reconnecting with backoff.
+- `binance`: Binance's public combined kline stream (no key), reconnecting with backoff. The same
+  connection carries the 24-hour mini ticker of every `[feed] ticker_symbols` symbol, which fills the
+  header ticker (ticker.py) and publishes nothing on /ws.
 - `fake`: replays recorded 5-minute closes from fixtures/market (or a given list), for tests
   and offline runs. Deterministic: the order is fixed and the wait between ticks is injectable.
 - `none`: no prices.
@@ -20,6 +22,7 @@ import json
 import logging
 import math
 import os
+import re
 import time
 from typing import Any, Awaitable, Callable, Protocol
 
@@ -27,9 +30,10 @@ from .config import REPO_ROOT, Settings
 from .models import PriceData
 
 log = logging.getLogger(__name__)
+_SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
 
 SYMBOLS = ('BTCUSDT', 'ETHUSDT')
-BINANCE_URL = 'wss://stream.binance.com:9443/stream?streams=btcusdt@kline_1m/ethusdt@kline_1m'
+BINANCE_STREAMS = 'wss://stream.binance.com:9443/stream?streams='
 FIXTURES = os.path.join(REPO_ROOT, 'fixtures', 'market')
 BARS_PER_DAY = 288
 MIN_INTERVAL = 1.0      # seconds between prices for one symbol
@@ -38,6 +42,16 @@ STALE_AFTER = 60.0      # seconds of silence before reconnecting
 BACKOFF_CAP = 60.0
 
 Sleep = Callable[[float], Awaitable[None]]
+
+
+def binance_url(ticker_symbols) -> str:
+    """The combined stream: 1-minute klines of the trials' symbols, then each ticker symbol's mini ticker."""
+    streams = [f'{s.lower()}@kline_1m' for s in SYMBOLS]
+    streams += [f'{s.lower()}@miniTicker' for s in dict.fromkeys(list(ticker_symbols) + list(SYMBOLS))]
+    return BINANCE_STREAMS + '/'.join(streams)
+
+
+BINANCE_URL = binance_url(Settings().ticker_symbols)
 
 
 class PriceFeed(Protocol):
@@ -64,6 +78,21 @@ def parse_kline(text: str | bytes) -> PriceData | None:
     if symbol not in SYMBOLS or not math.isfinite(close) or close <= 0:
         return None
     return PriceData(symbol=symbol, t=_utc_ms(start), close=close)
+
+
+def parse_mini_ticker(text: str | bytes) -> tuple[str, float, float, dt.datetime] | None:
+    """A combined-stream 24-hour mini ticker as (symbol, last price, price 24 h ago, event time); None otherwise."""
+    try:
+        msg = json.loads(text)
+        d = msg['data']
+        if d.get('e') != '24hrMiniTicker':
+            return None
+        symbol, close, open_, at = str(d['s']), float(d['c']), float(d['o']), int(d['E'])
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+    if not _SYMBOL.match(symbol) or not all(math.isfinite(x) and x > 0 for x in (close, open_)):
+        return None
+    return symbol, close, open_, _utc_ms(at)
 
 
 class Throttle:
@@ -130,6 +159,11 @@ class BinanceFeed:
                 continue
             silent, attempt = 0.0, 0
             ctx.set_feed('ok')
+            tick = parse_mini_ticker(text)
+            if tick is not None:
+                if getattr(ctx, 'ticker', None) is not None:
+                    ctx.ticker.update(*tick)
+                continue
             price = parse_kline(text)
             if price is not None and self.throttle.allow(price.symbol):
                 ctx.hub.publish('price', price)
@@ -141,10 +175,12 @@ class FakeFeed:
     For tests and offline runs: the values are recorded prices replayed, not live ones.
     """
 
-    def __init__(self, prices: list[PriceData], interval: float = MIN_INTERVAL, sleep: Sleep = asyncio.sleep):
+    def __init__(self, prices: list[PriceData], interval: float = MIN_INTERVAL, sleep: Sleep = asyncio.sleep,
+                 open_24h: dict[tuple[str, dt.datetime], float] | None = None):
         if not prices:
             raise ValueError('FakeFeed needs at least one price')
         self.prices, self.interval, self.sleep = list(prices), interval, sleep
+        self.open_24h = dict(open_24h or {})   # (symbol, t): the recorded close 24 hours before t
 
     @classmethod
     def from_fixtures(cls, directory: str = FIXTURES, **kw: Any) -> 'FakeFeed':
@@ -152,10 +188,16 @@ class FakeFeed:
         import numpy as np
 
         with np.load(os.path.join(directory, 'velez_5m.npz')) as z:
-            bars = {s: z[s.removesuffix('USDT').lower()][-BARS_PER_DAY:] for s in SYMBOLS}
+            two = {s: z[s.removesuffix('USDT').lower()][-2 * BARS_PER_DAY:] for s in SYMBOLS}
+        bars = {s: a[-BARS_PER_DAY:] for s, a in two.items()}
         prices = [PriceData(symbol=s, t=_utc_ms(float(bars[s][i, 0])), close=round(float(bars[s][i, 4]), 8))
                   for i in range(BARS_PER_DAY) for s in SYMBOLS]
-        return cls(prices, **kw)
+        opens = {}
+        for s, a in two.items():
+            if len(a) == 2 * BARS_PER_DAY:
+                for i in range(BARS_PER_DAY):
+                    opens[(s, _utc_ms(float(a[BARS_PER_DAY + i, 0])))] = round(float(a[i, 4]), 8)
+        return cls(prices, open_24h=opens, **kw)
 
     async def run(self, ctx: Any) -> None:
         ctx.set_feed('ok')
@@ -165,13 +207,15 @@ class FakeFeed:
                 await self.sleep(self.interval)
                 sent.clear()
             sent.add(price.symbol)
+            if getattr(ctx, 'ticker', None) is not None:
+                ctx.ticker.update(price.symbol, price.close, self.open_24h.get((price.symbol, price.t)), price.t)
             ctx.hub.publish('price', price)
 
 
 def make_feed(settings: Settings) -> PriceFeed | None:
     """The feed `[feed] kind` names, or None."""
     if settings.feed == 'binance':
-        return BinanceFeed()
+        return BinanceFeed(url=binance_url(settings.ticker_symbols))
     if settings.feed == 'fake':
         return FakeFeed.from_fixtures()
     return None
