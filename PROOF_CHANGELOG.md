@@ -34,3 +34,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Add server/tests/test_refresh_visible.py (new test, nothing weakened)
 - **Previous Attestation:** `600fbfd9d1cf239a2347c17af29f46252f3370f05b9147687acadb32f2c4100b824f0809d57dff7f00c84d004ee75f2a`
 - **Attestation SHA-384:** `4fd7e75b45f5f8e0bf8da7f6c742edcc07e55635a77809f4b5f8ea359c998635c67a0642f1db9e6e1c0a8a1d00f48d17`
+
+## 2026-12-17T11:08:29Z — `8381212` (PASS)
+
+- **Commit:** `8381212`
+- **Timestamp:** `2026-12-17T11:08:29Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `42a67a96876565c3cda532b7b7cefe324be62fb634bc3125a3b0f252a863357c248bb1ffe5b096da1889461c8c973b19`
+- **Verdict:** `PASS`
+- **Summary:** Phase 1 trading floor: new test files only (server/tests/test_floor.py, client floor tests, e2e/floor.spec.ts); trials-list baseline re-recorded in the pinned Playwright image
+- **Previous Attestation:** `4fd7e75b45f5f8e0bf8da7f6c742edcc07e55635a77809f4b5f8ea359c998635c67a0642f1db9e6e1c0a8a1d00f48d17`
+- **Attestation SHA-384:** `e5cd91189cdb47a9c6ab62312f1ebedfb720ef408d5be02bed6cd82e5ccfa45d8e1acc5b85165d52cb994df3410a4d64`
