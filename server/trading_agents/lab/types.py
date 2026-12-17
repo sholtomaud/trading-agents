@@ -45,6 +45,7 @@ class Costs:
     fee: float = 0.001         # per side, fraction of notional
     slippage: float = 0.0002   # per side, fraction of price
     funding: bool = True       # charge or credit perp funding where a method holds perps
+    scale: float = 1.0         # cost multiplier for robustness checks (2.0 = doubled costs); never below 1 for evidence
 
 
 @dataclass
