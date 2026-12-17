@@ -2,7 +2,7 @@
  * The read-only REST endpoints the pages use (docs/schema-v0.md). Paths resolve against the
  * page's base URL; `fetch` is injectable so this runs under `node --test`.
  */
-import type { Candidate, Event, Trade } from '../../../contract/types.ts';
+import type { Candidate, Event, FloorSnapshot, Trade } from '../../../contract/types.ts';
 
 interface ResponseLike {
   ok: boolean;
@@ -38,6 +38,11 @@ export class Api {
   /** Open and closed trades, or null for an unknown trial. */
   trades(trialId: string): Promise<Trade[] | null> {
     return this.get<Trade[]>(`api/trials/${encodeURIComponent(trialId)}/trades`);
+  }
+
+  /** The trading floor: agents, intraday exposure, the cash ledger and the risk manager. */
+  floor(): Promise<FloorSnapshot | null> {
+    return this.get<FloorSnapshot>('api/floor');
   }
 
   async candidates(): Promise<Candidate[]> {

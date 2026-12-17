@@ -4,6 +4,7 @@
  */
 import type {
   Event,
+  FloorSnapshot,
   PriceData,
   Status,
   StreamMessage,
@@ -25,6 +26,12 @@ export interface StreamState {
   events: Event[];
   /** Latest `price` message per symbol (`BTCUSDT`, `ETHUSDT`). */
   prices: Record<string, PriceData>;
+  /** When each symbol's latest price arrived: its envelope `ts`. */
+  priceAt: Record<string, string>;
+  /** The trading floor from the snapshot or GET /api/floor; null from a server without one. */
+  floor: FloorSnapshot | null;
+  /** Something the floor is derived from changed since it was fetched: fetch it again. */
+  floorStale: boolean;
 }
 
 /**
@@ -42,7 +49,17 @@ export interface ReduceResult {
 }
 
 export function initialStreamState(): StreamState {
-  return { serverId: null, seq: null, status: null, trials: [], events: [], prices: {} };
+  return {
+    serverId: null,
+    seq: null,
+    status: null,
+    trials: [],
+    events: [],
+    prices: {},
+    priceAt: {},
+    floor: null,
+    floorStale: false,
+  };
 }
 
 const result = (state: StreamState, resync: ResyncReason | null = null, serverChanged = false): ReduceResult => ({
@@ -87,6 +104,9 @@ export function reduce(state: StreamState, message: StreamMessage): ReduceResult
         trials: trials.slice(),
         events: withEvents([], events),
         prices: serverChanged ? {} : state.prices,
+        priceAt: serverChanged ? {} : state.priceAt,
+        floor: message.data.floor ?? null,
+        floorStale: false,
       },
       null,
       serverChanged
@@ -109,26 +129,32 @@ export function reduce(state: StreamState, message: StreamMessage): ReduceResult
             ? { ...t.benchmark, equity: upsertPoint(t.benchmark.equity, date, benchmark) }
             : t.benchmark,
       }));
+      next.floorStale = true;
       break;
     }
     case 'trade':
       next.trials = updateTrial(state.trials, message.data.trial_id, (t) => applyTrade(t, message.data.trade));
+      next.floorStale = true;
       break;
     case 'trial': {
       const trial = message.data;
       next.trials = state.trials.some((t) => t.id === trial.id)
         ? updateTrial(state.trials, trial.id, () => trial)
         : [...state.trials, trial];
+      next.floorStale = true;
       break;
     }
     case 'event':
       next.events = withEvents(state.events, [message.data]);
+      if (message.data.kind === 'risk_breach' || message.data.kind === 'risk_cleared') next.floorStale = true;
       break;
     case 'price':
       next.prices = { ...state.prices, [message.data.symbol]: message.data };
+      next.priceAt = { ...state.priceAt, [message.data.symbol]: message.ts };
       break;
     case 'status':
       next.status = message.data;
+      next.floorStale = true;
       break;
     default:
       // heartbeat, and types newer than this client: only the seq moves.
