@@ -1,0 +1,108 @@
+# Plan amendment: fund, floors, rooms and learning agents
+
+Dec 17, 2026. Amends [web-app-plan.md](web-app-plan.md). **Status: proposal, not approved.** Nothing
+below is built until the owner signs off on it and on the open decisions at the end.
+
+## What changes
+
+The web-app plan only ports the three frozen paper-trial candidates. Its rule is that a new strategy
+joins only by being frozen in velez-agent first, and it leaves out the Swift NEAT fleet, incubator and
+VSM views because they train and trade on synthetic data.
+
+This amendment keeps the evidence rules and drops the restriction. Agents in this app keep learning
+on **real** market data, search for new methods, and enter the trading floor when they show an edge
+that survives the same gate the frozen candidates passed. The app shows all of it, from a single
+agent's training run up to the whole fund.
+
+Phase 1 (the live trading floor for the agents that exist now) is already built: see the Trading
+floor page and `server/trading_agents/floor.py`.
+
+## Hierarchy
+
+| Level | What it is | Who manages it | What it is judged on |
+| --- | --- | --- | --- |
+| **Fund** | All floors, one capital pool | Fund manager | Total forward paper P&L, drawdown and risk across floors |
+| **Floor** | Agents trading on paper with real prices (the current Trading floor is the first) | Floor manager | Forward paper results of its agents; risk limits; capital allocation between agents |
+| **Room** | A team of agents searching for strategies, sharing a compute budget | Room manager | Graduations to a floor and how those graduates do afterwards, not backtest scores |
+| **Agent** | One learner: a method family, its search state and its candidates | Itself, within its room's rules | Out-of-sample results after costs, counted against every trial it ran |
+
+Managers are rule-based and advisory in paper mode. They allocate compute and paper capital and
+report breaches. They never trade, and nothing they decide touches real money.
+
+## How an agent learns
+
+1. **Real data only.** Binance public archive (`data.binance.vision`): spot and perp klines, funding,
+   premium index, for as many symbols as the room is given. Downloads are cached on the host and
+   shared by every room.
+2. **Fixed windows.** Train, validation and test windows, as velez-agent does. Fitness sees only
+   training data. Validation picks. The test window is scored once per candidate and recorded
+   whatever it says.
+3. **Full costs.** The same fees, slippage and funding as the paper broker. Doubled costs are a
+   standard robustness check.
+4. **Every trial counts.** Each agent logs every configuration it evaluates. Reported results come
+   with N trials and the deflated Sharpe ratio (already in `vendor/velez_research/report`), next to
+   buy-and-hold and a simple rule on the same data.
+5. **Novelty.** Method families are plug-ins. Starting set: the vendored velez_gate genome, trend and
+   volatility targeting, and funding carry. New families are added over time: mean reversion,
+   breakout, cross-asset and relative value, regime switching, and small numpy models. Within a room,
+   a diversity archive (MAP-Elites style, keyed on behaviour such as holding time, turnover and
+   market exposure) rewards candidates that differ from what is already there. That way the room keeps
+   exploring instead of converging on one idea.
+6. **Graduation.** A candidate that passes the gate is frozen (genome, data cut-off and code hash) and
+   joins a floor as a **forward paper trial**. That is the only place its results count as evidence.
+   It stays frozen. Its agent may keep training a challenger, which can only replace it through the
+   gate again.
+7. **Strikes.** A floor agent that breaches its drawdown limit, or falls below its benchmark for long
+   enough, gets strikes. Three strikes send it back to its room, as in the Swift floor manager.
+
+## Compute on a laptop
+
+- A worker pool sized from the machine: by default CPU cores minus one, with a memory cap and
+  `nice` priority. It can be set in `[compute]` in the .ini. In the container it also respects the
+  container's CPU and memory limits.
+- Jobs (one candidate evaluation, or one generation of a search) queue in SQLite. Rooms get shares of
+  the pool. The room manager moves share toward rooms whose graduates do well on the floor.
+- Pause, resume and a "quiet hours" schedule, so training doesn't take the laptop over. Optional:
+  pause on battery.
+- Many agents train at once. The limit is the pool, not a fixed count.
+
+## What the app shows, micro to macro
+
+| Level | Views |
+| --- | --- |
+| Agent | State (searching, evaluating, graduated, struck), method family, training curve (train and validation fitness by generation), trials run, best candidates with test result and deflated Sharpe, compute used |
+| Room | Leaderboard, diversity map, compute share and use, graduations and how they did afterwards, strikes |
+| Floor | Phase 1 page (live exposure, unrealised P&L, cash ledger, risk limits), plus P&L attribution, correlation between agents, VaR and drawdown history, capital allocation |
+| Fund | Floors ranked by forward paper results, combined exposure and drawdown, risk budget use, cash in and out |
+
+Backtest numbers are always labelled "backtest (train/validation/test)", and floor numbers "forward
+paper". Rankings of agents, rooms and floors use forward paper results only. Training views may show
+backtest scores, but never rank a room by them.
+
+## Work packages
+
+| # | Package | Depends on | Done when (automated tests unless stated) |
+| --- | --- | --- | --- |
+| 8 | Job runner and compute pool | 7 | Jobs run in parallel up to the configured pool; pause/resume; a killed job is retried; pool size follows cores and limits |
+| 9 | Data cache for many symbols | 8 | Archive downloads cached and reused; checksums; offline fixtures for tests |
+| 10 | Agent and method plug-in API, trial ledger | 8, 9 | The three vendored engines run as plug-ins and reproduce their golden test-window results; every evaluation lands in the ledger |
+| 11 | Rooms, diversity archive, room manager | 10 | A room on fixture data runs generations, fills the archive, shares compute; deterministic with a seed |
+| 12 | Graduation gate and freezing | 10 | A candidate that passes is frozen with code hash and joins the floor as a forward trial; one that fails cannot; deflated Sharpe and N recorded |
+| 13 | Floor manager v2 and strikes | 12, phase 1 | Capital allocation, strikes, demotion, correlation and VaR, on real paper marks |
+| 14 | Fund manager and multiple floors | 13 | Floors ranked on forward results; fund-level exposure and drawdown |
+| 15 | Pages: agent, room, fund | 11 to 14 | Playwright screenshot and aria tests for each, recorded in the pinned image |
+| 16 | New method families | 10 | Each family has unit tests on synthetic data for its mechanics, and is judged only on real data |
+
+All of it is built test-first, as the rest of the repository is.
+
+## Open decisions for the owner
+
+1. **What is a floor?** One per asset class (crypto spot, perps)? One per style (directional,
+   market-neutral)? Or one per exchange? This decides how the fund manager compares them.
+2. **Who may freeze?** Under this amendment rooms freeze candidates here, not only velez-agent. Are
+   the gate thresholds the same as velez-agent's (test Sharpe ≥ 1.0, ≥ 30 test trades, beats
+   buy-and-hold), and is a human sign-off needed before a graduate joins a floor?
+3. **Compute budget.** How much of the laptop: all cores but one, half, only when plugged in, or only
+   at night?
+4. **First method families** after the three vendored ones.
+5. **Markets.** Which symbols beyond BTC and ETH.
