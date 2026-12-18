@@ -38,7 +38,7 @@ click down.
 | 2 | **Net cash flow, last 30 days**: trading income (paper) minus every cost | Are we paying our way? | Negative 2 months running |
 | 3 | **Drawdown against the limit**: the fall from the high-water mark as a share of the allowed maximum | How close are we to the line? | Over 50% of the limit warns; over 80% is critical |
 | 4 | **Return after costs vs benchmark**: since inception and over 90 days, with Sharpe | Is the edge real? | Trailing buy-and-hold for 90 days |
-| 5 | **Directive compliance**: directives in force, and how many are breached now | Is the fund doing what I said? | Any breach |
+| 5 | **Directive compliance** (solvency first): directives in force, and how many are breached now | Is the fund doing what I said? | Any breach |
 
 ### Why a Bayesian forecast
 
@@ -117,7 +117,8 @@ Starting types:
 
 | Type | Enforced by | Example |
 | --- | --- | --- |
-| `max_net_short_days` | Traders and supervisors reject allocations that would keep net exposure below zero longer than N days | "We can't hold negative positions the whole time" |
+| `solvency` | The fund manager and floor supervisors. The fund must always be able to pay its bills: liquid capital (cash plus positions that can be exited within a day) must cover the next N months of operating costs (hosting, salary, tokens, fees, tax provision). Allocations that would breach the reserve are refused, and when the reserve runs low, capital shifts toward short-horizon, cash-generating strategies | "The fund, given all expenses, must always remain solvent" |
+| `long_hold` | Floor supervisors. A long-horizon holding may sit at a loss only while the forecast says it is likely to recover by its horizon (posterior probability of a gain at the horizon above a threshold), and only with capital outside the solvency reserve. If that probability falls below the threshold, the holding is cut back | "A $10k long held for 5 years is fine while it is likely to come good, but the bills come first" |
 | `min_cash_yield` | The supervisor shifts capital toward strategies with positive realised income; the fund flags months below target | "We need to generate cash flow" |
 | `max_gross_leverage`, `max_drawdown` | The risk manager and traders (these already exist as .ini limits; directives can tighten them) | |
 | `symbol_ban`, `family_ban` | Traders skip them; the lab stops spawning them | |
@@ -252,9 +253,10 @@ map, without learning), then 21, 24, 27 and 25. All test-first, as before.
 
 ## Open questions for the owner
 
-1. **"No negative positions the whole time":** does it mean the fund's *net* exposure can't stay
-   short (so hedged carry, which is net flat, is fine)? Or no short legs at all? The second would
-   close the market-neutral floor.
+1. ~~"No negative positions the whole time"~~ **Answered Dec 18:** it means the fund must always stay
+   solvent after every expense. Positions may sit at a loss while they are likely to recover, but
+   long holdings must be balanced by short-term cash generation that pays the bills. This becomes
+   the `solvency` and `long_hold` directives above. Shorting is not banned.
 2. **Numbers for the cost ledger:** hosting per month, CEO salary, and a tax provision rate. These
    are placeholders in the .ini until given. This is not tax advice; set the rate with an
    accountant.
