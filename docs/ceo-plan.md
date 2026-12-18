@@ -132,6 +132,62 @@ A directive applies from the next decision point (the next close or rebalance), 
 changes no frozen strategy and no recorded result. Every breach is an event and counts against
 indicator 5.
 
+## The drill-down map: a second way to navigate
+
+The owner's idea: a zoomable map alongside the tabs and pages, not instead of them.
+
+- **What it shows.** It opens on the five headline indicators as blobs. Click one and it opens out,
+  with animation, into what drives it. Runway opens into net cash flow, costs and the forecast. Net
+  cash flow opens into floors, then traders, then strategies, then trades. Click again to go deeper,
+  or back to fold up.
+- **Clusters by health.** Inside a floor, agents and strategies cluster by status:
+  - **Green:** doing well.
+  - **Orange:** near a threshold (drawdown over half its limit, trailing its benchmark, on
+    probation).
+  - **Red:** breached.
+
+  The status rules come from the server, the same ones the pages use, so the map and the tables
+  never disagree.
+- **Live.** Numbers update in place from the stream and the polled endpoints, as the pages do.
+- **Definitions everywhere.** Every indicator, on the map and on the pages, has a hover bubble with
+  its definition from the shared glossary.
+- **Every node links to its page.** The map is a way in, not a separate copy of the data.
+
+### How it's drawn
+
+There are two ways to draw it:
+
+- **Positioned HTML with CSS transforms and View Transitions.** This works in every browser and
+  keeps text selectable and accessible.
+- **HTML-in-Canvas.** Chrome 157 ships this as stable, so live HTML can be drawn inside a 2D, WebGL
+  or WebGPU canvas. Safari's support is unclear, which matters on the owner's Mac.
+
+Plan: build the map in plain positioned HTML first, and use HTML-in-Canvas as an enhancement where
+the browser has it (for example, a WebGL backdrop or a very large number of nodes). Both read the same
+layout description, and both are screenshot-tested.
+
+### Learning the best arrangement
+
+- **What is recorded.** The client counts, per map node and per page element, clicks, hovers with
+  their dwell time, and the questions asked of the assistant on that element. It also records
+  explicit feedback (a "useful" or "not useful" mark).
+- **Where it is kept.** In local storage by default, with an option to send it to the server so
+  that it survives a new browser.
+- **What the LLM does with it.** When the assistant is on, it reads these weights alongside the
+  standard importance of each indicator and proposes a new **layout description**. That is a small
+  JSON document saying what is expanded by default, what is grouped, the cluster rules, sizes and
+  order.
+- **Saving.** The CEO previews a proposed layout and keeps it or discards it. Kept layouts are saved
+  as named views.
+- **Guardrails:**
+  - The LLM arranges and emphasises; it never changes a number or a status rule.
+  - It can't hide a critical alert or any of the five headline indicators. Beer's algedonic channel
+    always gets through.
+  - A layout is a document the CEO can inspect and undo.
+- **A caution built into the prompt.** Few clicks on something can mean it is understood at a
+  glance, not that it is unimportant. So clicks are weighed together with the standard importance of
+  each indicator and the explicit feedback, never alone.
+
 ## Every page readable by an LLM
 
 - **Page context.** Every page publishes a context document:
@@ -188,9 +244,11 @@ routine. Hosting costs go into the treasury either way, so the choice shows up i
 | 23 | Assistant panel | Server-side Claude call with page context and tools; directive proposals need confirmation; token cost lands in the ledger; off without a key |
 | 24 | Standard measures and glossary | Every measure in the drill-down table, defined once and unit-tested |
 | 25 | Hosting | A compose file for a single VM, a Postgres option for the job queue, docs |
+| 26 | Drill-down map | Headline blobs open into their drivers down to trades; health clusters match the server's status rules; every node links to its page; HTML version everywhere, HTML-in-Canvas where supported; Playwright screenshot and aria tests |
+| 27 | Interface learning | Click, dwell, question and feedback counts per element in local storage; the assistant proposes a layout description; preview, keep or discard; saved views; alerts and headline indicators can't be hidden |
 
-Proposed order: 17, 18, 19 (the headline works end to end), then 20, then 22 and 23, then 21, 24
-and 25. All test-first, as before.
+Proposed order: 17, 18, 19 (the headline works end to end), then 20, then 22 and 23, then 26 (the
+map, without learning), then 21, 24, 27 and 25. All test-first, as before.
 
 ## Open questions for the owner
 
