@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in the build, the server, the client or a paper trial behaves incorrectly.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands, URLs or trial ids. Include the failing test if you have one.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit, browser and runtime versions
+      description: For example the commit SHA, Chromium 140, Python 3.15, Node 26.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How we will know it is fixed
+      description: A test or command whose result proves the fix.

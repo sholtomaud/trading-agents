@@ -1,0 +1,111 @@
+:host {
+  margin-bottom: 32px;
+}
+
+:host .fo {
+  display: grid;
+  gap: 18px;
+}
+
+:host .fo-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+:host .fo > .lead {
+  max-width: 78ch;
+  margin: -12px 0 0;
+}
+
+:host .fo-message:empty {
+  display: none;
+}
+
+:host .fo-body {
+  display: grid;
+  gap: 22px;
+}
+
+:host .fo-body[hidden] {
+  display: none;
+}
+
+:host .fo-floors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+}
+
+:host .floor {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+:host .floor-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+:host .floor-head h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+:host .floor-head a {
+  color: var(--text);
+}
+
+:host .rank {
+  font: 700 13px var(--mono);
+  color: var(--accent);
+}
+
+:host .floor .desc {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .floor dl.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 0;
+}
+
+:host .floor dl.stats div {
+  display: grid;
+  min-width: 0;
+}
+
+:host .floor dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:host .floor dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+:host .floor trial-sparkline {
+  height: 48px;
+}
+
+:host .fo-gate td.reason {
+  color: var(--muted);
+  min-width: 220px;
+}
+
+:host .floor trial-sparkline,
+:host .floor trial-sparkline svg {
+  width: 100%;
+  height: 48px;
+}

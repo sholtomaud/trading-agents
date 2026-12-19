@@ -1,0 +1,248 @@
+/**
+ * The read-only REST endpoints the pages use (docs/schema-v0.md). Paths resolve against the
+ * page's base URL; `fetch` is injectable so this runs under `node --test`.
+ */
+import type {
+  Alert,
+  Candidate,
+  Directive,
+  DirectiveIn,
+  DirectiveState,
+  GlossaryEntry,
+  Headline,
+  RunwayHistory,
+  Treasury,
+  Event,
+  FloorDetail,
+  FloorSnapshot,
+  FloorSummary,
+  Fund,
+  LabAgentDetail,
+  LabAgentPage,
+  LabGraduate,
+  LabRooms,
+  Leaderboard,
+  Strategy,
+  Ticker,
+  Trade,
+  Trader,
+  TuningState,
+} from '../../../contract/types.ts';
+
+/**
+ * A strategy-pool request's outcome. `starting`: the server answered 503 (the pool is not built
+ * yet); `missing`: 404; `offline`: no answer or any other failure.
+ */
+export type Loaded<T> = { state: 'ok'; data: T } | { state: 'starting' } | { state: 'missing' } | { state: 'offline' };
+
+/** A write's outcome: like `Loaded`, plus `invalid` for a 422 with the server's reason. */
+export type Sent<T> = Loaded<T> | { state: 'invalid'; message: string };
+
+/** The reason in a 422 body: FastAPI's string `detail`, or pydantic's list of field errors. */
+export function validationMessage(body: unknown): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail.map((d: { loc?: unknown[]; msg?: string }) => {
+      const loc = (d.loc ?? []).filter((x) => x !== 'body').join('.');
+      return loc ? `${loc}: ${d.msg ?? 'invalid'}` : (d.msg ?? 'invalid');
+    });
+    if (parts.length) return parts.join('; ');
+  }
+  return 'The server refused the request as invalid.';
+}
+
+export interface StrategyFilter {
+  floor?: string;
+  status?: string;
+}
+
+/** `?floor=…&status=…` with only the filters that are set; `''` for none. */
+export function strategiesQuery({ floor, status }: StrategyFilter): string {
+  const q = new URLSearchParams();
+  if (floor) q.set('floor', floor);
+  if (status) q.set('status', status);
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+interface ResponseLike {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+}
+export interface RequestInitLike {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+export type FetchLike = (url: string, init?: RequestInitLike) => Promise<ResponseLike>;
+
+export class Api {
+  private readonly base: string;
+  private readonly fetch: FetchLike;
+
+  constructor(baseURI: string, fetchImpl: FetchLike = (url, init) => globalThis.fetch(url, init)) {
+    this.base = baseURI;
+    this.fetch = fetchImpl;
+  }
+
+  /** The JSON body, null for a 404, and an error for any other failure. */
+  private async get<T>(path: string): Promise<T | null> {
+    const res = await this.fetch(new URL(path, this.base).href);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GET ${path} failed: HTTP ${res.status}`);
+    return (await res.json()) as T;
+  }
+
+  /** Newest first; `beforeSeq` pages back. */
+  async events({ limit = 50, beforeSeq }: { limit?: number; beforeSeq?: number } = {}): Promise<Event[]> {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (beforeSeq !== undefined) q.set('before_seq', String(beforeSeq));
+    return (await this.get<Event[]>(`api/events?${q}`)) ?? [];
+  }
+
+  /** Open and closed trades, or null for an unknown trial. */
+  trades(trialId: string): Promise<Trade[] | null> {
+    return this.get<Trade[]>(`api/trials/${encodeURIComponent(trialId)}/trades`);
+  }
+
+  /** The trading floor: agents, intraday exposure, the cash ledger and the risk manager. */
+  floor(): Promise<FloorSnapshot | null> {
+    return this.get<FloorSnapshot>('api/floor');
+  }
+
+  async candidates(): Promise<Candidate[]> {
+    return (await this.get<Candidate[]>('api/candidates')) ?? [];
+  }
+
+  /** The lab's rooms ({enabled: false} when the lab is off). */
+  async labRooms(): Promise<LabRooms> {
+    return (await this.get<LabRooms>('api/lab/rooms')) ?? { enabled: false, running: false, rooms: [], windows: null, gate: null, families: [], generation_seconds: 0, agents_per_room: 0 };
+  }
+
+  /** A page of trainee agents; `query` is `agentsQuery(...)`. */
+  async labAgents(query: string): Promise<LabAgentPage | null> {
+    return this.get<LabAgentPage>(`api/lab/agents?${query}`);
+  }
+
+  /** One trainee's training view, or null for an unknown agent. */
+  labAgent(id: string): Promise<LabAgentDetail | null> {
+    return this.get<LabAgentDetail>(`api/lab/agents/${encodeURIComponent(id)}`);
+  }
+
+  async labGraduates(): Promise<LabGraduate[]> {
+    return (await this.get<LabGraduate[]>('api/lab/graduates')) ?? [];
+  }
+
+  /** Like `get`, but says why there is no data instead of throwing. */
+  private async load<T>(path: string): Promise<Loaded<T>> {
+    try {
+      const res = await this.fetch(new URL(path, this.base).href);
+      if (res.status === 503) return { state: 'starting' };
+      if (res.status === 404) return { state: 'missing' };
+      if (!res.ok) return { state: 'offline' };
+      return { state: 'ok', data: (await res.json()) as T };
+    } catch {
+      return { state: 'offline' };
+    }
+  }
+
+  /** Every floor side by side, ranked on forward paper results. */
+  fund(): Promise<Loaded<Fund>> {
+    return this.load<Fund>('api/fund');
+  }
+
+  floors(): Promise<Loaded<FloorSummary[]>> {
+    return this.load<FloorSummary[]>('api/floors');
+  }
+
+  floorDetail(id: string): Promise<Loaded<FloorDetail>> {
+    return this.load<FloorDetail>(`api/floors/${encodeURIComponent(id)}`);
+  }
+
+  strategies(filter: StrategyFilter = {}): Promise<Loaded<Leaderboard>> {
+    return this.load<Leaderboard>(`api/strategies${strategiesQuery(filter)}`);
+  }
+
+  strategy(id: string): Promise<Loaded<Strategy>> {
+    return this.load<Strategy>(`api/strategies/${encodeURIComponent(id)}`);
+  }
+
+  trader(id: string): Promise<Loaded<Trader>> {
+    return this.load<Trader>(`api/traders/${encodeURIComponent(id)}`);
+  }
+
+  tuning(): Promise<Loaded<TuningState>> {
+    return this.load<TuningState>('api/lab/tuning');
+  }
+
+  /** The header ticker's symbols and latest prices (display only). */
+  ticker(): Promise<Loaded<Ticker>> {
+    return this.load<Ticker>('api/ticker');
+  }
+
+  /** POSTs JSON; says why when there is no result, including the reason for a 422. */
+  private async send<T>(path: string, body?: unknown): Promise<Sent<T>> {
+    try {
+      const init: RequestInitLike = { method: 'POST' };
+      if (body !== undefined) {
+        init.headers = { 'Content-Type': 'application/json' };
+        init.body = JSON.stringify(body);
+      }
+      const res = await this.fetch(new URL(path, this.base).href, init);
+      if (res.status === 422) {
+        let parsed: unknown = null;
+        try {
+          parsed = await res.json();
+        } catch {
+          // no body: the generic message below
+        }
+        return { state: 'invalid', message: validationMessage(parsed) };
+      }
+      if (res.status === 503) return { state: 'starting' };
+      if (res.status === 404) return { state: 'missing' };
+      if (!res.ok) return { state: 'offline' };
+      return { state: 'ok', data: (await res.json()) as T };
+    } catch {
+      return { state: 'offline' };
+    }
+  }
+
+  /** The CEO's five numbers and the alerts open now. */
+  headline(): Promise<Loaded<Headline>> {
+    return this.load<Headline>('api/headline');
+  }
+
+  /** Costs (real) against trading income (paper), the reserve and the cost ratio. */
+  treasury(): Promise<Loaded<Treasury>> {
+    return this.load<Treasury>('api/treasury');
+  }
+
+  /** The latest runway forecast and how earlier nightly forecasts moved. */
+  runway(): Promise<Loaded<RunwayHistory>> {
+    return this.load<RunwayHistory>('api/runway');
+  }
+
+  alerts({ openOnly = false }: { openOnly?: boolean } = {}): Promise<Loaded<Alert[]>> {
+    return this.load<Alert[]>(`api/alerts?open_only=${openOnly}`);
+  }
+
+  directives(): Promise<Loaded<DirectiveState>> {
+    return this.load<DirectiveState>('api/directives');
+  }
+
+  /** Issues a directive; it applies from the next decision point. */
+  issueDirective(body: DirectiveIn): Promise<Sent<Directive>> {
+    return this.send<Directive>('api/directives', body);
+  }
+
+  revokeDirective(id: number): Promise<Sent<Directive>> {
+    return this.send<Directive>(`api/directives/${encodeURIComponent(String(id))}/revoke`);
+  }
+
+  /** Every indicator and measure the app shows, defined once. */
+  glossary(): Promise<Loaded<GlossaryEntry[]>> {
+    return this.load<GlossaryEntry[]>('api/glossary');
+  }
+}

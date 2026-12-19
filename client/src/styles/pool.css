@@ -1,0 +1,235 @@
+/* Shared by the strategy pool pages (fund, floor, strategies, strategy, trader). Each component
+   prepends this to its own styles, so `:host` scopes it to that component. */
+:host {
+  display: block;
+}
+
+:host .content {
+  display: grid;
+  gap: 22px;
+}
+
+:host .content[hidden],
+:host .notice:empty {
+  display: none;
+}
+
+:host .notice {
+  margin-bottom: 20px;
+}
+
+:host .banner {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+:host .banner strong {
+  color: var(--text);
+}
+
+:host .banner.warn {
+  border-left-color: var(--warn);
+}
+
+:host section {
+  min-width: 0;
+}
+
+:host .section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+:host .lead {
+  margin: 2px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+}
+
+:host .tile {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+:host .tile .label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:host .tile .value {
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+:host .tile .sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:host .scroll {
+  overflow-x: auto;
+}
+
+:host table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+:host th {
+  padding: 0 12px 8px 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+:host thead tr.groups th {
+  padding-bottom: 4px;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+:host th.fwd {
+  color: var(--text);
+}
+
+:host th.bt,
+:host td.bt {
+  color: var(--faint);
+}
+
+:host td {
+  padding: 7px 12px 7px 0;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+:host th:last-child,
+:host td:last-child {
+  padding-right: 0;
+}
+
+:host th.r,
+:host td.r {
+  text-align: right;
+  white-space: nowrap;
+}
+
+:host td a.name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+:host .none {
+  padding: 18px 0;
+  color: var(--muted);
+}
+
+:host .status {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--up);
+  background: color-mix(in srgb, var(--up) 14%, transparent);
+}
+
+:host .status.warming_up {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+:host .status.probation {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+:host .status.retired {
+  color: var(--faint);
+  background: color-mix(in srgb, var(--faint) 18%, transparent);
+}
+
+:host .tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+:host .tag.bt {
+  color: var(--faint);
+  border-style: dashed;
+}
+
+:host trial-sparkline {
+  display: block;
+  width: 110px;
+  height: 26px;
+}
+
+:host trial-sparkline svg {
+  width: 110px;
+  height: 26px;
+}
+
+:host dl.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+
+:host dl.facts dt {
+  color: var(--muted);
+}
+
+:host dl.facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:host code {
+  font: 12px var(--mono);
+  color: var(--text);
+}
+
+:host .two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}

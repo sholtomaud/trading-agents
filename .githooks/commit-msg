@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Layer 1 issue-link guardrail (sealed in proof-lock.json Zone A).
+# Every commit must reference a GitHub issue, either in the branch name
+# (issue/42-name, feat/42-name, issue-42, gh-42) or in the message (#42, GH-42).
+# Merge, revert, fixup!/squash!/amend! commits and detached HEADs are exempt.
+# For the full check (issue must carry a "Picking up as branch …" claim), run
+#   node <path-to-agentic-uplift>/src/cli.ts issue-link check --message-file "$1"
+msg_file="$1"
+first_line=$(head -n1 "$msg_file")
+case "$first_line" in
+  Merge*|Revert*|fixup!*|squash!*|amend!*) exit 0 ;;
+esac
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+[ -z "$branch" ] && exit 0
+if echo "$branch" | grep -Eq '(^|/)(issue[-/]?|issues/|gh-)?[0-9]+([-/]|$)'; then exit 0; fi
+if grep -Eiq '(#[0-9]+|GH-[0-9]+)' "$msg_file"; then exit 0; fi
+echo "[agentic-uplift] commit-msg: BLOCKED — reference the issue you claimed (e.g. 'Refs #42') or use a branch like issue/42-name." >&2
+exit 1

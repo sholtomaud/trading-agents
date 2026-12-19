@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Layer 1 pre-push guardrail (sealed in proof-lock.json Zone A).
+# Runs the full suite in containers (Python, client unit, Playwright) before anything leaves the machine.
+# Uses Apple `container` by default; on Linux export CONTAINER=docker.
+echo "[agentic-uplift] pre-push: make test..."
+make test

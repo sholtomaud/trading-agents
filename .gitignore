@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 node_modules/
+/var/
+server/config.ini
+client/dist/
+client/test-results/
+client/playwright-report/

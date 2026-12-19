@@ -1,0 +1,79 @@
+name: Fixture refresh
+
+# Re-records the market fixtures with the end of the previous month as cutoff, rebuilds the
+# golden outputs, and opens a pull request from bot/fixture-refresh. Never pushes to main.
+# Fixtures are sealed (proof-lock.json, CODEOWNERS): the pull request needs a maintainer's
+# review, the allow-harness-change label and a re-sealed proof lock before it can merge.
+
+on:
+  schedule:
+    - cron: '0 4 2 * *'   # monthly, on the 2nd: the 1st's archive files are out by then
+  workflow_dispatch:
+    inputs:
+      cutoff:
+        description: 'Last complete UTC day (YYYY-MM-DD); empty means the last day of the previous month'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: fixture-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install numpy and numba
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --quiet -r vendor/velez_research/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Choose the cutoff
+        env:
+          CUTOFF_INPUT: ${{ inputs.cutoff }}
+        run: |
+          cutoff="${CUTOFF_INPUT:-$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%F)}"
+          date -u -d "$cutoff" +%F >/dev/null   # refuse anything that is not a date
+          echo "CUTOFF=$cutoff" >> "$GITHUB_ENV"
+
+      - name: Re-record fixtures and rebuild the golden outputs
+        run: |
+          python -I tools/fixtures.py record --cutoff "$CUTOFF"
+          python -I tools/fixtures.py golden
+          python -m unittest discover -s tests -p 'test_golden.py'
+
+      - name: Push bot/fixture-refresh and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain -- fixtures)" ]; then echo "Fixtures unchanged."; exit 0; fi
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git switch -c bot/fixture-refresh
+          git add fixtures
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "chore(fixtures): re-record market fixtures to $CUTOFF" \
+            -m "Recorded by .github/workflows/fixture-refresh.yml (run $GITHUB_RUN_ID) with tools/fixtures.py record and golden."
+          git -c http.extraheader="$auth" push -q --force origin HEAD:refs/heads/bot/fixture-refresh
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:bot/fixture-refresh" --jq length)
+          if [ "$open" != 0 ]; then echo "A pull request from bot/fixture-refresh is already open; it now has this commit."; exit 0; fi
+          body=$(printf '%s\n' \
+            "Re-recorded \`fixtures/market/\` from data.binance.vision with cutoff $CUTOFF and rebuilt \`fixtures/golden/\` (\`python -I tools/fixtures.py record --cutoff $CUTOFF\`, then \`golden\`); the golden replay test passed on the new files." \
+            '' \
+            'Fixtures are sealed evidence. Before merging, a maintainer: reviews the manifest and the golden diffs, applies `allow-harness-change`, and re-seals the proof lock (AGENTS.md, Proof lock).' \
+            '' \
+            'Pull requests opened with the workflow token do not start CI: close and reopen this one, or push to the branch, to run it.' \
+            '' \
+            "Opened by .github/workflows/fixture-refresh.yml, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.")
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="chore(fixtures): re-record market fixtures to $CUTOFF" \
+            -f head=bot/fixture-refresh -f base=main -f body="$body" --jq .html_url

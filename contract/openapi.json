@@ -1,0 +1,6980 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Trading Agents",
+    "description": "Paper-trading agents: frozen candidates replayed on public Binance data. Read-only in v0. The /ws stream is described in /asyncapi.json; its message models are also listed in the components below.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "List Trials",
+        "operationId": "list_trials_api_trials_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrialSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Trials Api Trials Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials/{trial_id}": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Trial",
+        "operationId": "get_trial_api_trials__trial_id__get",
+        "parameters": [
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trial Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trial"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials/{trial_id}/run": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Run",
+        "operationId": "get_run_api_trials__trial_id__run_get",
+        "parameters": [
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trial Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The velez-run/v1 document, byte for byte what the engine wrote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trials/{trial_id}/trades": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Trades",
+        "operationId": "get_trades_api_trials__trial_id__trades_get",
+        "parameters": [
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trial Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Trade"
+                  },
+                  "title": "Response Get Trades Api Trials  Trial Id  Trades Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Get Events",
+        "operationId": "get_events_api_events_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Seq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "title": "Response Get Events Api Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/candidates": {
+      "get": {
+        "tags": [
+          "trials"
+        ],
+        "summary": "Get Candidates",
+        "operationId": "get_candidates_api_candidates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Candidate"
+                  },
+                  "type": "array",
+                  "title": "Response Get Candidates Api Candidates Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/floor": {
+      "get": {
+        "tags": [
+          "floor"
+        ],
+        "summary": "Get Floor",
+        "description": "The trading floor: each agent's state, intraday exposure from live prices (an estimate; official\nmarks stay daily), the cash ledger and the advisory risk manager's limits and breaches.",
+        "operationId": "get_floor_api_floor_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/pool": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Pool",
+        "description": "The lab's job pool: workers, jobs per room and the headroom readings that size it.",
+        "operationId": "get_pool_api_lab_pool_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/rooms": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Rooms",
+        "description": "The lab's rooms of trainee agents: agents by state, trials, gate verdicts, graduations, jobs,\ncompute share and diversity-archive coverage. Backtest numbers only (train/validation/test).",
+        "operationId": "get_lab_rooms_api_lab_rooms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRooms"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/agents": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Agents",
+        "description": "Trainee agents, a page at a time. Sorting by a backtest score is a tool for finding agents,\nnot a ranking: rankings use forward paper results only (the Trading floor).",
+        "operationId": "get_lab_agents_api_lab_agents_get",
+        "parameters": [
+          {
+            "name": "room",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Room"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "family",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "validation",
+                "train",
+                "trials",
+                "generation",
+                "activity",
+                "id"
+              ],
+              "type": "string",
+              "default": "validation",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAgentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/agents/{agent_id}": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Agent",
+        "description": "One trainee: training curve, best candidates by validation, gate verdicts, recent trials and,\nfor a graduate, its frozen definition.",
+        "operationId": "get_lab_agent_api_lab_agents__agent_id__get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabAgentDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/graduates": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Graduates",
+        "description": "Candidates that passed the gate, frozen. They join a floor as forward paper trials in floor v2.",
+        "operationId": "get_lab_graduates_api_lab_graduates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LabGraduate"
+                  },
+                  "type": "array",
+                  "title": "Response Get Lab Graduates Api Lab Graduates Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fund": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Fund",
+        "description": "The fund overview: every floor side by side, ranked on forward paper results, with the best\nstrategies across floors, the lab at a glance and the gate settings the bots are tuning.",
+        "operationId": "get_fund_api_fund_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fund"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/floors": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floors",
+        "operationId": "get_floors_api_floors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FloorSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Get Floors Api Floors Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/floors/{floor_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floor Detail",
+        "description": "One floor: its traders, its strategy leaderboard and how its supervisor splits capital.",
+        "operationId": "get_floor_detail_api_floors__floor_id__get",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Floor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strategies": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Strategies",
+        "description": "The strategy leaderboard: every strategy in the pool, ranked on forward paper results.",
+        "operationId": "get_strategies_api_strategies_get",
+        "parameters": [
+          {
+            "name": "floor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "directional",
+                    "market_neutral"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Floor"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "warming_up",
+                    "active",
+                    "probation",
+                    "retired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leaderboard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strategies/{strategy_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Strategy",
+        "operationId": "get_strategy_api_strategies__strategy_id__get",
+        "parameters": [
+          {
+            "name": "strategy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Strategy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Strategy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/traders/{trader_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Trader",
+        "operationId": "get_trader_api_traders__trader_id__get",
+        "parameters": [
+          {
+            "name": "trader_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trader Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trader"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/tuning": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Tuning",
+        "description": "Gate settings the room managers and floor supervisors tune, within hard bounds, and their history.",
+        "operationId": "get_tuning_api_lab_tuning_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TuningState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ticker": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "summary": "Get Ticker",
+        "description": "The header ticker: symbols and their latest prices from the live feed. Display only.",
+        "operationId": "get_ticker_api_ticker_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticker"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/headline": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Headline",
+        "description": "The CEO's headline: runway, net cash flow, drawdown against its limit, return against the\nbenchmark and directive compliance, with the alerts open now.",
+        "operationId": "get_headline_api_headline_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Headline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/treasury": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Treasury",
+        "description": "Costs (real) against trading income (paper), the solvency reserve and the cost ratio.",
+        "operationId": "get_treasury_api_treasury_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Treasury"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runway": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Runway",
+        "description": "The latest Bayesian runway forecast and how earlier nightly forecasts moved.",
+        "operationId": "get_runway_api_runway_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunwayHistory"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Alerts",
+        "operationId": "get_alerts_api_alerts_get",
+        "parameters": [
+          {
+            "name": "open_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Open Only"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Alert"
+                  },
+                  "title": "Response Get Alerts Api Alerts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/directives": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Directives",
+        "operationId": "get_directives_api_directives_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectiveState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Post Directive",
+        "description": "Issue a directive. It applies from the next decision point and never changes past results.",
+        "operationId": "post_directive_api_directives_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectiveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Directive"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/directives/{directive_id}/revoke": {
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Revoke Directive",
+        "operationId": "revoke_directive_api_directives__directive_id__revoke_post",
+        "parameters": [
+          {
+            "name": "directive_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Directive Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Directive"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/glossary": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Glossary",
+        "description": "Every indicator and measure the app shows, defined once.",
+        "operationId": "get_glossary_api_glossary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GlossaryEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Get Glossary Api Glossary Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentState": {
+        "properties": {
+          "trial_id": {
+            "type": "string",
+            "title": "Trial Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "halted"
+            ],
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "flat",
+              "in_position"
+            ],
+            "title": "State"
+          },
+          "decision_every_seconds": {
+            "type": "integer",
+            "title": "Decision Every Seconds",
+            "description": "The engine decides at each close of this many seconds (UTC)"
+          },
+          "next_decision_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Decision At"
+          },
+          "inputs_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inputs Through",
+            "description": "End of the last complete day the agent has been replayed on"
+          },
+          "waiting_for": {
+            "type": "string",
+            "title": "Waiting For"
+          },
+          "hedged": {
+            "type": "boolean",
+            "title": "Hedged"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/FloorPosition"
+            },
+            "type": "array",
+            "title": "Positions"
+          },
+          "mark_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Date"
+          },
+          "mark_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Equity"
+          },
+          "peak_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Equity"
+          },
+          "base_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Equity",
+            "description": "Equity with every position at its ref_price"
+          },
+          "equity_basis": {
+            "type": "string",
+            "title": "Equity Basis"
+          },
+          "gross_exposure_ref": {
+            "type": "number",
+            "title": "Gross Exposure Ref",
+            "description": "Gross exposure at the positions' ref prices (no live price needed)"
+          },
+          "net_exposure_ref": {
+            "type": "number",
+            "title": "Net Exposure Ref"
+          },
+          "leverage_ref": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage Ref"
+          },
+          "intraday_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intraday Equity"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealised Pnl"
+          },
+          "gross_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Exposure"
+          },
+          "net_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Exposure"
+          },
+          "leverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage"
+          },
+          "drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawdown",
+            "description": "From the peak daily mark, on intraday equity when live, else the mark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trial_id",
+          "name",
+          "engine",
+          "status",
+          "state",
+          "decision_every_seconds",
+          "next_decision_at",
+          "inputs_through",
+          "waiting_for",
+          "hedged",
+          "positions",
+          "mark_date",
+          "mark_equity",
+          "peak_equity",
+          "base_equity",
+          "equity_basis",
+          "gross_exposure_ref",
+          "net_exposure_ref",
+          "leverage_ref",
+          "intraday_equity",
+          "unrealised_pnl",
+          "gross_exposure",
+          "net_exposure",
+          "leverage",
+          "drawdown"
+        ],
+        "title": "AgentState",
+        "description": "What one paper-trial agent is doing now, from its run document and the live prices."
+      },
+      "Alert": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "critical"
+            ],
+            "title": "Level"
+          },
+          "indicator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "runway",
+                  "net_cash_flow",
+                  "drawdown",
+                  "return_vs_benchmark",
+                  "directives"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicator"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ts",
+          "level",
+          "indicator",
+          "message",
+          "cleared_at"
+        ],
+        "title": "Alert"
+      },
+      "BacktestStats": {
+        "properties": {
+          "window_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Pct"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "n_trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Trials"
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_start",
+          "window_end",
+          "sharpe",
+          "return_pct",
+          "trades",
+          "deflated_sharpe",
+          "n_trials"
+        ],
+        "title": "BacktestStats",
+        "description": "The test-window result the strategy was frozen on. Never used to rank."
+      },
+      "Benchmark": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "equity"
+        ],
+        "title": "Benchmark"
+      },
+      "Breach": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "trial",
+              "floor"
+            ],
+            "title": "Scope"
+          },
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "gross_leverage",
+              "drawdown"
+            ],
+            "title": "Metric"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "scope",
+          "trial_id",
+          "metric",
+          "value",
+          "limit",
+          "since",
+          "message"
+        ],
+        "title": "Breach"
+      },
+      "Candidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine"
+          },
+          "trial_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Trial Start"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "trial_start",
+          "why"
+        ],
+        "title": "Candidate",
+        "description": "A frozen candidate definition as stored in velez-agent, without its genome."
+      },
+      "CashFlowPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income",
+            "description": "Trading income that day, USD (paper)"
+          },
+          "costs": {
+            "type": "number",
+            "title": "Costs",
+            "description": "Costs that day, USD (real or configured)"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "income",
+          "costs",
+          "net"
+        ],
+        "title": "CashFlowPoint"
+      },
+      "CostLine": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hosting",
+              "salary",
+              "tokens",
+              "compute",
+              "exchange_fees",
+              "funding",
+              "tax_provision",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "monthly": {
+            "type": "number",
+            "title": "Monthly",
+            "description": "Expected cost per month, USD"
+          },
+          "last_30d": {
+            "type": "number",
+            "title": "Last 30D",
+            "description": "Charged in the last 30 days, USD"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "config",
+              "metered",
+              "trades",
+              "estimate"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "monthly",
+          "last_30d",
+          "source"
+        ],
+        "title": "CostLine"
+      },
+      "Directive": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "solvency",
+              "long_hold",
+              "max_gross_leverage",
+              "max_drawdown",
+              "symbol_ban",
+              "family_ban",
+              "cost_budget",
+              "note"
+            ],
+            "title": "Type"
+          },
+          "scope_kind": {
+            "type": "string",
+            "enum": [
+              "fund",
+              "floor",
+              "trader",
+              "strategy",
+              "room"
+            ],
+            "title": "Scope Kind",
+            "default": "fund"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "The CEO's own words"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced",
+            "description": "False for notes: shown to people and the assistant, not enforced"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "What it does, in words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "scope_kind",
+          "scope_id",
+          "params",
+          "reason",
+          "expires_at",
+          "id",
+          "issued_at",
+          "revoked_at",
+          "active",
+          "enforced",
+          "summary"
+        ],
+        "title": "Directive"
+      },
+      "DirectiveBreach": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "directive_id": {
+            "type": "integer",
+            "title": "Directive Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "directive_id",
+          "ts",
+          "message",
+          "cleared_at"
+        ],
+        "title": "DirectiveBreach"
+      },
+      "DirectiveIn": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "solvency",
+              "long_hold",
+              "max_gross_leverage",
+              "max_drawdown",
+              "symbol_ban",
+              "family_ban",
+              "cost_budget",
+              "note"
+            ],
+            "title": "Type"
+          },
+          "scope_kind": {
+            "type": "string",
+            "enum": [
+              "fund",
+              "floor",
+              "trader",
+              "strategy",
+              "room"
+            ],
+            "title": "Scope Kind",
+            "default": "fund"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "The CEO's own words"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "reason"
+        ],
+        "title": "DirectiveIn",
+        "description": "POST /api/directives: a new directive. It applies from the next decision point."
+      },
+      "DirectiveState": {
+        "properties": {
+          "directives": {
+            "items": {
+              "$ref": "#/components/schemas/Directive"
+            },
+            "type": "array",
+            "title": "Directives",
+            "description": "Most recent first, revoked ones included"
+          },
+          "breaches": {
+            "items": {
+              "$ref": "#/components/schemas/DirectiveBreach"
+            },
+            "type": "array",
+            "title": "Breaches",
+            "description": "Most recent first, at most 100"
+          }
+        },
+        "type": "object",
+        "required": [
+          "directives",
+          "breaches"
+        ],
+        "title": "DirectiveState"
+      },
+      "Event": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "trial_started",
+              "day_closed",
+              "position_opened",
+              "position_closed",
+              "data_late",
+              "funding_published",
+              "halted",
+              "resumed",
+              "error",
+              "risk_breach",
+              "risk_cleared",
+              "alert_raised",
+              "alert_cleared",
+              "directive_breach",
+              "directive_cleared"
+            ],
+            "title": "Kind"
+          },
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "ts",
+          "kind",
+          "trial_id",
+          "message"
+        ],
+        "title": "Event"
+      },
+      "EventMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "default": "event",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Event"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "EventMessage",
+        "type": "object"
+      },
+      "FloorCurve": {
+        "properties": {
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity",
+            "description": "As a multiple of the floor's start (1.0), for comparison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "floor",
+          "name",
+          "equity"
+        ],
+        "title": "FloorCurve"
+      },
+      "FloorDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place among floors on forward results (1 = best)"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "strategies": {
+            "type": "integer",
+            "title": "Strategies"
+          },
+          "active_strategies": {
+            "type": "integer",
+            "title": "Active Strategies"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders"
+          },
+          "best_strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrategyRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "supervisor": {
+            "$ref": "#/components/schemas/SupervisorRule"
+          },
+          "traders_list": {
+            "items": {
+              "$ref": "#/components/schemas/TraderSummary"
+            },
+            "type": "array",
+            "title": "Traders List"
+          },
+          "leaderboard": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySummary"
+            },
+            "type": "array",
+            "title": "Leaderboard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "rank",
+          "capital",
+          "equity_now",
+          "forward",
+          "strategies",
+          "active_strategies",
+          "traders",
+          "best_strategy",
+          "spark",
+          "equity",
+          "supervisor",
+          "traders_list",
+          "leaderboard"
+        ],
+        "title": "FloorDetail"
+      },
+      "FloorPosition": {
+        "properties": {
+          "trial_id": {
+            "type": "string",
+            "title": "Trial Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "description": "The price feed symbol it is marked with: BTCUSDT or ETHUSDT"
+          },
+          "leg": {
+            "type": "string",
+            "title": "Leg",
+            "description": "long, short, or for carry: long spot / short perp"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units",
+            "description": "Coins held: notional / price"
+          },
+          "entry_time": {
+            "type": "string",
+            "title": "Entry Time"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "entry_notional": {
+            "type": "number",
+            "title": "Entry Notional"
+          },
+          "ref_price": {
+            "type": "number",
+            "title": "Ref Price",
+            "description": "The price the agent's base_equity already includes this position at"
+          },
+          "pnl_since": {
+            "type": "string",
+            "enum": [
+              "entry",
+              "last_close"
+            ],
+            "title": "Pnl Since",
+            "description": "What unrealised_pnl is measured from"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Latest live price; null without a live price"
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure",
+            "description": "|units x price|, intraday estimate"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealised Pnl",
+            "description": "Side-aware change since ref_price, intraday estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trial_id",
+          "symbol",
+          "leg",
+          "side",
+          "units",
+          "entry_time",
+          "entry_price",
+          "entry_notional",
+          "ref_price",
+          "pnl_since",
+          "note",
+          "price",
+          "exposure",
+          "unrealised_pnl"
+        ],
+        "title": "FloorPosition",
+        "description": "One open position or carry leg, marked to the latest live price when there is one."
+      },
+      "FloorPrice": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close"
+          },
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "close",
+          "t",
+          "received_at"
+        ],
+        "title": "FloorPrice"
+      },
+      "FloorSnapshot": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "feed": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed"
+          },
+          "feed_kind": {
+            "type": "string",
+            "enum": [
+              "binance",
+              "fake",
+              "none"
+            ],
+            "title": "Feed Kind"
+          },
+          "simulated_prices": {
+            "type": "boolean",
+            "title": "Simulated Prices",
+            "description": "True for the fake feed: recorded closes replayed, not live prices"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "description": "A price fresher than live_for_seconds and the feed is not down"
+          },
+          "live_for_seconds": {
+            "type": "integer",
+            "title": "Live For Seconds"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/FloorPrice"
+            },
+            "type": "array",
+            "title": "Prices"
+          },
+          "price_age_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Age Seconds"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentState"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FloorTotals"
+          },
+          "ledger": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerRow"
+            },
+            "type": "array",
+            "title": "Ledger"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/RiskLimits"
+          },
+          "breaches": {
+            "items": {
+              "$ref": "#/components/schemas/Breach"
+            },
+            "type": "array",
+            "title": "Breaches"
+          },
+          "advisory": {
+            "type": "string",
+            "title": "Advisory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "data_as_of",
+          "feed",
+          "feed_kind",
+          "simulated_prices",
+          "live",
+          "live_for_seconds",
+          "prices",
+          "price_age_seconds",
+          "agents",
+          "totals",
+          "ledger",
+          "limits",
+          "breaches",
+          "advisory"
+        ],
+        "title": "FloorSnapshot",
+        "description": "The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager."
+      },
+      "FloorSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place among floors on forward results (1 = best)"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "strategies": {
+            "type": "integer",
+            "title": "Strategies"
+          },
+          "active_strategies": {
+            "type": "integer",
+            "title": "Active Strategies"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders"
+          },
+          "best_strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrategyRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "rank",
+          "capital",
+          "equity_now",
+          "forward",
+          "strategies",
+          "active_strategies",
+          "traders",
+          "best_strategy",
+          "spark"
+        ],
+        "title": "FloorSummary"
+      },
+      "FloorTotals": {
+        "properties": {
+          "mark_equity": {
+            "type": "number",
+            "title": "Mark Equity",
+            "description": "Sum of the last daily marks (starting capital for waiting trials)"
+          },
+          "peak_equity": {
+            "type": "number",
+            "title": "Peak Equity",
+            "description": "Peak of the summed daily marks"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Intraday estimate; null without live prices"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealised Pnl"
+          },
+          "gross_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Exposure"
+          },
+          "net_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Exposure"
+          },
+          "leverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage"
+          },
+          "gross_exposure_ref": {
+            "type": "number",
+            "title": "Gross Exposure Ref"
+          },
+          "net_exposure_ref": {
+            "type": "number",
+            "title": "Net Exposure Ref"
+          },
+          "leverage_ref": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage Ref"
+          },
+          "drawdown": {
+            "type": "number",
+            "title": "Drawdown"
+          },
+          "worst_trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Trial Id"
+          },
+          "worst_trial_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Trial Drawdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mark_equity",
+          "peak_equity",
+          "equity",
+          "unrealised_pnl",
+          "gross_exposure",
+          "net_exposure",
+          "leverage",
+          "gross_exposure_ref",
+          "net_exposure_ref",
+          "leverage_ref",
+          "drawdown",
+          "worst_trial_id",
+          "worst_trial_drawdown"
+        ],
+        "title": "FloorTotals"
+      },
+      "ForwardStats": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Complete days on forward paper"
+          },
+          "return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Pct",
+            "description": "Total return, percent"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe",
+            "description": "Annualised daily Sharpe; null before min_days"
+          },
+          "max_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown",
+            "description": "Largest peak-to-trough fall, a fraction (0.12 = 12%)"
+          },
+          "vs_benchmark_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vs Benchmark Pct",
+            "description": "Return minus buy-and-hold return, percentage points"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "return_pct",
+          "sharpe",
+          "max_drawdown",
+          "vs_benchmark_pct",
+          "trades"
+        ],
+        "title": "ForwardStats",
+        "description": "Forward paper results from the forward start to the latest complete day, after full costs."
+      },
+      "Fund": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/FloorSummary"
+            },
+            "type": "array",
+            "title": "Floors"
+          },
+          "curves": {
+            "items": {
+              "$ref": "#/components/schemas/FloorCurve"
+            },
+            "type": "array",
+            "title": "Curves"
+          },
+          "top_strategies": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySummary"
+            },
+            "type": "array",
+            "title": "Top Strategies",
+            "description": "The best five across floors, by forward rank"
+          },
+          "lab": {
+            "$ref": "#/components/schemas/LabPulse"
+          },
+          "tuning": {
+            "items": {
+              "$ref": "#/components/schemas/GateSetting"
+            },
+            "type": "array",
+            "title": "Tuning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "capital",
+          "equity_now",
+          "forward",
+          "floors",
+          "curves",
+          "top_strategies",
+          "lab",
+          "tuning"
+        ],
+        "title": "Fund",
+        "description": "GET /api/fund: every floor side by side, ranked on forward paper results."
+      },
+      "GateSetting": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "min_validation_sharpe",
+              "gate_min_sharpe",
+              "gate_min_trades"
+            ],
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "lo": {
+            "type": "number",
+            "title": "Lo",
+            "description": "Hard floor from the .ini; the bots never go below it"
+          },
+          "hi": {
+            "type": "number",
+            "title": "Hi",
+            "description": "Hard ceiling from the .ini"
+          },
+          "set_by": {
+            "type": "string",
+            "enum": [
+              "config",
+              "room_manager",
+              "floor_supervisor"
+            ],
+            "title": "Set By"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "value",
+          "lo",
+          "hi",
+          "set_by",
+          "changed_at",
+          "reason"
+        ],
+        "title": "GateSetting"
+      },
+      "GlossaryEntry": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "term",
+          "definition",
+          "formula",
+          "unit"
+        ],
+        "title": "GlossaryEntry"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Headline": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/Indicator"
+            },
+            "type": "array",
+            "title": "Indicators"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array",
+            "title": "Alerts"
+          },
+          "paper_note": {
+            "type": "string",
+            "title": "Paper Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "indicators",
+          "alerts",
+          "paper_note"
+        ],
+        "title": "Headline",
+        "description": "GET /api/headline: the CEO's five numbers and the alerts that are open now."
+      },
+      "HeartbeatData": {
+        "properties": {},
+        "title": "HeartbeatData",
+        "type": "object"
+      },
+      "HeartbeatMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "heartbeat",
+            "default": "heartbeat",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HeartbeatData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "HeartbeatMessage",
+        "type": "object"
+      },
+      "Holding": {
+        "properties": {
+          "strategy_id": {
+            "type": "string",
+            "title": "Strategy Id"
+          },
+          "strategy_name": {
+            "type": "string",
+            "title": "Strategy Name"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_id",
+          "strategy_name",
+          "weight"
+        ],
+        "title": "Holding"
+      },
+      "Indicator": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "runway",
+              "net_cash_flow",
+              "drawdown",
+              "return_vs_benchmark",
+              "directives"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_text": {
+            "type": "string",
+            "title": "Value Text",
+            "description": "The value as the page shows it, e.g. \"14 months (8 to 24)\""
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "One line under the value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "critical",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trend",
+            "description": "Since the previous day; null without one"
+          },
+          "better": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Better",
+            "description": "Which direction is good"
+          },
+          "paper": {
+            "type": "boolean",
+            "title": "Paper",
+            "description": "True when the number rests on paper trading income"
+          },
+          "glossary": {
+            "type": "string",
+            "title": "Glossary",
+            "description": "Key of its glossary entry"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link",
+            "description": "The page to drill into"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value",
+          "value_text",
+          "detail",
+          "status",
+          "trend",
+          "better",
+          "paper",
+          "glossary",
+          "link"
+        ],
+        "title": "Indicator"
+      },
+      "LabAgentDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "searching",
+              "evaluating",
+              "graduated",
+              "struck",
+              "retired"
+            ],
+            "title": "State"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "best_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Train",
+            "description": "Best train-window Sharpe (backtest)"
+          },
+          "best_validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Validation",
+            "description": "Best validation-window Sharpe (backtest)"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabTestSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest test-window verdict, if any"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "strikes": {
+            "type": "integer",
+            "title": "Strikes"
+          },
+          "stagnant": {
+            "type": "integer",
+            "title": "Stagnant",
+            "description": "Generations since its validation score last improved"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "last_activity": {
+            "type": "string",
+            "title": "Last Activity"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "retired_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "next_step_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Step At"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent",
+            "description": "Summary of the configuration it is mutating"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabRoomRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "windows": {
+            "$ref": "#/components/schemas/LabWindows"
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/LabCurvePoint"
+            },
+            "type": "array",
+            "title": "Curve"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/LabCandidate"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "description": "Its best candidates by validation Sharpe"
+          },
+          "behaviour": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behaviour",
+            "description": "Behaviour of its best validation candidate"
+          },
+          "gate": {
+            "items": {
+              "$ref": "#/components/schemas/LabGateVerdict"
+            },
+            "type": "array",
+            "title": "Gate"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/LabCandidate"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "graduate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabGraduate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "room_trials": {
+            "type": "integer",
+            "title": "Room Trials"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "room_id",
+          "family",
+          "state",
+          "generation",
+          "trials",
+          "best_train",
+          "best_validation",
+          "test",
+          "tests",
+          "strikes",
+          "stagnant",
+          "note",
+          "last_activity",
+          "seed",
+          "retired_reason",
+          "created_at",
+          "next_step_at",
+          "parent",
+          "room",
+          "windows",
+          "curve",
+          "candidates",
+          "behaviour",
+          "gate",
+          "recent",
+          "graduate",
+          "room_trials"
+        ],
+        "title": "LabAgentDetail"
+      },
+      "LabAgentPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/LabStateCounts"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/LabAgentSummary"
+            },
+            "type": "array",
+            "title": "Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "offset",
+          "limit",
+          "counts",
+          "agents"
+        ],
+        "title": "LabAgentPage"
+      },
+      "LabAgentSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "searching",
+              "evaluating",
+              "graduated",
+              "struck",
+              "retired"
+            ],
+            "title": "State"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "best_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Train",
+            "description": "Best train-window Sharpe (backtest)"
+          },
+          "best_validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Validation",
+            "description": "Best validation-window Sharpe (backtest)"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabTestSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its latest test-window verdict, if any"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "strikes": {
+            "type": "integer",
+            "title": "Strikes"
+          },
+          "stagnant": {
+            "type": "integer",
+            "title": "Stagnant",
+            "description": "Generations since its validation score last improved"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "last_activity": {
+            "type": "string",
+            "title": "Last Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "room_id",
+          "family",
+          "state",
+          "generation",
+          "trials",
+          "best_train",
+          "best_validation",
+          "test",
+          "tests",
+          "strikes",
+          "stagnant",
+          "note",
+          "last_activity"
+        ],
+        "title": "LabAgentSummary"
+      },
+      "LabArchive": {
+        "properties": {
+          "filled": {
+            "type": "integer",
+            "title": "Filled",
+            "description": "Cells of the diversity archive holding a candidate"
+          },
+          "cells": {
+            "type": "integer",
+            "title": "Cells"
+          },
+          "bins": {
+            "type": "integer",
+            "title": "Bins",
+            "description": "Bins per behaviour axis (holding time, turnover, net exposure, long share)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filled",
+          "cells",
+          "bins"
+        ],
+        "title": "LabArchive"
+      },
+      "LabCandidate": {
+        "properties": {
+          "trial_id": {
+            "type": "integer",
+            "title": "Trial Id"
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "train",
+              "validation"
+            ],
+            "title": "Window"
+          },
+          "params": {
+            "type": "string",
+            "title": "Params",
+            "description": "A short summary of the configuration"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/LabMetrics"
+          },
+          "train": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same candidate on the train window (validation rows)"
+          },
+          "behaviour": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Behaviour"
+          },
+          "tested": {
+            "type": "boolean",
+            "title": "Tested"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trial_id",
+          "window",
+          "params",
+          "symbols",
+          "metrics",
+          "train",
+          "behaviour",
+          "tested",
+          "created_at"
+        ],
+        "title": "LabCandidate"
+      },
+      "LabCurvePoint": {
+        "properties": {
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "best_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Train"
+          },
+          "median_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Train"
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation",
+            "description": "Validation Sharpe of this generation's selected candidate"
+          },
+          "best_validation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Validation"
+          },
+          "evaluated": {
+            "type": "integer",
+            "title": "Evaluated"
+          },
+          "novel": {
+            "type": "integer",
+            "title": "Novel",
+            "description": "Candidates that landed in an empty cell of the room's archive"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generation",
+          "best_train",
+          "median_train",
+          "validation",
+          "best_validation",
+          "evaluated",
+          "novel",
+          "created_at"
+        ],
+        "title": "LabCurvePoint"
+      },
+      "LabGateReason": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "passed",
+          "value",
+          "threshold",
+          "text"
+        ],
+        "title": "LabGateReason"
+      },
+      "LabGateRules": {
+        "properties": {
+          "min_sharpe": {
+            "type": "number",
+            "title": "Min Sharpe",
+            "description": "Test-window Sharpe at least this, after full costs"
+          },
+          "min_trades": {
+            "type": "integer",
+            "title": "Min Trades",
+            "description": "At least this many test-window trades"
+          },
+          "min_validation_sharpe": {
+            "type": "number",
+            "title": "Min Validation Sharpe",
+            "description": "A candidate goes to the test window only from here"
+          },
+          "min_validation_trades": {
+            "type": "integer",
+            "title": "Min Validation Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_sharpe",
+          "min_trades",
+          "min_validation_sharpe",
+          "min_validation_trades"
+        ],
+        "title": "LabGateRules"
+      },
+      "LabGateVerdict": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "trial_id": {
+            "type": "integer",
+            "title": "Trial Id"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/LabGateReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe",
+            "description": "Probability the true Sharpe beats the best of n_trials no-edge tries"
+          },
+          "n_trials": {
+            "type": "integer",
+            "title": "N Trials"
+          },
+          "window": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Window"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trial_id",
+          "passed",
+          "reasons",
+          "metrics",
+          "deflated_sharpe",
+          "n_trials",
+          "window",
+          "created_at"
+        ],
+        "title": "LabGateVerdict"
+      },
+      "LabGraduate": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "code_hash": {
+            "type": "string",
+            "title": "Code Hash"
+          },
+          "data_cutoff": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Cutoff",
+            "description": "End of the test window: the graduate has seen no data after it"
+          },
+          "windows": {
+            "$ref": "#/components/schemas/LabWindows"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/LabMetrics"
+          },
+          "test": {
+            "$ref": "#/components/schemas/LabMetrics"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "n_trials": {
+            "type": "integer",
+            "title": "N Trials"
+          },
+          "trial_id": {
+            "type": "integer",
+            "title": "Trial Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_id",
+          "room_id",
+          "floor",
+          "family",
+          "params",
+          "params_summary",
+          "symbols",
+          "code_hash",
+          "data_cutoff",
+          "windows",
+          "validation",
+          "test",
+          "deflated_sharpe",
+          "n_trials",
+          "trial_id",
+          "created_at"
+        ],
+        "title": "LabGraduate",
+        "description": "A candidate that passed the gate, frozen: it never changes again."
+      },
+      "LabJobCounts": {
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "title": "Queued",
+            "default": 0
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running",
+            "default": 0
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "LabJobCounts"
+      },
+      "LabMetrics": {
+        "properties": {
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          },
+          "max_dd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Dd"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees"
+          },
+          "buy_and_hold_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy And Hold Return"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sharpe",
+          "total_return",
+          "max_dd",
+          "trades",
+          "win_rate",
+          "fees",
+          "buy_and_hold_return",
+          "days"
+        ],
+        "title": "LabMetrics"
+      },
+      "LabPulse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "agents": {
+            "type": "integer",
+            "title": "Agents",
+            "default": 0
+          },
+          "searching": {
+            "type": "integer",
+            "title": "Searching",
+            "default": 0
+          },
+          "evaluating": {
+            "type": "integer",
+            "title": "Evaluating",
+            "default": 0
+          },
+          "graduated": {
+            "type": "integer",
+            "title": "Graduated",
+            "default": 0
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "default": 0
+          },
+          "workers": {
+            "type": "integer",
+            "title": "Workers",
+            "default": 0
+          },
+          "discovered_7d": {
+            "type": "integer",
+            "title": "Discovered 7D",
+            "description": "Strategies added to the pool in the last 7 days",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "agents",
+          "searching",
+          "evaluating",
+          "graduated",
+          "trials",
+          "workers",
+          "discovered_7d"
+        ],
+        "title": "LabPulse",
+        "description": "The lab at a glance, for the fund overview."
+      },
+      "LabRoom": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "universe": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Universe"
+          },
+          "agents": {
+            "type": "integer",
+            "title": "Agents",
+            "description": "Agents still learning (idle, searching or evaluating)"
+          },
+          "states": {
+            "$ref": "#/components/schemas/LabStateCounts"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Train and validation evaluations in the ledger"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests",
+            "description": "Candidates scored on the test window (gate verdicts)"
+          },
+          "graduations": {
+            "type": "integer",
+            "title": "Graduations"
+          },
+          "jobs": {
+            "$ref": "#/components/schemas/LabJobCounts"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "compute_share": {
+            "type": "number",
+            "title": "Compute Share",
+            "description": "The room's fraction of the pool's slots"
+          },
+          "archive": {
+            "$ref": "#/components/schemas/LabArchive"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "families",
+          "universe",
+          "agents",
+          "states",
+          "trials",
+          "tests",
+          "graduations",
+          "jobs",
+          "share",
+          "compute_share",
+          "archive"
+        ],
+        "title": "LabRoom"
+      },
+      "LabRoomRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "universe": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Universe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "universe"
+        ],
+        "title": "LabRoomRef"
+      },
+      "LabRooms": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running",
+            "description": "The rooms are training ([compute] enabled); false: the lab is shown as it was left",
+            "default": false
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/LabRoom"
+            },
+            "type": "array",
+            "title": "Rooms",
+            "default": []
+          },
+          "windows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabWindows"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabGateRules"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Families",
+            "default": []
+          },
+          "generation_seconds": {
+            "type": "number",
+            "title": "Generation Seconds",
+            "default": 0.0
+          },
+          "agents_per_room": {
+            "type": "integer",
+            "title": "Agents Per Room",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "running",
+          "rooms",
+          "windows",
+          "gate",
+          "families",
+          "generation_seconds",
+          "agents_per_room"
+        ],
+        "title": "LabRooms",
+        "description": "GET /api/lab/rooms. `enabled` is false, with no rooms, when [lab] is off."
+      },
+      "LabStateCounts": {
+        "properties": {
+          "idle": {
+            "type": "integer",
+            "title": "Idle",
+            "default": 0
+          },
+          "searching": {
+            "type": "integer",
+            "title": "Searching",
+            "default": 0
+          },
+          "evaluating": {
+            "type": "integer",
+            "title": "Evaluating",
+            "default": 0
+          },
+          "graduated": {
+            "type": "integer",
+            "title": "Graduated",
+            "default": 0
+          },
+          "struck": {
+            "type": "integer",
+            "title": "Struck",
+            "default": 0
+          },
+          "retired": {
+            "type": "integer",
+            "title": "Retired",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "idle",
+          "searching",
+          "evaluating",
+          "graduated",
+          "struck",
+          "retired"
+        ],
+        "title": "LabStateCounts"
+      },
+      "LabTestSummary": {
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          },
+          "buy_and_hold_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy And Hold Return"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passed",
+          "sharpe",
+          "trades",
+          "total_return",
+          "buy_and_hold_return",
+          "deflated_sharpe"
+        ],
+        "title": "LabTestSummary"
+      },
+      "LabWindow": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Exclusive"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "LabWindow"
+      },
+      "LabWindows": {
+        "properties": {
+          "train": {
+            "$ref": "#/components/schemas/LabWindow"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/LabWindow"
+          },
+          "test": {
+            "$ref": "#/components/schemas/LabWindow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "train",
+          "validation",
+          "test"
+        ],
+        "title": "LabWindows"
+      },
+      "Leaderboard": {
+        "properties": {
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "directional",
+                  "market_neutral"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "ranked_on": {
+            "type": "string",
+            "title": "Ranked On",
+            "description": "What the rank uses, in words"
+          },
+          "min_days": {
+            "type": "integer",
+            "title": "Min Days",
+            "description": "Forward days before a strategy is ranked"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySummary"
+            },
+            "type": "array",
+            "title": "Strategies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "floor",
+          "ranked_on",
+          "min_days",
+          "strategies"
+        ],
+        "title": "Leaderboard"
+      },
+      "LedgerRow": {
+        "properties": {
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cash_in": {
+            "type": "number",
+            "title": "Cash In",
+            "description": "Starting capital"
+          },
+          "fees_paid": {
+            "type": "number",
+            "title": "Fees Paid"
+          },
+          "realised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realised Pnl",
+            "description": "Closed trades, after fees; null where the engine has none to separate"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealised Pnl",
+            "description": "Intraday estimate; null without live prices"
+          },
+          "funding": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding",
+            "description": "Null where it cannot be separated exactly from the marks"
+          },
+          "funding_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Note"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity",
+            "description": "Last daily mark (starting capital before the first)"
+          },
+          "deployed": {
+            "type": "number",
+            "title": "Deployed",
+            "description": "Capital in open positions"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trial_id",
+          "name",
+          "cash_in",
+          "fees_paid",
+          "realised_pnl",
+          "unrealised_pnl",
+          "funding",
+          "funding_note",
+          "equity",
+          "deployed",
+          "cash",
+          "basis"
+        ],
+        "title": "LedgerRow",
+        "description": "Cash in and out for one trial (trial_id null: the whole floor)."
+      },
+      "MarkData": {
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "equity": {
+            "title": "Equity",
+            "type": "number"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          }
+        },
+        "required": [
+          "trial_id",
+          "date",
+          "equity",
+          "benchmark"
+        ],
+        "title": "MarkData",
+        "type": "object"
+      },
+      "MarkMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "mark",
+            "default": "mark",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MarkData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "MarkMessage",
+        "type": "object"
+      },
+      "PoolLoad": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "linux",
+              "cgroup",
+              "macos"
+            ],
+            "title": "Source"
+          },
+          "cpus": {
+            "type": "number",
+            "title": "Cpus",
+            "description": "CPUs the pool may use: cores, or the cgroup quota if lower"
+          },
+          "load1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load1"
+          },
+          "cpu_headroom": {
+            "type": "number",
+            "title": "Cpu Headroom",
+            "description": "Free share of CPU, 0 to 1"
+          },
+          "mem_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Total"
+          },
+          "mem_available": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Available"
+          },
+          "mem_headroom": {
+            "type": "number",
+            "title": "Mem Headroom",
+            "description": "Free share of memory, 0 to 1"
+          },
+          "cpu_pressure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Pressure",
+            "description": "PSI \"some avg10\" as a fraction; null where not available"
+          },
+          "mem_pressure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Pressure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "cpus",
+          "load1",
+          "cpu_headroom",
+          "mem_total",
+          "mem_available",
+          "mem_headroom",
+          "cpu_pressure",
+          "mem_pressure"
+        ],
+        "title": "PoolLoad",
+        "description": "One reading of the machine (lab/resources.py): inside a container, the container's VM or cgroup."
+      },
+      "PoolRoom": {
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "room_id",
+          "share",
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "PoolRoom"
+      },
+      "PoolStats": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "default": false
+          },
+          "limited_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "paused",
+                  "battery",
+                  "quiet_hours",
+                  "memory",
+                  "headroom"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limited By",
+            "description": "Why the pool runs fewer workers than its hard maximum, if it does"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target",
+            "description": "Workers the pool may run now",
+            "default": 0
+          },
+          "hard_max": {
+            "type": "integer",
+            "title": "Hard Max",
+            "default": 0
+          },
+          "workers": {
+            "type": "integer",
+            "title": "Workers",
+            "default": 0
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running",
+            "default": 0
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued",
+            "default": 0
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/PoolRoom"
+            },
+            "type": "array",
+            "title": "Rooms",
+            "default": []
+          },
+          "load": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolLoad"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power": {
+            "type": "string",
+            "enum": [
+              "mains",
+              "battery",
+              "unknown"
+            ],
+            "title": "Power",
+            "default": "unknown"
+          },
+          "quiet_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiet Hours"
+          },
+          "min_cpu_headroom": {
+            "type": "number",
+            "title": "Min Cpu Headroom",
+            "default": 0.0
+          },
+          "min_mem_headroom": {
+            "type": "number",
+            "title": "Min Mem Headroom",
+            "default": 0.0
+          },
+          "sampled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampled At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "paused",
+          "limited_by",
+          "target",
+          "hard_max",
+          "workers",
+          "running",
+          "queued",
+          "done",
+          "failed",
+          "rooms",
+          "load",
+          "power",
+          "quiet_hours",
+          "min_cpu_headroom",
+          "min_mem_headroom",
+          "sampled_at"
+        ],
+        "title": "PoolStats",
+        "description": "The lab's job pool (GET /api/lab/pool). `enabled` is false, with zeros, when [compute] is off."
+      },
+      "PriceData": {
+        "properties": {
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "t": {
+            "format": "date-time",
+            "title": "T",
+            "type": "string"
+          },
+          "close": {
+            "title": "Close",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "t",
+          "close"
+        ],
+        "title": "PriceData",
+        "type": "object"
+      },
+      "PriceMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "price",
+            "default": "price",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PriceData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "PriceMessage",
+        "type": "object"
+      },
+      "Rebalance": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "holdings",
+          "reason"
+        ],
+        "title": "Rebalance"
+      },
+      "RiskLimits": {
+        "properties": {
+          "max_gross_leverage": {
+            "type": "number",
+            "title": "Max Gross Leverage",
+            "default": 3.0
+          },
+          "max_trial_drawdown": {
+            "type": "number",
+            "title": "Max Trial Drawdown",
+            "default": 0.2
+          },
+          "max_floor_drawdown": {
+            "type": "number",
+            "title": "Max Floor Drawdown",
+            "default": 0.1
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_gross_leverage",
+          "max_trial_drawdown",
+          "max_floor_drawdown"
+        ],
+        "title": "RiskLimits"
+      },
+      "RunwayBandPoint": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month",
+            "description": "Months from now"
+          },
+          "p10": {
+            "type": "number",
+            "title": "P10"
+          },
+          "p50": {
+            "type": "number",
+            "title": "P50"
+          },
+          "p90": {
+            "type": "number",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "p10",
+          "p50",
+          "p90"
+        ],
+        "title": "RunwayBandPoint"
+      },
+      "RunwayForecast": {
+        "properties": {
+          "run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Run At"
+          },
+          "horizon_months": {
+            "type": "integer",
+            "title": "Horizon Months"
+          },
+          "median_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Months",
+            "description": "Null: the median path survives the whole horizon"
+          },
+          "p10_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10 Months",
+            "description": "Pessimistic: 10% of paths close before this"
+          },
+          "p90_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Months"
+          },
+          "p_close_12m": {
+            "type": "number",
+            "title": "P Close 12M",
+            "description": "Share of simulated paths that close within 12 months, 0 to 1"
+          },
+          "evidence_days": {
+            "type": "integer",
+            "title": "Evidence Days",
+            "description": "Forward paper days behind the posterior"
+          },
+          "paths": {
+            "type": "integer",
+            "title": "Paths"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "prior": {
+            "type": "string",
+            "title": "Prior",
+            "description": "The prior, in words"
+          },
+          "band": {
+            "items": {
+              "$ref": "#/components/schemas/RunwayBandPoint"
+            },
+            "type": "array",
+            "title": "Band",
+            "description": "Fund capital by month: 10th, 50th and 90th percentile"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "Why the band is as wide as it is, in words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_at",
+          "horizon_months",
+          "median_months",
+          "p10_months",
+          "p90_months",
+          "p_close_12m",
+          "evidence_days",
+          "paths",
+          "seed",
+          "prior",
+          "band",
+          "note"
+        ],
+        "title": "RunwayForecast",
+        "description": "The Bayesian runway: months until the fund can no longer cover its costs."
+      },
+      "RunwayHistory": {
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunwayForecast"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/RunwayForecast"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Earlier nightly forecasts, most recent first, at most 60 (their band lists are empty)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latest",
+          "history"
+        ],
+        "title": "RunwayHistory"
+      },
+      "SnapshotData": {
+        "properties": {
+          "server_id": {
+            "title": "Server Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "title": "Trials",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FloorSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "server_id",
+          "status",
+          "trials",
+          "events"
+        ],
+        "title": "SnapshotData",
+        "type": "object"
+      },
+      "SnapshotMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "snapshot",
+            "default": "snapshot",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SnapshotData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "SnapshotMessage",
+        "type": "object"
+      },
+      "Status": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "mode": {
+            "type": "string",
+            "const": "paper",
+            "title": "Mode",
+            "default": "paper"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "feed": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed"
+          },
+          "next_refresh_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Refresh At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "mode",
+          "started_at",
+          "data_as_of",
+          "feed",
+          "next_refresh_at"
+        ],
+        "title": "Status"
+      },
+      "StatusMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "status",
+            "default": "status",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "StatusMessage",
+        "type": "object"
+      },
+      "Strategy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "seed",
+              "lab"
+            ],
+            "title": "Source"
+          },
+          "discovered_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered By",
+            "description": "Lab agent id, or \"velez-agent\" for a seed"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "forward_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Forward Start"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "warming_up",
+              "active",
+              "probation",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place on its floor's leaderboard (1 = best); null while warming up"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "backtest": {
+            "$ref": "#/components/schemas/BacktestStats"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders",
+            "description": "Traders holding it now"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "Forward equity, last 60 days, as a multiple of the start (1.0)"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "code_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Hash"
+          },
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id",
+            "description": "For a seed: its trial page"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Benchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "held_by": {
+            "items": {
+              "$ref": "#/components/schemas/TraderRef"
+            },
+            "type": "array",
+            "title": "Held By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "source",
+          "discovered_by",
+          "symbols",
+          "params_summary",
+          "frozen_on",
+          "forward_start",
+          "status",
+          "rank",
+          "forward",
+          "backtest",
+          "traders",
+          "spark",
+          "params",
+          "code_hash",
+          "trial_id",
+          "equity",
+          "benchmark",
+          "held_by"
+        ],
+        "title": "Strategy"
+      },
+      "StrategyRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "StrategyRef"
+      },
+      "StrategySummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "seed",
+              "lab"
+            ],
+            "title": "Source"
+          },
+          "discovered_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered By",
+            "description": "Lab agent id, or \"velez-agent\" for a seed"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "forward_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Forward Start"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "warming_up",
+              "active",
+              "probation",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "Place on its floor's leaderboard (1 = best); null while warming up"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "backtest": {
+            "$ref": "#/components/schemas/BacktestStats"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders",
+            "description": "Traders holding it now"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "Forward equity, last 60 days, as a multiple of the start (1.0)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "source",
+          "discovered_by",
+          "symbols",
+          "params_summary",
+          "frozen_on",
+          "forward_start",
+          "status",
+          "rank",
+          "forward",
+          "backtest",
+          "traders",
+          "spark"
+        ],
+        "title": "StrategySummary"
+      },
+      "StreamMessage": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SnapshotMessage"
+          },
+          {
+            "$ref": "#/components/schemas/MarkMessage"
+          },
+          {
+            "$ref": "#/components/schemas/TradeMessage"
+          },
+          {
+            "$ref": "#/components/schemas/TrialMessage"
+          },
+          {
+            "$ref": "#/components/schemas/EventMessage"
+          },
+          {
+            "$ref": "#/components/schemas/PriceMessage"
+          },
+          {
+            "$ref": "#/components/schemas/StatusMessage"
+          },
+          {
+            "$ref": "#/components/schemas/HeartbeatMessage"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "snapshot": "#/components/schemas/SnapshotMessage",
+            "mark": "#/components/schemas/MarkMessage",
+            "trade": "#/components/schemas/TradeMessage",
+            "trial": "#/components/schemas/TrialMessage",
+            "event": "#/components/schemas/EventMessage",
+            "price": "#/components/schemas/PriceMessage",
+            "status": "#/components/schemas/StatusMessage",
+            "heartbeat": "#/components/schemas/HeartbeatMessage"
+          }
+        },
+        "title": "StreamMessage"
+      },
+      "SupervisorRule": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "last_rebalance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Rebalance"
+          },
+          "next_rebalance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Rebalance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "last_rebalance",
+          "next_rebalance"
+        ],
+        "title": "SupervisorRule",
+        "description": "How the floor supervisor splits capital between traders, and when it last did."
+      },
+      "Ticker": {
+        "properties": {
+          "feed": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TickerItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed",
+          "items"
+        ],
+        "title": "Ticker",
+        "description": "GET /api/ticker: the header ticker's symbols and latest prices (display only)."
+      },
+      "TickerItem": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "open_24h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open 24H",
+            "description": "Price 24 hours ago, where the feed gives it"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "price",
+          "open_24h",
+          "t"
+        ],
+        "title": "TickerItem"
+      },
+      "Trade": {
+        "properties": {
+          "trial_id": {
+            "type": "string",
+            "title": "Trial Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "Position in the run file's trades array"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "description": "BTCUSDT, or the coin for carry legs"
+          },
+          "entry_time": {
+            "type": "string",
+            "title": "Entry Time"
+          },
+          "exit_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Time"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "notional": {
+            "type": "number",
+            "title": "Notional"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "trial_id",
+          "index",
+          "symbol",
+          "entry_time",
+          "exit_time",
+          "side",
+          "entry_price",
+          "exit_price",
+          "notional",
+          "fee",
+          "pnl"
+        ],
+        "title": "Trade",
+        "description": "A velez-run/v1 trade plus where it came from. Open positions have exit_time, exit_price and pnl null."
+      },
+      "TradeData": {
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "trade": {
+            "$ref": "#/components/schemas/Trade"
+          }
+        },
+        "required": [
+          "trial_id",
+          "trade"
+        ],
+        "title": "TradeData",
+        "type": "object"
+      },
+      "TradeMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "trade",
+            "default": "trade",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TradeData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "TradeMessage",
+        "type": "object"
+      },
+      "Trader": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "top1",
+              "top3",
+              "inverse_vol",
+              "momentum",
+              "diversifier"
+            ],
+            "title": "Style"
+          },
+          "style_description": {
+            "type": "string",
+            "title": "Style Description"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "Paper capital the floor supervisor gives it now"
+          },
+          "capital_share": {
+            "type": "number",
+            "title": "Capital Share",
+            "description": "Share of the floor's capital, 0 to 1"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "rebalances": {
+            "items": {
+              "$ref": "#/components/schemas/Rebalance"
+            },
+            "type": "array",
+            "title": "Rebalances",
+            "description": "Most recent first, at most 30"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "style",
+          "style_description",
+          "capital",
+          "capital_share",
+          "equity_now",
+          "forward",
+          "holdings",
+          "spark",
+          "equity",
+          "rebalances"
+        ],
+        "title": "Trader"
+      },
+      "TraderRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "Share of the trader's capital in this strategy, 0 to 1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "weight"
+        ],
+        "title": "TraderRef"
+      },
+      "TraderSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "top1",
+              "top3",
+              "inverse_vol",
+              "momentum",
+              "diversifier"
+            ],
+            "title": "Style"
+          },
+          "style_description": {
+            "type": "string",
+            "title": "Style Description"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "Paper capital the floor supervisor gives it now"
+          },
+          "capital_share": {
+            "type": "number",
+            "title": "Capital Share",
+            "description": "Share of the floor's capital, 0 to 1"
+          },
+          "equity_now": {
+            "type": "number",
+            "title": "Equity Now"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardStats"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "style",
+          "style_description",
+          "capital",
+          "capital_share",
+          "equity_now",
+          "forward",
+          "holdings",
+          "spark"
+        ],
+        "title": "TraderSummary"
+      },
+      "Treasury": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "nav": {
+            "type": "number",
+            "title": "Nav",
+            "description": "Fund equity (paper) after costs paid to date, USD"
+          },
+          "liquid": {
+            "type": "number",
+            "title": "Liquid",
+            "description": "Cash plus positions that can be exited within a day, USD"
+          },
+          "reserve_required": {
+            "type": "number",
+            "title": "Reserve Required",
+            "description": "What the solvency directive requires to be liquid, USD"
+          },
+          "reserve_months": {
+            "type": "number",
+            "title": "Reserve Months",
+            "description": "Months of operating costs the reserve covers"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostLine"
+            },
+            "type": "array",
+            "title": "Costs"
+          },
+          "costs_monthly": {
+            "type": "number",
+            "title": "Costs Monthly"
+          },
+          "income_30d": {
+            "type": "number",
+            "title": "Income 30D",
+            "description": "Trading income in the last 30 days, USD (paper)"
+          },
+          "costs_30d": {
+            "type": "number",
+            "title": "Costs 30D"
+          },
+          "net_cash_flow_30d": {
+            "type": "number",
+            "title": "Net Cash Flow 30D"
+          },
+          "cost_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Ratio",
+            "description": "Annual costs as a share of NAV (expense-ratio equivalent)"
+          },
+          "breakeven_return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breakeven Return Pct",
+            "description": "Annual return needed to cover costs, percent"
+          },
+          "cash_flow": {
+            "items": {
+              "$ref": "#/components/schemas/CashFlowPoint"
+            },
+            "type": "array",
+            "title": "Cash Flow",
+            "description": "Daily, oldest first, at most 365"
+          },
+          "paper_note": {
+            "type": "string",
+            "title": "Paper Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "nav",
+          "liquid",
+          "reserve_required",
+          "reserve_months",
+          "costs",
+          "costs_monthly",
+          "income_30d",
+          "costs_30d",
+          "net_cash_flow_30d",
+          "cost_ratio",
+          "breakeven_return_pct",
+          "cash_flow",
+          "paper_note"
+        ],
+        "title": "Treasury",
+        "description": "GET /api/treasury: what the fund earns, what it spends, and whether it can pay its bills."
+      },
+      "Trial": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "trial_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Trial Start"
+          },
+          "planned_days": {
+            "type": "integer",
+            "title": "Planned Days"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "halted"
+            ],
+            "title": "Status"
+          },
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital"
+          },
+          "open_positions": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "type": "array",
+            "title": "Open Positions"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          },
+          "fees_paid": {
+            "type": "number",
+            "title": "Fees Paid"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated"
+          },
+          "equity": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Benchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "bar",
+          "frozen_on",
+          "trial_start",
+          "planned_days",
+          "why",
+          "caveat",
+          "status",
+          "start_capital",
+          "open_positions",
+          "trade_count",
+          "fees_paid",
+          "data_as_of",
+          "estimated",
+          "equity",
+          "benchmark"
+        ],
+        "title": "Trial",
+        "description": "One frozen candidate on forward paper trial."
+      },
+      "TrialMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "trial",
+            "default": "trial",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Trial"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "TrialMessage",
+        "type": "object"
+      },
+      "TrialSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar"
+          },
+          "frozen_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Frozen On"
+          },
+          "trial_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Trial Start"
+          },
+          "planned_days": {
+            "type": "integer",
+            "title": "Planned Days"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "halted"
+            ],
+            "title": "Status"
+          },
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital"
+          },
+          "open_positions": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "type": "array",
+            "title": "Open Positions"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          },
+          "fees_paid": {
+            "type": "number",
+            "title": "Fees Paid"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "bar",
+          "frozen_on",
+          "trial_start",
+          "planned_days",
+          "why",
+          "caveat",
+          "status",
+          "start_capital",
+          "open_positions",
+          "trade_count",
+          "fees_paid",
+          "data_as_of",
+          "estimated"
+        ],
+        "title": "TrialSummary",
+        "description": "A Trial without its equity and benchmark series (GET /api/trials)."
+      },
+      "TuningChange": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "old": {
+            "type": "number",
+            "title": "Old"
+          },
+          "new": {
+            "type": "number",
+            "title": "New"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "room_manager",
+              "floor_supervisor"
+            ],
+            "title": "By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "name",
+          "old",
+          "new",
+          "by",
+          "reason"
+        ],
+        "title": "TuningChange"
+      },
+      "TuningState": {
+        "properties": {
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/GateSetting"
+            },
+            "type": "array",
+            "title": "Settings"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/TuningChange"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Most recent first, at most 100"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "history"
+        ],
+        "title": "TuningState",
+        "description": "Gate settings the bots tune within hard bounds, and every change they made."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

@@ -1,0 +1,564 @@
+"""The shared strategy pool and the service behind the fund API (docs/rooms-plan.md, Amendment 2).
+
+`PoolStore` keeps, in one SQLite file (`[fund] db`, default <data dir>/fund.sqlite3):
+
+    strategies   every strategy in a floor's pool: seeds and lab graduates, frozen as they joined
+    forward      each lab strategy's forward equity and benchmark, replayed from its data cut-off
+    tuning       the gate settings the bots tuned (current value and who set it)
+    tuning_log   every change, with its reason
+    meta         key/value
+
+`FundService` is `ctx.fund`. It
+
+  * syncs the pool: the paper trials become *seed* strategies (velez_gate and trend on Directional,
+    carry on Market-neutral), with their forward equity taken from the trial; every gate graduate
+    (lab/gate.py) joins its floor's pool as a *lab* strategy;
+  * replays each lab strategy forward from its data cut-off to the latest complete archive day
+    (lab/forward.py), with full costs, on the job pool when there is one and on a worker thread
+    otherwise, so the event loop never waits for it;
+  * builds the book (fund.py) that the API serves, again whenever the pool or the trials change;
+  * tunes the gate once a day inside the [tuning] bounds: the room manager moves
+    min_validation_sharpe toward a test-window budget, the floor supervisor moves gate_min_sharpe on
+    how graduates do forward. The lab and its gate use the tuned values.
+
+The database is opened on first use, so a server that never asks for the fund writes nothing.
+"""
+from __future__ import annotations
+
+import asyncio
+import datetime as dt
+import json
+import logging
+import os
+import sqlite3
+import statistics
+import threading
+from typing import Any, Callable
+
+from . import fund as B
+from . import trials as T
+
+log = logging.getLogger(__name__)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS strategies (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, floor TEXT NOT NULL, family TEXT NOT NULL, source TEXT NOT NULL,
+    discovered_by TEXT, params TEXT NOT NULL, symbols TEXT NOT NULL, code_hash TEXT, frozen_on TEXT NOT NULL,
+    forward_start TEXT NOT NULL, trial_id TEXT, backtest TEXT NOT NULL, history_start TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS forward (
+    strategy_id TEXT PRIMARY KEY, end_day TEXT NOT NULL, equity TEXT NOT NULL, benchmark TEXT, trades INTEGER NOT NULL,
+    note TEXT, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tuning (
+    name TEXT PRIMARY KEY, value REAL NOT NULL, set_by TEXT NOT NULL, changed_at TEXT, reason TEXT);
+CREATE TABLE IF NOT EXISTS tuning_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, name TEXT NOT NULL, old REAL NOT NULL, new REAL NOT NULL,
+    by TEXT NOT NULL, reason TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+"""
+
+FORWARD_FN = 'trading_agents.lab.forward:replay'
+FORWARD_ROOM = 'floors'          # the job pool's queue name for forward replays
+RETRY_SECONDS = 3600.0           # a replay that came back short of the latest day is asked again after this
+HISTORY_SHOWN = 100
+SEED_FLOOR = {'carry': 'market_neutral'}
+LABELS = {'min_validation_sharpe': 'Validation Sharpe a candidate needs to reach the test window',
+          'gate_min_sharpe': 'Test-window Sharpe a candidate needs to graduate',
+          'gate_min_trades': 'Test-window trades a candidate needs to graduate'}
+
+
+def utcnow() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def _parse_ts(x: str | None) -> dt.datetime | None:
+    if not x:
+        return None
+    t = dt.datetime.fromisoformat(str(x).replace('Z', '+00:00'))
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def _points(xs) -> list[tuple[dt.date, float]]:
+    return [(B._date(d), float(v)) for d, v in xs or []]
+
+
+class PoolStore:
+    def __init__(self, path: str):
+        self.path = path
+        if os.path.dirname(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+        self.db = sqlite3.connect(path, check_same_thread=False, timeout=30)
+        self.db.row_factory = sqlite3.Row
+        if path != ':memory:':
+            self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.executescript(SCHEMA)
+        self.db.commit()
+        self._lock = threading.RLock()
+        self.version = 0
+
+    def close(self) -> None:
+        self.db.close()
+
+    def _write(self, sql: str, args: tuple = ()) -> None:
+        with self._lock, self.db:
+            self.db.execute(sql, args)
+            self.version += 1
+
+    def add_strategy(self, s: dict) -> bool:
+        """Add a strategy once; it is frozen from then on. True when it is new."""
+        with self._lock, self.db:
+            cur = self.db.execute(
+                'INSERT OR IGNORE INTO strategies (id, name, floor, family, source, discovered_by, params, symbols,'
+                ' code_hash, frozen_on, forward_start, trial_id, backtest, history_start, created_at)'
+                ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                (s['id'], s['name'], s['floor'], s['family'], s['source'], s['discovered_by'], json.dumps(s['params']),
+                 json.dumps(s['symbols']), s['code_hash'], s['frozen_on'].isoformat(), s['forward_start'].isoformat(),
+                 s['trial_id'], json.dumps(s['backtest'], default=str), s.get('history_start'), s['created_at']))
+            if cur.rowcount:
+                self.version += 1
+            return bool(cur.rowcount)
+
+    def strategies(self, source: str | None = None) -> list[dict]:
+        q, args = 'SELECT * FROM strategies', ()
+        if source:
+            q, args = q + ' WHERE source = ?', (source,)
+        with self._lock:
+            rows = self.db.execute(q + ' ORDER BY id', args).fetchall()
+        return [dict(r, params=json.loads(r['params']), symbols=json.loads(r['symbols']),
+                     backtest=json.loads(r['backtest']), frozen_on=dt.date.fromisoformat(r['frozen_on']),
+                     forward_start=dt.date.fromisoformat(r['forward_start'])) for r in rows]
+
+    def set_forward(self, sid: str, end: dt.date, out: dict, now: dt.datetime) -> None:
+        note = out.get('error') or out.get('warming') or (
+            'missing data: ' + ', '.join(out['missing']) if out.get('missing') else None)
+        self._write('INSERT OR REPLACE INTO forward (strategy_id, end_day, equity, benchmark, trades, note, updated_at)'
+                    ' VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    (sid, end.isoformat(), json.dumps(out.get('equity') or []),
+                     json.dumps(out['benchmark']) if out.get('benchmark') else None, int(out.get('trades') or 0),
+                     note, now.isoformat()))
+
+    def forward(self, sid: str) -> dict | None:
+        with self._lock:
+            r = self.db.execute('SELECT * FROM forward WHERE strategy_id = ?', (sid,)).fetchone()
+        if r is None:
+            return None
+        return dict(end_day=dt.date.fromisoformat(r['end_day']), equity=json.loads(r['equity']),
+                    benchmark=json.loads(r['benchmark']) if r['benchmark'] else None, trades=r['trades'],
+                    note=r['note'], updated_at=_parse_ts(r['updated_at']))
+
+    def tuned(self) -> dict[str, dict]:
+        with self._lock:
+            return {r['name']: dict(r) for r in self.db.execute('SELECT * FROM tuning')}
+
+    def change(self, name: str, old: float, new: float, by: str, reason: str, now: dt.datetime) -> None:
+        with self._lock, self.db:
+            self.db.execute('INSERT OR REPLACE INTO tuning (name, value, set_by, changed_at, reason) VALUES (?, ?, ?, ?, ?)',
+                            (name, new, by, now.isoformat(), reason))
+            self.db.execute('INSERT INTO tuning_log (ts, name, old, new, by, reason) VALUES (?, ?, ?, ?, ?, ?)',
+                            (now.isoformat(), name, old, new, by, reason))
+            self.version += 1
+
+    def history(self, limit: int = HISTORY_SHOWN) -> list[dict]:
+        with self._lock:
+            rows = self.db.execute('SELECT * FROM tuning_log ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
+        return [dict(ts=_parse_ts(r['ts']), name=r['name'], old=r['old'], new=r['new'], by=r['by'], reason=r['reason'])
+                for r in rows]
+
+    def meta(self, key: str) -> str | None:
+        with self._lock:
+            r = self.db.execute('SELECT value FROM meta WHERE key = ?', (key,)).fetchone()
+        return r[0] if r else None
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self._lock, self.db:
+            self.db.execute('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', (key, value))
+
+
+# ------------------------------------------------------------------------------- seeds and graduates
+
+def _params_summary(params: dict) -> str:
+    from .lab.rooms import params_summary
+    return params_summary(params)
+
+
+def seed_rows(source: Any) -> list[dict]:
+    """The paper trials as seed strategies, with their candidates' frozen test-window results."""
+    cands = getattr(source, '_cands', None) or T.load_candidates()
+    out = []
+    for tid in source.trial_ids():
+        c = cands.get(tid)
+        if c is None:
+            continue
+        engine = c['engine']
+        test = c.get('test') or {}
+        strat = test.get('strategy', test)
+        split = (c.get('splits') or {}).get('test') or [None, None]
+        params = {k: v for k, v in c.items() if k not in ('name', 'engine', 'why', 'caveat', 'trial_start', 'trial_days',
+                                                          'frozen_on', 'splits', 'test', 'trials')}
+        symbols = ([f'{x}USDT' for x in c.get('coins') or ['BTC']] if engine == 'carry' else [T.DIRECTIONAL_SYMBOL])
+        ret = strat.get('total_return')
+        start = dt.date.fromisoformat(c['trial_start'])
+        out.append(dict(
+            id=tid, name=c['name'], floor=SEED_FLOOR.get(engine, 'directional'), family=engine, source='seed',
+            discovered_by='velez-agent', params=params, symbols=symbols, code_hash=None,
+            frozen_on=dt.date.fromisoformat(c.get('frozen_on') or c['trial_start']), forward_start=start, trial_id=tid,
+            backtest=dict(window_start=split[0], window_end=split[1], sharpe=strat.get('sharpe'),
+                          return_pct=ret * 100 if ret is not None else None, trades=strat.get('trades'),
+                          deflated_sharpe=None, n_trials=c.get('trials')),
+            created_at=dt.datetime.combine(start, dt.time(), dt.timezone.utc).isoformat()))
+    return out
+
+
+def graduate_row(g: dict, history_start: str | None) -> dict:
+    """A gate graduate as a lab strategy of its floor's pool, frozen as it graduated."""
+    test = g.get('test') or {}
+    win = (g.get('windows') or {}).get('test') or {}
+    ret = test.get('total_return')
+    created = _parse_ts(g['created_at'])
+    return dict(
+        id=f"{g['family']}-{g['agent_id']}", name=f"{g['family']} \u00b7 {g['agent_id']}", floor=g['floor'],
+        family=g['family'], source='lab', discovered_by=g['agent_id'], params=g['params'], symbols=list(g['symbols']),
+        code_hash=g['code_hash'], frozen_on=created.date(), forward_start=dt.date.fromisoformat(str(g['data_cutoff'])),
+        trial_id=None,
+        backtest=dict(window_start=win.get('start'), window_end=win.get('end'), sharpe=test.get('sharpe'),
+                      return_pct=ret * 100 if ret is not None else None, trades=test.get('trades'),
+                      deflated_sharpe=g.get('deflated_sharpe'), n_trials=g.get('n_trials')),
+        history_start=history_start, created_at=created.isoformat())
+
+
+# ------------------------------------------------------------------------------- the service
+
+class FundService:
+    def __init__(self, ctx: Any, clock: Callable[[], dt.datetime] = utcnow):
+        self.ctx, self.clock = ctx, clock
+        self._store: PoolStore | None = None
+        self._lock = threading.RLock()
+        self._book: B.Book | None = None
+        self._book_key: Any = None
+        self._applied = False
+
+    @property
+    def settings(self):
+        return self.ctx.settings
+
+    @property
+    def store(self) -> PoolStore:
+        with self._lock:
+            if self._store is None:
+                self._store = PoolStore(self.settings.fund_db)
+            return self._store
+
+    def close(self) -> None:
+        if self._store is not None:
+            self._store.close()
+            self._store = None
+
+    def store_strategies(self) -> list[dict]:
+        return self.store.strategies()
+
+    # -- the pool
+
+    def sync(self) -> list[str]:
+        """Seeds from the trials, graduates from the lab's gate. Returns the ids that are new."""
+        new = []
+        for row in seed_rows(self.ctx.source):
+            if self.store.add_strategy(row):
+                new.append(row['id'])
+        lab = self.ctx.lab
+        if lab is not None:
+            hist = self.settings.lab.history_start.isoformat()
+            for g in lab.gate.graduates():
+                row = graduate_row(g, hist)
+                if self.store.add_strategy(row):
+                    new.append(row['id'])
+                    log.info('strategy pool: %s joins the %s floor', row['id'], row['floor'])
+        self._apply_tuning()
+        return new
+
+    def forward_end(self) -> dt.date:
+        """The day after the latest complete archive day (the forward window's exclusive end)."""
+        today = self.clock().astimezone(dt.timezone.utc).date()
+        s = self.settings
+        if s.market != 'fixtures':
+            return today
+        cutoff = s.market_cutoff
+        if cutoff is None:
+            from .lab.data import FixtureArchive
+            cutoff = FixtureArchive()._arrays[2]
+        return min(today, cutoff + dt.timedelta(days=1))
+
+    def due(self) -> list[str]:
+        """Lab strategies whose forward curve is not replayed up to the latest complete day."""
+        end, now = self.forward_end(), self.clock()
+        out = []
+        for s in self.store.strategies('lab'):
+            f = self.store.forward(s['id'])
+            if f is None or f['end_day'] < end:
+                out.append(s['id'])
+                continue
+            last = B._date(f['equity'][-1][0]) if f['equity'] else None
+            short = last is None or last < end - dt.timedelta(days=1)
+            if short and f['end_day'] == end and s['forward_start'] < end - dt.timedelta(days=1) and \
+                    (now - f['updated_at']).total_seconds() >= RETRY_SECONDS:
+                out.append(s['id'])
+        return out
+
+    def _kwargs(self, s: dict, end: dt.date) -> dict:
+        st = self.settings
+        data = dict(root=st.data_dir, market=st.market, history_start=s['history_start'] or st.lab.history_start.isoformat(),
+                    end=end.isoformat(), max_bytes=int(st.cache_max_gb * 10 ** 9))
+        return dict(family=s['family'], universe=list(s['symbols']), params=s['params'],
+                    start=s['forward_start'].isoformat(), end=end.isoformat(), data=data)
+
+    def replay_inline(self, ids: list[str]) -> None:
+        """Replay in this thread (tests, and the server's worker thread when there is no job pool)."""
+        from .lab.forward import replay
+        end = self.forward_end()
+        by_id = {s['id']: s for s in self.store.strategies('lab')}
+        for sid in ids:
+            s = by_id.get(sid)
+            if s is None:
+                continue
+            try:
+                out = replay(**self._kwargs(s, end))
+            except Exception as e:  # noqa: BLE001 - one strategy's failure is recorded, the rest still run
+                out = {'error': f'{type(e).__name__}: {e}'}
+            self._record(sid, end, out)
+
+    def _record(self, sid: str, end: dt.date, out: dict) -> None:
+        if out.get('code_hash') and out['code_hash'] != next(
+                (s['code_hash'] for s in self.store.strategies('lab') if s['id'] == sid), out['code_hash']):
+            log.warning('strategy pool: %s replays on code that changed since it was frozen', sid)
+        if 'error' in out or 'missing' in out:
+            log.warning('strategy pool: %s forward replay: %s', sid, out.get('error') or out.get('missing'))
+        self.store.set_forward(sid, end, out, self.clock())
+
+    async def replay(self, ids: list[str]) -> None:
+        """Replay off the event loop: on the job pool when there is one, else on a worker thread."""
+        pool = self.ctx.pool
+        if not ids:
+            return
+        if pool is None or not hasattr(pool, 'queue'):
+            await asyncio.to_thread(self.replay_inline, ids)
+            return
+        end = self.forward_end()
+        by_id = {s['id']: s for s in self.store.strategies('lab')}
+        jobs = {pool.queue.submit(FORWARD_ROOM, sid, 'forward', {'fn': FORWARD_FN, 'kwargs': self._kwargs(by_id[sid], end)}): sid
+                for sid in ids if sid in by_id}
+        while jobs:
+            await asyncio.sleep(2.0)
+            for jid, sid in list(jobs.items()):
+                job = pool.queue.get(jid)
+                if job is None or job.state in ('queued', 'running'):
+                    continue
+                out = job.result if job.state == 'done' else {'error': job.error or 'job failed'}
+                self._record(sid, end, out or {'error': 'no result'})
+                pool.queue.compact(jid)
+                del jobs[jid]
+
+    # -- the book
+
+    def _records(self) -> list[B.Record]:
+        src = self.ctx.source
+        out = []
+        for s in self.store.strategies():
+            if s['source'] == 'seed':
+                t = src.trial(s['trial_id'])
+                if t is None:
+                    continue
+                equity = list(t.equity)
+                bench = dict(name=t.benchmark.name, equity=list(t.benchmark.equity)) if t.benchmark else None
+                trades = t.trade_count
+            else:
+                f = self.store.forward(s['id']) or {}
+                equity = _points(f.get('equity'))
+                b = f.get('benchmark')
+                bench = dict(name=b.get('name', 'buy-and-hold'), equity=_points(b.get('equity'))) if b else None
+                trades = int(f.get('trades') or 0)
+            out.append(B.Record(id=s['id'], name=s['name'], floor=s['floor'], family=s['family'], source=s['source'],
+                                discovered_by=s['discovered_by'], symbols=s['symbols'], params=s['params'],
+                                params_summary=_params_summary(s['params']), code_hash=s['code_hash'],
+                                frozen_on=s['frozen_on'], forward_start=s['forward_start'], trial_id=s['trial_id'],
+                                backtest=s['backtest'], equity=equity, benchmark=bench, trades=trades,
+                                created_at=s['created_at']))
+        return out
+
+    def book(self) -> B.Book:
+        # The CEO service asks for the book while holding its own lock, so ask it for the policy
+        # before taking ours: one lock order (CEO, then fund) and no deadlock between request threads.
+        ceo = getattr(self.ctx, 'ceo', None)
+        policy = ceo.policy() if ceo is not None else None
+        with self._lock:
+            if self._store is None or not self.store.strategies('seed'):
+                self.sync()
+            src = self.ctx.source
+            key = (self.store.version, src.data_as_of(),
+                   tuple((t.id, len(t.equity), t.equity[-1][1] if t.equity else None) for t in self.ctx.trials()),
+                   policy.key if policy else None)
+            if self._book is None or key != self._book_key:
+                self._book = B.build_book(self._records(), self.settings.fund, self.settings.max_trial_drawdown,
+                                          policy if policy else None)
+                self._book_key = key
+            return self._book
+
+    # -- what the API serves
+
+    def lab_pulse(self) -> dict:
+        lab = self.ctx.lab
+        if lab is None:
+            return dict(enabled=False)
+        rooms = lab.overview().get('rooms') or []
+        states = lambda k: sum(int((r.get('states') or {}).get(k, 0)) for r in rooms)  # noqa: E731
+        pool = self.ctx.pool
+        workers = int(pool.stats().get('workers', 0)) if pool is not None else 0
+        since = self.clock() - dt.timedelta(days=7)
+        new = sum(1 for s in self.store.strategies('lab') if (_parse_ts(s['created_at']) or since) >= since)
+        return dict(enabled=True, agents=sum(int(r.get('agents', 0)) for r in rooms), searching=states('searching'),
+                    evaluating=states('evaluating'), graduated=states('graduated'),
+                    trials=sum(int(r.get('trials', 0)) for r in rooms), workers=workers, discovered_7d=new)
+
+    def fund(self) -> dict:
+        return dict(self.book().fund(), lab=self.lab_pulse(), tuning=self.tuning()['settings'])
+
+    def floors(self) -> list[dict]:
+        return self.book().floors_list()
+
+    def floor(self, fid: str) -> dict | None:
+        return self.book().floor(fid)
+
+    def leaderboard(self, floor: str | None = None, status: str | None = None) -> dict:
+        return self.book().leaderboard(floor, status)
+
+    def strategy(self, sid: str) -> dict | None:
+        return self.book().strategy(sid)
+
+    def trader(self, tid: str) -> dict | None:
+        return self.book().trader(tid)
+
+    # -- tuning the gate (Amendment 2, rule 4)
+
+    def _bounds(self, name: str) -> tuple[float, float]:
+        f = self.settings.fund
+        return getattr(f, f'{name}_lo'), getattr(f, f'{name}_hi')
+
+    def current(self, name: str) -> float:
+        tuned = self.store.tuned().get(name)
+        if tuned is not None:
+            return float(tuned['value'])
+        return float(getattr(self.settings.lab, name))
+
+    def tuning(self) -> dict:
+        tuned = self.store.tuned()
+        out = []
+        for name, by in (('min_validation_sharpe', 'room_manager'), ('gate_min_sharpe', 'floor_supervisor')):
+            lo, hi = self._bounds(name)
+            t = tuned.get(name)
+            out.append(dict(name=name, label=LABELS[name], value=self.current(name), lo=lo, hi=hi,
+                            set_by=t['set_by'] if t else 'config', changed_at=_parse_ts(t['changed_at']) if t else None,
+                            reason=t['reason'] if t else None))
+        trades = float(self.settings.lab.gate_min_trades)
+        out.append(dict(name='gate_min_trades', label=LABELS['gate_min_trades'], value=trades, lo=trades, hi=trades,
+                        set_by='config', changed_at=None, reason='Fixed in the .ini: the bots never move it.'))
+        return dict(settings=out, history=self.store.history())
+
+    def _apply_tuning(self) -> None:
+        """Make the lab and its gate use the tuned values."""
+        lab = self.ctx.lab
+        if lab is None:
+            return
+        tuned = self.store.tuned()
+        if 'min_validation_sharpe' in tuned:
+            lab.min_validation_sharpe = float(tuned['min_validation_sharpe']['value'])
+        if 'gate_min_sharpe' in tuned:
+            lab.gate.min_sharpe = float(tuned['gate_min_sharpe']['value'])
+
+    def _set(self, name: str, new: float, by: str, reason: str, now: dt.datetime) -> bool:
+        lo, hi = self._bounds(name)
+        old = self.current(name)
+        new = round(min(hi, max(lo, new)), 4)
+        if abs(new - old) < 1e-9:
+            return False
+        self.store.change(name, old, new, by, reason, now)
+        log.info('gate tuning: %s %s -> %s by %s: %s', name, old, new, by, reason)
+        self._apply_tuning()
+        return True
+
+    def tune_rooms(self, now: dt.datetime) -> bool:
+        """The room manager: keep test-window scores near [tuning] tests_per_room_per_day per room."""
+        lab = self.ctx.lab
+        rooms = lab.rooms()
+        if not rooms:
+            return False
+        since = now - dt.timedelta(days=1)
+        tests = sum(1 for r in rooms for g in lab.gate.results(room_id=r['id'])
+                    if (_parse_ts(g['created_at']) or since) >= since)
+        per_room = tests / len(rooms)
+        budget = self.settings.fund.tests_per_room_per_day
+        step, v = self.settings.fund.tuning_step, self.current('min_validation_sharpe')
+        if per_room > budget:
+            return self._set('min_validation_sharpe', v + step, 'room_manager',
+                             f'Rooms scored {per_room:.1f} candidates each on the test window in the last day, over the '
+                             f'budget of {budget}: a higher validation bar spends fewer test-window scores.', now)
+        if per_room < budget / 2:
+            return self._set('min_validation_sharpe', v - step, 'room_manager',
+                             f'Rooms scored {per_room:.1f} candidates each on the test window in the last day, under '
+                             f'half the budget of {budget}: a lower validation bar sends more to the test window '
+                             '(each one still counts as a trial).', now)
+        return False
+
+    def tune_gate(self, now: dt.datetime) -> bool:
+        """The floor supervisors: a higher gate when graduates do badly forward, a lower one in a drought."""
+        fs = self.settings.fund
+        book = self.book()
+        sharpes = [x['forward']['sharpe'] for x in book.strategies()
+                   if x['source'] == 'lab' and x['forward']['days'] >= fs.min_days and x['forward']['sharpe'] is not None]
+        v = self.current('gate_min_sharpe')
+        if sharpes and statistics.median(sharpes) < 0:
+            return self._set('gate_min_sharpe', v + fs.tuning_step, 'floor_supervisor',
+                             f'The median forward Sharpe of the {len(sharpes)} graduates with {fs.min_days} forward days is '
+                             f'{statistics.median(sharpes):.2f}, below 0: a stricter gate.'.replace('-', '\u2212'), now)
+        marks = [_parse_ts(s['created_at']) for s in self.store.strategies('lab')]
+        t = self.store.tuned().get('gate_min_sharpe')
+        if t and t['changed_at']:
+            marks.append(_parse_ts(t['changed_at']))
+        since = self.store.meta('tuning_since')
+        if since is None:
+            self.store.set_meta('tuning_since', now.isoformat())
+            since = now.isoformat()
+        marks.append(_parse_ts(since))
+        last = max(m for m in marks if m is not None)
+        if (now - last) >= dt.timedelta(days=fs.drought_days):
+            return self._set('gate_min_sharpe', v - fs.tuning_step, 'floor_supervisor',
+                             f'Nothing has graduated for {(now - last).days} days: a looser gate, inside its bounds.', now)
+        return False
+
+    def maybe_tune(self, now: dt.datetime) -> None:
+        """Once a UTC day, while the lab is training."""
+        lab = self.ctx.lab
+        if lab is None or getattr(lab, 'pool', None) is None:
+            return
+        day = now.astimezone(dt.timezone.utc).date().isoformat()
+        if self.store.meta('tuned_on') == day:
+            return
+        self.tune_rooms(now)
+        self.tune_gate(now)
+        self.store.set_meta('tuned_on', day)
+
+    # -- the background task
+
+    async def run(self, ctx: Any = None) -> None:
+        """Sync, replay what is due and tune, at startup and every [strategies] check_seconds."""
+        while True:
+            try:
+                await asyncio.to_thread(self.sync)
+                await self.replay(await asyncio.to_thread(self.due))
+                await asyncio.to_thread(self.maybe_tune, self.clock())
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - keep the pool running; the error is logged
+                log.exception('strategy pool: update failed')
+            await asyncio.sleep(self.settings.fund.check_seconds)
+
+
+async def run_fund(ctx: Any) -> None:
+    """Background task for create_app: keep the strategy pool, its forward curves and the gate tuning current."""
+    await ctx.fund.run(ctx)

@@ -1,0 +1,35 @@
+<div class="page-head">
+  <h1>Trainees</h1>
+  <p data-testid="subtitle">Agents learning on real market data in the lab's rooms, until one passes the gate</p>
+</div>
+<p class="banner backtest" data-testid="backtest-note">
+  Every score on this page is a <strong>backtest (train/validation/test)</strong> after full costs, counted against
+  every trial run. Sorting by it is a tool for finding agents, not a ranking. Graduates prove themselves as forward
+  paper trials; forward paper results are on the <a href="/floor">Trading floor</a>.
+</p>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner" data-testid="lab-status" role="status"></p>
+  <section aria-labelledby="rooms-title">
+    <h2 class="section-title" id="rooms-title">Rooms</h2>
+    <div class="rooms"></div>
+  </section>
+  <section class="panel" aria-labelledby="agents-title">
+    <div class="table-head">
+      <h2 class="panel-title" id="agents-title">Trainee agents</h2>
+      <span class="chips" data-testid="state-counts"></span>
+    </div>
+    <div class="filters" role="group" aria-label="Filter and sort">
+      <label>Room <select name="room" aria-label="Room"></select></label>
+      <label>State <select name="state" aria-label="State"></select></label>
+      <label>Family <select name="family" aria-label="Family"></select></label>
+      <label>Sort by <select name="sort" aria-label="Sort by"></select></label>
+    </div>
+    <div class="agents"></div>
+    <nav class="pager" aria-label="Pages">
+      <button type="button" data-page="prev">Previous</button>
+      <span class="num" data-testid="page-info" aria-live="polite"></span>
+      <button type="button" data-page="next">Next</button>
+    </nav>
+  </section>
+</div>
