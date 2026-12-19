@@ -1,6 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { chartModel } from '../../services/chart-model.ts';
-import { axisMoney, axisPercent } from '../../services/chart-scale.ts';
+import { axisMoney, axisMonths, axisPercent, axisShare } from '../../services/chart-scale.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import template from './line-chart.html?raw';
 import style from './line-chart.css?raw';
@@ -21,7 +21,10 @@ export interface LineChartData {
   /** Accessible name of the chart. */
   label: string;
   series: LineSeries[];
-  format: 'money' | 'percent';
+  /** `share`: a 0..1 probability, unsigned. */
+  format: 'money' | 'percent' | 'months' | 'share';
+  /** Shade between two series by key, e.g. a forecast's 10th to 90th percentile. */
+  band?: { lo: string; hi: string; tone: Tone };
   /** Fill each series to zero (a drawdown chart). */
   area?: boolean;
   /** Values the y axis must reach. */
@@ -73,7 +76,8 @@ export class LineChart extends BaseComponent {
       width,
       height,
       series: d.series.map((s) => ({ key: s.key, points: s.points })),
-      formatY: d.format === 'money' ? axisMoney : axisPercent,
+      formatY: { money: axisMoney, percent: axisPercent, months: axisMonths, share: axisShare }[d.format],
+      band: d.band ? { lo: d.band.lo, hi: d.band.hi } : undefined,
       include: d.include,
       area: d.area,
       maxYTicks: height < 200 ? 3 : 4,
@@ -128,7 +132,8 @@ export class LineChart extends BaseComponent {
         );
       })
       .join('');
-    svg.innerHTML = `<g class="grid">${grid}</g><g>${xTicks}</g>${lines}`;
+    const band = m.band && d.band ? `<path class="band tone-${d.band.tone}" d="${m.band}"/>` : '';
+    svg.innerHTML = `<g class="grid">${grid}</g><g>${xTicks}</g>${band}${lines}`;
   }
 }
 

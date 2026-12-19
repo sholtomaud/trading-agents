@@ -1,0 +1,41 @@
+<div class="page-head">
+  <h1>Runway</h1>
+  <p data-testid="subtitle">Months until the fund can no longer cover its costs: a Bayesian forecast, run nightly.</p>
+  <p class="ceo-links">
+    <a href="/ceo">Headline</a><a href="/ceo/treasury">Treasury</a><a href="/ceo/runway" aria-current="page">Runway</a
+    ><a href="/ceo/directives">Directives</a>
+  </p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner warn">
+    <strong>This forecast rests on paper income.</strong> It answers: if paper results were real and continued as the
+    evidence suggests, how long until the fund cannot cover its real costs?
+  </p>
+  <div class="rw-none" hidden></div>
+  <div class="rw-latest">
+    <div class="tiles rw-tiles" data-testid="runway-tiles"></div>
+    <section class="panel" aria-labelledby="rw-why-title">
+      <h2 class="section-title" id="rw-why-title">Why the band is this wide</h2>
+      <p class="rw-note" data-testid="note"></p>
+      <dl class="facts rw-facts"></dl>
+    </section>
+
+    <section class="panel" aria-labelledby="rw-band-title">
+      <h2 class="section-title" id="rw-band-title">Fund capital by month</h2>
+      <p class="lead">The median path, with the shaded band from the 10th to the 90th percentile of simulated paths (paper).</p>
+      <line-chart class="rw-band"></line-chart>
+      <p class="none rw-band-none" hidden>The forecast has no capital band.</p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="rw-history-title">
+    <h2 class="section-title" id="rw-history-title">How the forecast moved</h2>
+    <p class="lead rw-history-lead">The median runway and the chance of closing within 12 months, one point per nightly run.</p>
+    <div class="two rw-history">
+      <line-chart class="rw-median"></line-chart>
+      <line-chart class="rw-pclose"></line-chart>
+    </div>
+    <p class="none rw-history-none" hidden>Only one forecast so far: the history needs at least two nightly runs.</p>
+  </section>
+</div>

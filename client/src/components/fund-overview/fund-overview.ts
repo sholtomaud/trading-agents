@@ -73,11 +73,11 @@ export class FundOverview extends BaseComponent {
     const ret = f.forward.return_pct;
     this.querySelector('.fo-tiles')!.innerHTML = tilesHtml(
       [
-        { label: 'Fund equity', value: money(f.equity_now), sub: `on ${money(f.capital)} paper capital` },
-        { label: 'Forward return', value: pctPoints(ret), sub: f.as_of ? `to the close of ${f.as_of.slice(0, 10)}` : 'no complete day yet', tone: tone(ret) },
-        { label: 'Forward Sharpe', value: sharpe(f.forward.sharpe), sub: `annualised, ${f.forward.days} forward days` },
-        { label: 'Max drawdown', value: ddText(f.forward.max_drawdown), sub: 'largest fall from a peak' },
-        { label: 'vs buy & hold', value: ppText(f.forward.vs_benchmark_pct), sub: 'same days, same costs', tone: tone(f.forward.vs_benchmark_pct) },
+        { label: 'Fund equity', value: money(f.equity_now), sub: `on ${money(f.capital)} paper capital`, glossary: 'equity' },
+        { label: 'Forward return', value: pctPoints(ret), sub: f.as_of ? `to the close of ${f.as_of.slice(0, 10)}` : 'no complete day yet', tone: tone(ret), glossary: 'forward_return' },
+        { label: 'Forward Sharpe', value: sharpe(f.forward.sharpe), sub: `annualised, ${f.forward.days} forward days`, glossary: 'sharpe' },
+        { label: 'Max drawdown', value: ddText(f.forward.max_drawdown), sub: 'largest fall from a peak', glossary: 'max_drawdown' },
+        { label: 'vs buy & hold', value: ppText(f.forward.vs_benchmark_pct), sub: 'same days, same costs', tone: tone(f.forward.vs_benchmark_pct), glossary: 'vs_benchmark' },
       ],
       'fo-tile'
     );

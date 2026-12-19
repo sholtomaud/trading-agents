@@ -97,3 +97,9 @@
   stroke: var(--panel);
   stroke-width: 2;
 }
+
+:host .band {
+  fill: currentColor;
+  fill-opacity: 0.16;
+  stroke: none;
+}
