@@ -103,3 +103,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Keeps visually hidden text inside a scrolling table from widening the page. */
+:host .scroll {
+  position: relative;
+}

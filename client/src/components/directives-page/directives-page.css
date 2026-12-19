@@ -60,6 +60,7 @@
 :host .dr-form {
   display: grid;
   gap: 14px;
+  max-width: 820px;
 }
 
 :host .dr-form .grid {
