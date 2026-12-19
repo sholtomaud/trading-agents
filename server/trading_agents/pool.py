@@ -383,12 +383,14 @@ class FundService:
         return out
 
     def book(self) -> B.Book:
+        # The CEO service asks for the book while holding its own lock, so ask it for the policy
+        # before taking ours: one lock order (CEO, then fund) and no deadlock between request threads.
+        ceo = getattr(self.ctx, 'ceo', None)
+        policy = ceo.policy() if ceo is not None else None
         with self._lock:
             if self._store is None or not self.store.strategies('seed'):
                 self.sync()
             src = self.ctx.source
-            ceo = getattr(self.ctx, 'ceo', None)
-            policy = ceo.policy() if ceo is not None else None
             key = (self.store.version, src.data_as_of(),
                    tuple((t.id, len(t.equity), t.equity[-1][1] if t.equity else None) for t in self.ctx.trials()),
                    policy.key if policy else None)
