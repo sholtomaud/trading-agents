@@ -6,7 +6,7 @@ import type {
   Alert,
   Candidate,
   Directive,
-  DirectiveIn,
+  DirectiveIn_Input as DirectiveIn,
   DirectiveState,
   GlossaryEntry,
   Headline,

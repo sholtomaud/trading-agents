@@ -2,7 +2,7 @@
  * The directive form: its types, scopes and parameter fields, turning the form's strings into a
  * DirectiveIn (or saying what is wrong), and the directive list in words.
  */
-import type { Directive, DirectiveIn } from '../../../contract/types.ts';
+import type { Directive, DirectiveIn_Input as DirectiveIn } from '../../../contract/types.ts';
 
 export type DirectiveType = DirectiveIn['type'];
 export type ScopeKind = NonNullable<DirectiveIn['scope_kind']>;
