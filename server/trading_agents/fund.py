@@ -548,6 +548,28 @@ class Book:
                     return list(tr['units'])
         return []
 
+    def exposure(self, sid: str) -> dict[dt.date, float]:
+        """For each day, the fund's dollars in strategy `sid` per dollar of the strategy's own equity, as held
+        through that day (chosen at the previous close). Empty when no trader held it."""
+        for fl in self.floors.values():
+            idx = next((i for i, r in enumerate(fl.records) if r.id == sid), None)
+            if idx is None:
+                continue
+            value = {_date(d): float(v) for d, v in fl.records[idx].equity}
+            out: dict[dt.date, float] = {}
+            for tr in fl.traders:
+                changes = tr['rebalances']
+                k, w = 0, 0.0
+                for t in range(1, len(fl.dates)):
+                    while k < len(changes) and changes[k][0] <= fl.dates[t - 1]:
+                        w = changes[k][1].get(idx, 0.0)
+                        k += 1
+                    v = value.get(fl.dates[t - 1])
+                    if w and v:
+                        out[fl.dates[t]] = out.get(fl.dates[t], 0.0) + tr['sleeve'][t - 1] * w / v
+            return out
+        return {}
+
     def supervisor_history(self, floor: str) -> list[tuple[dt.date, list[float]]]:
         return list(self.floors[floor].supervision)
 

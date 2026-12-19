@@ -2003,7 +2003,11 @@
               "resumed",
               "error",
               "risk_breach",
-              "risk_cleared"
+              "risk_cleared",
+              "alert_raised",
+              "alert_cleared",
+              "directive_breach",
+              "directive_cleared"
             ],
             "title": "Kind"
           },

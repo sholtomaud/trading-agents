@@ -263,7 +263,7 @@ class Policy:
         return bool(self.directives)
 
     def in_force_at(self, t: str, at: dt.datetime) -> list[dict]:
-        return [d for d in self.directives if d['type'] == t and d['issued_at'] < at
+        return [d for d in self.directives if d['type'] == t and d['issued_at'] <= at
                 and (d.get('revoked_at') is None or d['revoked_at'] > at)
                 and (d.get('expires_at') is None or d['expires_at'] > at)]
 

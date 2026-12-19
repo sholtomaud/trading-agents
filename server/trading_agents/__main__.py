@@ -10,6 +10,7 @@ from . import config
 from .app import create_app
 from .feed import make_feed
 from .floor import run_floor
+from .ceo.service import run_ceo
 from .pool import run_fund
 from .source import RunDirSource
 
@@ -34,11 +35,17 @@ def make_lab(settings: config.Settings, pool):
     return Lab(settings, pool=pool)
 
 
+def _wire_lab(app, lab) -> None:
+    """The lab stops spawning and scheduling families a family_ban directive bars (docs/ceo-plan.md)."""
+    if lab is not None:
+        lab.barred = app.state.ctx.ceo.lab_barred
+
+
 def build(settings: config.Settings):
     feed = make_feed(settings)
     pool = make_pool(settings)
     lab = make_lab(settings, pool)
-    feeds = ((feed.run,) if feed is not None else ()) + (run_floor, run_fund) + ((pool.run,) if pool is not None else ())
+    feeds = ((feed.run,) if feed is not None else ()) + (run_floor, run_fund, run_ceo) + ((pool.run,) if pool is not None else ())
     if lab is not None and pool is not None:
         feeds += (lab.run,)
     if settings.data_mode != 'store':
@@ -46,6 +53,7 @@ def build(settings: config.Settings):
         app.state.feed = feed
         app.state.ctx.pool = pool
         app.state.ctx.lab = lab
+        _wire_lab(app, lab)
         return app
     from .market import ArchiveMarket, FixtureMarket
     from .refresh import Refresher
@@ -60,6 +68,7 @@ def build(settings: config.Settings):
     app.state.feed = feed
     app.state.ctx.pool = pool
     app.state.ctx.lab = lab
+    _wire_lab(app, lab)
     refresher.on_result = app.state.ctx.publish_refresh
     app.state.refresher = refresher
     if settings.dev_market:

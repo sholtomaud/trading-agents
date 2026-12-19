@@ -15,7 +15,8 @@ SCHEMA_VERSION = 0
 Engine = Literal['velez_gate', 'trend', 'carry']
 TrialStatus = Literal['waiting', 'running', 'finished', 'halted']
 EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_closed', 'data_late',
-                    'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared']
+                    'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
+                    'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared']
 FeedState = Literal['ok', 'lagging', 'down']
 
 

@@ -85,6 +85,8 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     hub.listeners.append(ctx.ticker.on_publish)
     from .pool import FundService
     ctx.fund = FundService(ctx)
+    from .ceo.service import CeoService
+    ctx.ceo = CeoService(ctx)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):

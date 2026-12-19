@@ -387,10 +387,14 @@ class FundService:
             if self._store is None or not self.store.strategies('seed'):
                 self.sync()
             src = self.ctx.source
+            ceo = getattr(self.ctx, 'ceo', None)
+            policy = ceo.policy() if ceo is not None else None
             key = (self.store.version, src.data_as_of(),
-                   tuple((t.id, len(t.equity), t.equity[-1][1] if t.equity else None) for t in self.ctx.trials()))
+                   tuple((t.id, len(t.equity), t.equity[-1][1] if t.equity else None) for t in self.ctx.trials()),
+                   policy.key if policy else None)
             if self._book is None or key != self._book_key:
-                self._book = B.build_book(self._records(), self.settings.fund, self.settings.max_trial_drawdown)
+                self._book = B.build_book(self._records(), self.settings.fund, self.settings.max_trial_drawdown,
+                                          policy if policy else None)
                 self._book_key = key
             return self._book
 
