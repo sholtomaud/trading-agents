@@ -44,7 +44,7 @@ DEFAULTS = {
             'runway_critical_months': '3', 'negative_cash_flow_months': '2', 'drawdown_warn': '0.5',
             'drawdown_critical': '0.8', 'benchmark_days': '90', 'default_reserve_months': '6',
             'close_reserve_months': '1', 'horizon_months': '24', 'paths': '2000', 'seed': '0', 'prior_days': '30',
-            'prior_vol_annual': '0.6', 'innovation_df': '4', 'token_cost_uncertainty': '0.5',
+            'prior_vol_annual': '0.6', 'prior_edge_annual': '0.5', 'innovation_df': '4', 'token_cost_uncertainty': '0.5',
             'check_seconds': '600'},
 }
 
@@ -346,6 +346,7 @@ class CeoSettings:
     seed: int = 0
     prior_days: float = 30.0              # the sceptical prior's weight, in pseudo-days of evidence
     prior_vol_annual: float = 0.6         # the prior's annualised volatility of daily returns
+    prior_edge_annual: float = 0.5        # one standard deviation of the annual edge the prior allows (0: tied to prior_days)
     innovation_df: float = 4.0            # Student-t degrees of freedom of simulated daily returns
     token_cost_uncertainty: float = 0.5   # lognormal sigma of the monthly token cost in the forecast
     check_seconds: float = 600.0          # how often the background task looks for a new day
@@ -372,7 +373,7 @@ def _ceo(cp: configparser.ConfigParser, resolve) -> CeoSettings:
         raise bad('drawdown_warn', 'fractions with 0 < drawdown_warn <= drawdown_critical <= 1')
     if c.benchmark_days < 2:
         raise bad('benchmark_days', '2 or more')
-    for name in ('default_reserve_months', 'close_reserve_months', 'token_cost_uncertainty'):
+    for name in ('default_reserve_months', 'close_reserve_months', 'token_cost_uncertainty', 'prior_edge_annual'):
         if getattr(c, name) < 0:
             raise bad(name, '0 or more')
     if c.horizon_months < 12:

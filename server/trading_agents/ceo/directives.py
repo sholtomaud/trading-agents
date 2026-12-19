@@ -252,12 +252,13 @@ class Policy:
     monthly_costs: float = 0.0        # operating costs per month, for the solvency reserve
     prior_days: float = 30.0          # the runway's sceptical prior, for long_hold
     prior_vol_annual: float = 0.6
+    prior_edge_annual: float = 0.5
 
     def __post_init__(self) -> None:
         self.key = (json.dumps([(d['id'], d['type'], d['scope_kind'], d['scope_id'], d['params'], iso(d['issued_at']),
                                  iso(d.get('revoked_at')), iso(d.get('expires_at'))) for d in self.directives],
                                sort_keys=True), self.fixed_daily, self.monthly_costs,
-                    self.prior_days, self.prior_vol_annual)
+                    self.prior_days, self.prior_vol_annual, self.prior_edge_annual)
 
     def __bool__(self) -> bool:
         return bool(self.directives)

@@ -377,7 +377,7 @@ def _obey(fl: _Floor, t: int, weights: dict[int, float], reason: str, floor_equi
             value = float(logs.sum())
             if value >= 0 or s not in weights:
                 continue
-            post = runway.posterior(logs, policy.prior_days, policy.prior_vol_annual)
+            post = runway.posterior(logs, policy.prior_days, policy.prior_vol_annual, policy.prior_edge_annual)
             left = max(1, x['params']['horizon_days'] - len(r))
             p = runway.p_gain(post, value, left)
             if p < x['params']['min_p_gain']:

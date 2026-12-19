@@ -83,14 +83,16 @@ class CeoService:
             if not self._opened():
                 return D.Policy([], fixed_daily=c.fixed_monthly / TR.MONTH_DAYS, monthly_costs=c.fixed_monthly,
                                 prior_days=self.settings.ceo.prior_days,
-                                prior_vol_annual=self.settings.ceo.prior_vol_annual)
+                                prior_vol_annual=self.settings.ceo.prior_vol_annual,
+                                prior_edge_annual=self.settings.ceo.prior_edge_annual)
             key = (self.store.version, c)
             if self._policy is None or key != self._policy_key:
                 ds = D.listing(self.store, self.clock())
                 self._policy = D.Policy(ds, fixed_daily=c.fixed_monthly / TR.MONTH_DAYS,
                                         monthly_costs=c.fixed_monthly + c.tokens_monthly_budget,
                                         prior_days=self.settings.ceo.prior_days,
-                                        prior_vol_annual=self.settings.ceo.prior_vol_annual)
+                                        prior_vol_annual=self.settings.ceo.prior_vol_annual,
+                                prior_edge_annual=self.settings.ceo.prior_edge_annual)
                 self._policy_key = key
             return self._policy
 
@@ -270,7 +272,7 @@ class CeoService:
                 if len(eq) < 2 or eq[-1] >= eq[0]:
                     continue
                 logs = [math.log(eq[i] / eq[i - 1]) for i in range(1, len(eq))]
-                post = R.posterior(logs, p.prior_days, p.prior_vol_annual)
+                post = R.posterior(logs, p.prior_days, p.prior_vol_annual, p.prior_edge_annual)
                 left = max(1, x['params']['horizon_days'] - len(logs))
                 pg = R.p_gain(post, math.log(eq[-1] / eq[0]), left)
                 if pg < x['params']['min_p_gain']:

@@ -3,9 +3,11 @@
 Returns
     The fund's daily net trading return r (forward paper, after the strategies' full fees and
     funding) is modelled as Normal(mu, sigma^2) with a conjugate Normal-Inverse-Gamma prior that is
-    sceptical: mu is centred on zero edge, worth `prior_days` pseudo-days of evidence
-    (kappa0 = prior_days), and sigma^2 is Inverse-Gamma(a0 = prior_days / 2, b0 = a0 * s0^2) with
-    s0 = prior_vol_annual / sqrt(365), so the prior's expected variance is near s0^2. Each forward
+    sceptical: sigma^2 is Inverse-Gamma(a0 = prior_days / 2, b0 = a0 * s0^2) with
+    s0 = prior_vol_annual / sqrt(365), so the prior's expected variance is near s0^2; mu | sigma^2 is
+    Normal(0, sigma^2 / kappa0), centred on zero edge, with kappa0 = (s0 / (prior_edge_annual / 365))^2
+    pseudo-days, so one standard deviation of the edge it allows is about prior_edge_annual a year
+    (with prior_edge_annual = 0, kappa0 = prior_days). Each forward
     paper day updates it (`posterior`). With a handful of days the posterior is close to the prior:
     zero edge and crypto-sized volatility, so the band is wide. It narrows only as days accrue.
 
@@ -69,9 +71,16 @@ def prior_sigma(prior_vol_annual: float) -> float:
     return prior_vol_annual / math.sqrt(YEAR)
 
 
-def posterior(returns, prior_days: float, prior_vol_annual: float, prior_mean: float = 0.0) -> Posterior:
+def prior_kappa(prior_days: float, prior_vol_annual: float, prior_edge_annual: float | None) -> float:
+    if not prior_edge_annual:
+        return float(prior_days)
+    return (prior_sigma(prior_vol_annual) / (prior_edge_annual / YEAR)) ** 2
+
+
+def posterior(returns, prior_days: float, prior_vol_annual: float, prior_edge_annual: float | None = None,
+              prior_mean: float = 0.0) -> Posterior:
     x = np.asarray([float(v) for v in returns if v is not None and math.isfinite(float(v))], dtype=float)
-    k0, a0 = float(prior_days), float(prior_days) / 2
+    k0, a0 = prior_kappa(prior_days, prior_vol_annual, prior_edge_annual), float(prior_days) / 2
     b0 = a0 * prior_sigma(prior_vol_annual) ** 2
     n = len(x)
     if n == 0:
@@ -151,7 +160,7 @@ def forecast(returns, nav: float, fixed_monthly: float, variable_monthly: float,
              variable_sigma: float | None = None) -> dict:
     """RunwayForecast fields. `returns` are the fund's daily forward paper returns, oldest first."""
     s = settings
-    post = posterior(returns, s.prior_days, s.prior_vol_annual)
+    post = posterior(returns, s.prior_days, s.prior_vol_annual, s.prior_edge_annual)
     rng = np.random.default_rng(s.seed)
     P, days = s.paths, int(round(s.horizon_months * MONTH_DAYS))
     s2 = post.b / rng.gamma(post.a, 1.0, P)
@@ -204,14 +213,17 @@ def forecast(returns, nav: float, fixed_monthly: float, variable_monthly: float,
 
 
 def prior_text(s: CeoSettings) -> str:
-    return (f'Sceptical: the fund\'s daily net return is centred on zero edge, worth {s.prior_days:g} days of '
-            f'evidence, with {s.prior_vol_annual:.0%} annualised volatility; simulated days are Student-t with '
-            f'{s.innovation_df:g} degrees of freedom (fat tails).')
+    edge = (f'one standard deviation of the edge it allows is {s.prior_edge_annual:.0%} a year (worth '
+            f'{prior_kappa(s.prior_days, s.prior_vol_annual, s.prior_edge_annual):,.0f} days of evidence on the mean)'
+            if s.prior_edge_annual else f'worth {s.prior_days:g} days of evidence on the mean')
+    return (f'Sceptical: the fund\'s daily net return is centred on zero edge; {edge}; volatility '
+            f'{s.prior_vol_annual:.0%} a year, worth {s.prior_days:g} days of evidence; simulated days are Student-t '
+            f'with {s.innovation_df:g} degrees of freedom (fat tails).')
 
 
 def note_text(post: Posterior, s: CeoSettings, fixed_monthly: float, variable_monthly: float) -> str:
     n = post.n
-    weight = n / (n + s.prior_days)
+    weight = n / post.kappa
     vol = math.sqrt(post.sigma2() * YEAR) if math.isfinite(post.sigma2()) else float('nan')
     parts = []
     if n == 0:
@@ -219,7 +231,7 @@ def note_text(post: Posterior, s: CeoSettings, fixed_monthly: float, variable_mo
                      'the prior\'s volatility makes it.')
     else:
         parts.append(f'Based on {n} forward paper day{"s" if n != 1 else ""} against a prior worth '
-                     f'{s.prior_days:g} days: the evidence carries {weight:.0%} of the weight on the mean.')
+                     f'{post.kappa - n:,.0f} days on the mean: the evidence carries {weight:.0%} of the weight.')
         if weight < 0.5:
             parts.append('That is little evidence, so the band is wide and centred near zero edge; it narrows only '
                          'as forward days accrue.')

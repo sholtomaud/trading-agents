@@ -134,3 +134,26 @@ class Forecast(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EdgePrior(unittest.TestCase):
+    """The prior's sceptical weight on the mean, set by the spread of the annual edge it allows."""
+
+    def test_kappa_from_the_edge_spread(self):
+        p = R.posterior([], prior_days=30, prior_vol_annual=0.6, prior_edge_annual=0.5)
+        s0 = 0.6 / math.sqrt(365)
+        self.assertAlmostEqual(p.kappa, (s0 / (0.5 / 365)) ** 2)
+        self.assertAlmostEqual(p.a, 15.0)  # the volatility's weight stays prior_days
+
+    def test_a_tighter_edge_prior_narrows_the_band_and_learns_more_slowly(self):
+        x = synthetic(30, mean=0.003)
+        loose = R.posterior(x, prior_days=30, prior_vol_annual=0.6)
+        tight = R.posterior(x, prior_days=30, prior_vol_annual=0.6, prior_edge_annual=0.5)
+        self.assertLess(abs(tight.m), abs(loose.m))
+        f_loose = R.forecast(x, nav=20000.0, fixed_monthly=0.0, variable_monthly=0.0, run_at=RUN_AT,
+                             settings=dataclasses.replace(FAST, prior_edge_annual=0.0))
+        f_tight = R.forecast(x, nav=20000.0, fixed_monthly=0.0, variable_monthly=0.0, run_at=RUN_AT,
+                             settings=dataclasses.replace(FAST, prior_edge_annual=0.5))
+        w = lambda f: f['band'][-1]['p90'] - f['band'][-1]['p10']  # noqa: E731
+        self.assertLess(w(f_tight), w(f_loose))
+        self.assertIn('50%', f_tight['prior'])

@@ -100,3 +100,11 @@ class CeoConfig(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EdgePriorConfig(unittest.TestCase):
+    def test_default_and_bounds(self):
+        self.assertEqual(load('').ceo.prior_edge_annual, 0.5)
+        self.assertEqual(load('[ceo]\nprior_edge_annual = 0\n').ceo.prior_edge_annual, 0.0)  # 0: tied to prior_days
+        with self.assertRaises(ValueError):
+            load('[ceo]\nprior_edge_annual = -0.1\n')
