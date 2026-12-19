@@ -4,6 +4,7 @@ from __future__ import annotations
 import configparser
 import dataclasses
 import datetime as dt
+import math
 import os
 import re
 from dataclasses import dataclass, field
@@ -46,6 +47,9 @@ DEFAULTS = {
             'close_reserve_months': '1', 'horizon_months': '24', 'paths': '2000', 'seed': '0', 'prior_days': '30',
             'prior_vol_annual': '0.6', 'prior_edge_annual': '0.5', 'innovation_df': '4', 'token_cost_uncertainty': '0.5',
             'check_seconds': '600'},
+    'assistant': {'enabled': 'false', 'model': 'claude-opus-5-5', 'effort': 'low', 'max_iterations': '8',
+                  'max_tokens': '16000', 'price_input_per_mtok': '4', 'price_output_per_mtok': '20',
+                  'price_cache_read_per_mtok': '0.2', 'price_cache_write_per_mtok': '5'},
 }
 
 
@@ -105,6 +109,7 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
 
 FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout')
 _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
+_MODEL = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._:@\-]{0,99}$')
 
 
 @dataclass(frozen=True)
@@ -388,6 +393,47 @@ def _ceo(cp: configparser.ConfigParser, resolve) -> CeoSettings:
     return c
 
 
+EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
+PRICE_KEYS = ('price_input_per_mtok', 'price_output_per_mtok', 'price_cache_read_per_mtok',
+              'price_cache_write_per_mtok')
+
+
+@dataclass(frozen=True)
+class AssistantSettings:
+    """[assistant]: the assistant panel and its Claude model (docs/ceo-plan.md, work package 23). It is on only
+    when `enabled` is true AND the server has a Claude credential (`ant auth login`, or ANTHROPIC_API_KEY in
+    the environment). Credentials never go in the .ini. Prices are USD per million tokens, for the meter."""
+    enabled: bool = False
+    model: str = 'claude-opus-5-5'
+    effort: str = 'low'                   # output_config effort: low, medium, high, xhigh or max
+    max_iterations: int = 8               # model calls per question (tool rounds); at the cap the reply stops
+    max_tokens: int = 16000
+    price_input_per_mtok: float = 4.0
+    price_output_per_mtok: float = 20.0
+    price_cache_read_per_mtok: float = 0.2
+    price_cache_write_per_mtok: float = 5.0
+
+
+def _assistant(cp: configparser.ConfigParser) -> AssistantSettings:
+    sec = 'assistant'
+    a = AssistantSettings(enabled=cp.getboolean(sec, 'enabled'), model=cp.get(sec, 'model').strip(),
+                          effort=cp.get(sec, 'effort').strip().lower(), max_iterations=cp.getint(sec, 'max_iterations'),
+                          max_tokens=cp.getint(sec, 'max_tokens'), **{k: cp.getfloat(sec, k) for k in PRICE_KEYS})
+    if not a.model or not _MODEL.match(a.model):
+        raise ValueError(f'[assistant] model = {a.model!r}: expected a model id such as claude-opus-5-5')
+    if a.effort not in EFFORTS:
+        raise ValueError(f'[assistant] effort = {a.effort!r}: expected one of {", ".join(EFFORTS)}')
+    if not 1 <= a.max_iterations <= 50:
+        raise ValueError(f'[assistant] max_iterations = {a.max_iterations}: expected 1 to 50')
+    if not 1 <= a.max_tokens <= 128000:
+        raise ValueError(f'[assistant] max_tokens = {a.max_tokens}: expected 1 to 128000')
+    for k in PRICE_KEYS:
+        v = getattr(a, k)
+        if not (math.isfinite(v) and v >= 0):
+            raise ValueError(f'[assistant] {k} = {v}: expected a finite price of 0 or more')
+    return a
+
+
 @dataclass(frozen=True)
 class Settings:
     host: str = '127.0.0.1'
@@ -412,6 +458,7 @@ class Settings:
     fund: FundSettings = field(default_factory=FundSettings)
     costs: CostSettings = field(default_factory=CostSettings)
     ceo: CeoSettings = field(default_factory=CeoSettings)
+    assistant: AssistantSettings = field(default_factory=AssistantSettings)
     ticker_symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['feed']['ticker_symbols'].split(','))
     extra: dict = field(default_factory=dict)
 
@@ -482,6 +529,7 @@ def load(path: str | None = None) -> Settings:
     fund = _fund(cp, resolve, lab)
     costs = _costs(cp)
     ceo = _ceo(cp, resolve)
+    assistant = _assistant(cp)
     ticker = tuple(x.strip().upper() for x in cp.get('feed', 'ticker_symbols').split(',') if x.strip())
     for x in ticker:
         if not _SYMBOL.match(x):
@@ -510,6 +558,7 @@ def load(path: str | None = None) -> Settings:
         fund=fund,
         costs=costs,
         ceo=ceo,
+        assistant=assistant,
         ticker_symbols=ticker,
         extra=extra,
     )
