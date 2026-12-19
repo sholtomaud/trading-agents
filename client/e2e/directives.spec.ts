@@ -45,7 +45,7 @@ test.describe('loaded (golden fixtures)', () => {
     await f.getByLabel('Type', { exact: true }).selectOption('long_hold');
     await expect(f.getByLabel('Minimum chance of a gain (0 to 1)')).toBeVisible();
     await expect(f.getByLabel('Horizon (days)')).toBeVisible();
-    await expect(f.getByLabel('Strategy id (optional)')).toBeVisible();
+    await expect(f.getByLabel('Strategy id (optional)')).toHaveCount(0);
     await expect(f.getByLabel('Reserve (months of costs)')).toHaveCount(0);
     await f.getByLabel('Type', { exact: true }).selectOption('symbol_ban');
     await expect(f.getByLabel('Symbols')).toBeVisible();
