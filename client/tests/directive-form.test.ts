@@ -30,9 +30,9 @@ describe('the form options', () => {
       ['solvency', 'long_hold', 'max_gross_leverage', 'max_drawdown', 'symbol_ban', 'family_ban', 'cost_budget', 'note']
     );
     assert.deepStrictEqual(fieldsFor('solvency').map((f) => f.name), ['reserve_months']);
-    assert.deepStrictEqual(fieldsFor('long_hold').map((f) => f.name), ['min_p_gain', 'horizon_days', 'strategy']);
-    assert.deepStrictEqual(fieldsFor('max_gross_leverage').map((f) => f.name), ['value']);
-    assert.deepStrictEqual(fieldsFor('max_drawdown').map((f) => f.name), ['value']);
+    assert.deepStrictEqual(fieldsFor('long_hold').map((f) => f.name), ['min_p_gain', 'horizon_days']);
+    assert.deepStrictEqual(fieldsFor('max_gross_leverage').map((f) => f.name), ['limit']);
+    assert.deepStrictEqual(fieldsFor('max_drawdown').map((f) => f.name), ['limit']);
     assert.deepStrictEqual(fieldsFor('symbol_ban').map((f) => f.name), ['symbols']);
     assert.deepStrictEqual(fieldsFor('family_ban').map((f) => f.name), ['families']);
     assert.deepStrictEqual(fieldsFor('cost_budget').map((f) => f.name), ['monthly_usd']);
@@ -73,23 +73,23 @@ describe('buildDirective', () => {
     }
   });
 
-  test('long hold: probability between 0 and 1, whole days, optional strategy', () => {
-    const ok = buildDirective(form({ type: 'long_hold', params: { min_p_gain: '0.6', horizon_days: '1825', strategy: '' } }), NOW);
+  test('long hold: probability between 0 and 1, whole days; one strategy is chosen by the scope', () => {
+    const ok = buildDirective(form({ type: 'long_hold', params: { min_p_gain: '0.6', horizon_days: '1825' } }), NOW);
     assert.deepStrictEqual(ok.ok && ok.body.params, { min_p_gain: 0.6, horizon_days: 1825 });
-    const withStrategy = buildDirective(form({ type: 'long_hold', params: { min_p_gain: '0.6', horizon_days: '30', strategy: ' trend_1d ' } }), NOW);
-    assert.deepStrictEqual(withStrategy.ok && withStrategy.body.params, { min_p_gain: 0.6, horizon_days: 30, strategy: 'trend_1d' });
+    const one = buildDirective(form({ type: 'long_hold', scope_kind: 'strategy', scope_id: ' trend_1d ', params: { min_p_gain: '0.6', horizon_days: '30' } }), NOW);
+    assert.deepStrictEqual(one.ok && [one.body.scope_kind, one.body.scope_id, one.body.params], ['strategy', 'trend_1d', { min_p_gain: 0.6, horizon_days: 30 }]);
     const bad = buildDirective(form({ type: 'long_hold', params: { min_p_gain: '1.5', horizon_days: '2.5' } }), NOW);
     assert.strictEqual(bad.ok, false);
     assert.deepStrictEqual(Object.keys(!bad.ok ? bad.errors : {}).sort(), ['horizon_days', 'min_p_gain']);
   });
 
   test('leverage is positive; drawdown is a fraction below 1', () => {
-    const lev = buildDirective(form({ type: 'max_gross_leverage', params: { value: '1.5' } }), NOW);
-    assert.deepStrictEqual(lev.ok && lev.body.params, { value: 1.5 });
-    assert.strictEqual(buildDirective(form({ type: 'max_gross_leverage', params: { value: '0' } }), NOW).ok, false);
-    const dd = buildDirective(form({ type: 'max_drawdown', params: { value: '0.2' } }), NOW);
-    assert.deepStrictEqual(dd.ok && dd.body.params, { value: 0.2 });
-    assert.strictEqual(buildDirective(form({ type: 'max_drawdown', params: { value: '20' } }), NOW).ok, false);
+    const lev = buildDirective(form({ type: 'max_gross_leverage', params: { limit: '1.5' } }), NOW);
+    assert.deepStrictEqual(lev.ok && lev.body.params, { limit: 1.5 });
+    assert.strictEqual(buildDirective(form({ type: 'max_gross_leverage', params: { limit: '0' } }), NOW).ok, false);
+    const dd = buildDirective(form({ type: 'max_drawdown', params: { limit: '0.2' } }), NOW);
+    assert.deepStrictEqual(dd.ok && dd.body.params, { limit: 0.2 });
+    assert.strictEqual(buildDirective(form({ type: 'max_drawdown', params: { limit: '20' } }), NOW).ok, false);
   });
 
   test('symbol and family bans take a list, cleaned and de-duplicated', () => {

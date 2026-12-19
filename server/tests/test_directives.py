@@ -29,7 +29,7 @@ class Validation(unittest.TestCase):
                 din('symbol_ban', {'symbols': ['dogeusdt']}),
                 din('family_ban', {'families': ['breakout']}, 'room', 'room-2'),
                 din('cost_budget', {'monthly_usd': 300}),
-                din('note', {}, reason='We are a long-term fund.')]
+                din('note', {'text': 'Long term.'}, reason='We are a long-term fund.')]
         for d in good:
             with self.subTest(d.type):
                 out = D.validate(d, NOW)
@@ -51,7 +51,7 @@ class Validation(unittest.TestCase):
                din('max_drawdown', {'limit': 0.1}, 'floor', None),
                din('max_drawdown', {'limit': 0.1}, 'floor', 'sideways'),
                din('max_drawdown', {'limit': 0.1}, 'fund', 'directional'),
-               din('note', {}, expires_at=NOW - dt.timedelta(hours=1))]
+               din('note', {'text': 'x'}, expires_at=NOW - dt.timedelta(hours=1))]
         for d in bad:
             with self.subTest(d), self.assertRaises(ValueError):
                 D.validate(d, NOW)
@@ -62,7 +62,7 @@ class Validation(unittest.TestCase):
                  (din('family_ban', {'families': ['breakout']}, 'floor', 'directional'), 'breakout'),
                  (din('long_hold', {'min_p_gain': 0.6, 'horizon_days': 365}), '60%'),
                  (din('cost_budget', {'monthly_usd': 300}), '$300'),
-                 (din('note', {}, reason='Be careful'), 'Not enforced')]
+                 (din('note', {'text': 'Mind the gap'}, reason='Be careful'), 'Not enforced')]
         for d, want in cases:
             with self.subTest(d.type):
                 self.assertIn(want, D.summary(d.type, d.scope_kind, d.scope_id, D.validate(d, NOW)))
@@ -80,7 +80,7 @@ class Store(unittest.TestCase):
     def test_issue_list_and_revoke_without_editing_in_place(self):
         v0 = self.store.version
         a = D.issue(self.store, din('solvency', {'reserve_months': 6}), NOW)
-        b = D.issue(self.store, din('note', {}, reason='Hello'), NOW + dt.timedelta(minutes=1))
+        b = D.issue(self.store, din('note', {'text': 'Hi'}, reason='Hello'), NOW + dt.timedelta(minutes=1))
         self.assertGreater(self.store.version, v0)
         Directive.model_validate(a)
         self.assertEqual((a['id'], a['active'], a['enforced'], a['revoked_at']), (1, True, True, None))
@@ -97,7 +97,7 @@ class Store(unittest.TestCase):
         self.assertEqual(again['revoked_at'], NOW + dt.timedelta(hours=1))  # a second revoke changes nothing
 
     def test_expired_directives_are_not_active(self):
-        D.issue(self.store, din('note', {}, expires_at=NOW + dt.timedelta(days=1)), NOW)
+        D.issue(self.store, din('note', {'text': 'x'}, expires_at=NOW + dt.timedelta(days=1)), NOW)
         self.assertTrue(D.listing(self.store, NOW)[0]['active'])
         self.assertFalse(D.listing(self.store, NOW + dt.timedelta(days=2))[0]['active'])
 

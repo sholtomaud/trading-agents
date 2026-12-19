@@ -50,7 +50,7 @@ SCOPES = {
 PARAMS = {
     'solvency': {'reserve_months'}, 'long_hold': {'min_p_gain', 'horizon_days'}, 'max_gross_leverage': {'limit'},
     'max_drawdown': {'limit'}, 'symbol_ban': {'symbols'}, 'family_ban': {'families'}, 'cost_budget': {'monthly_usd'},
-    'note': set(),
+    'note': {'text'},
 }
 _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
 _ID = re.compile(r'^[A-Za-z0-9_.:\-]{1,80}$')
@@ -125,7 +125,10 @@ def validate(d: Any, now: dt.datetime) -> dict:
         return {'families': xs}
     if t == 'cost_budget':
         return {'monthly_usd': _num(p, 'monthly_usd', 0, 1e9)}
-    return {}
+    text = p['text'].strip() if isinstance(p['text'], str) else ''
+    if not text:
+        raise ValueError('a note needs its text')
+    return {'text': text}
 
 
 def _scope_text(kind: str, sid: str | None) -> str:
@@ -157,7 +160,9 @@ def summary(t: str, kind: str, sid: str | None, p: dict) -> str:
                 'spawning them.')
     if t == 'cost_budget':
         return f'Token and compute spend capped at ${p["monthly_usd"]:,.0f} a month; over it is a breach.'
-    return 'Not enforced: shown to people and to the assistant.'
+    text = p.get('text')
+    note = f'Note to {where}: \u201c{text}\u201d. ' if text else ''
+    return note + 'Not enforced: shown to people and to the assistant.'
 
 
 # ------------------------------------------------------------------------------- the store

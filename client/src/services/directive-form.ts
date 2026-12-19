@@ -50,7 +50,6 @@ function list(clean: (s: string) => string, valid: RegExp, what: string): FieldS
   };
 }
 
-const optionalText: FieldSpec['parse'] = (raw) => (raw.trim() ? { value: raw.trim() } : {});
 
 export const DIRECTIVE_TYPES: TypeSpec[] = [
   {
@@ -73,7 +72,7 @@ export const DIRECTIVE_TYPES: TypeSpec[] = [
   {
     value: 'long_hold',
     label: 'Long hold',
-    help: 'A long-horizon holding may sit at a loss only while the chance of a gain by its horizon stays above the threshold, and only with capital outside the reserve.',
+    help: 'A long-horizon holding may sit at a loss only while the chance of a gain by its horizon stays above the threshold, and only with capital outside the reserve. For one strategy, choose Strategy as the scope.',
     enforced: true,
     fields: [
       {
@@ -94,14 +93,6 @@ export const DIRECTIVE_TYPES: TypeSpec[] = [
         help: 'Five years is 1825.',
         parse: number((n) => Number.isInteger(n) && n >= 1, 'Enter a whole number of days, 1 or more.'),
       },
-      {
-        name: 'strategy',
-        label: 'Strategy id (optional)',
-        kind: 'text',
-        required: false,
-        help: 'Leave empty for every long holding in scope.',
-        parse: optionalText,
-      },
     ],
   },
   {
@@ -111,7 +102,7 @@ export const DIRECTIVE_TYPES: TypeSpec[] = [
     enforced: true,
     fields: [
       {
-        name: 'value',
+        name: 'limit',
         label: 'Maximum gross leverage (×)',
         kind: 'number',
         step: '0.1',
@@ -128,7 +119,7 @@ export const DIRECTIVE_TYPES: TypeSpec[] = [
     enforced: true,
     fields: [
       {
-        name: 'value',
+        name: 'limit',
         label: 'Maximum drawdown (fraction, 0 to 1)',
         kind: 'number',
         step: '0.01',
