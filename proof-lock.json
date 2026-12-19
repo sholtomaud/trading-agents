@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "b929efbbee8bc6ee1330ecda057a2bd6d9cab9438987c144f77fdc40b1c220fb238c600962eb54920c230d184776f8fd",
+  "rootDigest": "b3854159bc42fe85f9650029a0ce66968a2473693453cf4fdac58b2d63edaa9631caa4424d77e9f82be60e3a601cc92d",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -37,7 +37,7 @@
     {
       "path": ".github/workflows/verify.yml",
       "zone": "harness",
-      "digest": "722155ed2026bf7e99d46e2a84f641109c6b5c3d276405898459cf75bb25aa95da345fed24d16bb33efc350eabefe793"
+      "digest": "139a70a9dbd3189253c712db36ca8bad986fa3f6539301265cee9e7319995f40c146281018b1623aad3105443ac110fd"
     },
     {
       "path": "client/e2e/events.spec.ts",
