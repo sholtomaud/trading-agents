@@ -117,3 +117,14 @@ export function axisMoney(v: number): string {
   const s = '$' + dollars.format(Math.abs(v));
   return v < 0 && s !== '$0' ? MINUS + s : s;
 }
+
+/** A y-axis count of months: `12 mo`, `2.5 mo`. */
+export function axisMonths(v: number): string {
+  return `${Number(v.toFixed(2))} mo`;
+}
+
+/** A closed band: along `upper` forward, then back along `lower`. */
+export function bandPath(upper: Point[], lower: Point[]): string {
+  if (!upper.length || !lower.length) return '';
+  return linePath(upper) + linePath(lower.slice().reverse()).replace(/^M/, 'L') + 'Z';
+}

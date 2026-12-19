@@ -3,7 +3,7 @@
  * (optionally filled down to zero), and labelled ticks on both axes. Chart components only
  * turn this into SVG elements.
  */
-import { areaPath, dateScale, dateTicks, linearScale, linePath, niceTicks, shortDate, type Point } from './chart-scale.ts';
+import { areaPath, bandPath, dateScale, dateTicks, linearScale, linePath, niceTicks, shortDate, type Point } from './chart-scale.ts';
 
 export interface Margin {
   top: number;
@@ -30,6 +30,8 @@ export interface ChartInput {
   include?: number[];
   /** Fill each series down (or up) to zero. */
   area?: boolean;
+  /** Shade between two series, named by key (a forecast's 10th to 90th percentile). */
+  band?: { lo: string; hi: string };
 }
 
 export interface ChartLine {
@@ -45,6 +47,8 @@ export interface ChartModel {
   height: number;
   plot: { left: number; top: number; right: number; bottom: number };
   lines: ChartLine[];
+  /** The shaded band's path; null without one. */
+  band: string | null;
   yTicks: { value: number; y: number; label: string }[];
   xTicks: { date: string; x: number; label: string }[];
 }
@@ -74,8 +78,9 @@ export function chartModel(input: ChartInput): ChartModel | null {
   const sy = linearScale([y.lo, y.hi], [plot.bottom, plot.top]);
   const zero = Math.min(Math.max(sy(0), plot.top), plot.bottom);
 
+  const project = (points: [string, number][]): Point[] => points.map(([d, v]) => [sx(d), sy(v)]);
   const lines = series.map((s): ChartLine => {
-    const pts: Point[] = s.points.map(([d, v]) => [sx(d), sy(v)]);
+    const pts = project(s.points);
     const end = pts.at(-1);
     return {
       key: s.key,
@@ -85,11 +90,19 @@ export function chartModel(input: ChartInput): ChartModel | null {
     };
   });
 
+  let band: string | null = null;
+  if (input.band) {
+    const lo = series.find((s) => s.key === input.band!.lo);
+    const hi = series.find((s) => s.key === input.band!.hi);
+    if (lo && hi) band = bandPath(project(hi.points), project(lo.points)) || null;
+  }
+
   return {
     width,
     height,
     plot,
     lines,
+    band,
     yTicks: y.ticks.map((value) => ({ value, y: sy(value), label: formatY(value) })),
     xTicks: dateTicks(first, last, input.maxXTicks ?? 6).map((date) => ({ date, x: sx(date), label: shortDate(date) })),
   };
