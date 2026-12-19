@@ -128,3 +128,8 @@ export function bandPath(upper: Point[], lower: Point[]): string {
   if (!upper.length || !lower.length) return '';
   return linePath(upper) + linePath(lower.slice().reverse()).replace(/^M/, 'L') + 'Z';
 }
+
+/** A y-axis share of 0..1 as an unsigned percent: `25%`, for probabilities. */
+export function axisShare(v: number): string {
+  return `${Number((v * 100).toFixed(2))}%`;
+}
