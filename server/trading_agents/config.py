@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import configparser
+import dataclasses
 import datetime as dt
 import os
 import re
@@ -37,6 +38,14 @@ DEFAULTS = {
     'strategies': {'min_days': '14', 'trail_days': '30', 'probations_to_retire': '3', 'check_seconds': '600'},
     'tuning': {'min_validation_sharpe_lo': '0.5', 'min_validation_sharpe_hi': '2.0', 'gate_min_sharpe_lo': '1.0',
                'gate_min_sharpe_hi': '2.0', 'tests_per_room_per_day': '5', 'drought_days': '14', 'step': '0.1'},
+    'costs': {'currency': 'USD', 'hosting_monthly': '0', 'salary_monthly': '0', 'tokens_monthly_budget': '0',
+              'compute_monthly': '0', 'other_monthly': '0', 'tax_provision_rate': '0'},
+    'ceo': {'db': '', 'p_close_12m_warn': '0.2', 'p_close_12m_critical': '0.5', 'runway_warn_months': '6',
+            'runway_critical_months': '3', 'negative_cash_flow_months': '2', 'drawdown_warn': '0.5',
+            'drawdown_critical': '0.8', 'benchmark_days': '90', 'default_reserve_months': '6',
+            'close_reserve_months': '1', 'horizon_months': '24', 'paths': '2000', 'seed': '0', 'prior_days': '30',
+            'prior_vol_annual': '0.6', 'innovation_df': '4', 'token_cost_uncertainty': '0.5',
+            'check_seconds': '600'},
 }
 
 
@@ -275,6 +284,109 @@ def _fund(cp: configparser.ConfigParser, resolve, lab: LabSettings) -> FundSetti
     return f
 
 
+CURRENCIES = ('USD',)
+
+
+@dataclass(frozen=True)
+class CostSettings:
+    """[costs]: what the fund spends, in real money (docs/ceo-plan.md, work package 17). Every amount is a
+    placeholder (0) until the owner sets it. The tax provision rate is the share of positive realised
+    income set aside; it is not tax advice: set it with an accountant."""
+    currency: str = 'USD'
+    hosting_monthly: float = 0.0
+    salary_monthly: float = 0.0
+    tokens_monthly_budget: float = 0.0   # LLM tokens: metered; this is the budget and the estimate before metering
+    compute_monthly: float = 0.0         # an estimate of compute beyond hosting (optional)
+    other_monthly: float = 0.0
+    tax_provision_rate: float = 0.0
+
+    @property
+    def fixed_monthly(self) -> float:
+        """Hosting, salary, compute and other: the lines charged from the .ini every day."""
+        return self.hosting_monthly + self.salary_monthly + self.compute_monthly + self.other_monthly
+
+    @property
+    def configured(self) -> bool:
+        """False while every amount is still the placeholder 0."""
+        return (self.fixed_monthly + self.tokens_monthly_budget) > 0
+
+
+def _costs(cp: configparser.ConfigParser) -> CostSettings:
+    sec = 'costs'
+    currency = cp.get(sec, 'currency').strip().upper()
+    if currency not in CURRENCIES:
+        raise ValueError(f'[costs] currency = {currency!r}: only USD is supported')
+    c = CostSettings(currency=currency, **{k: cp.getfloat(sec, k) for k in (
+        'hosting_monthly', 'salary_monthly', 'tokens_monthly_budget', 'compute_monthly', 'other_monthly',
+        'tax_provision_rate')})
+    for k in ('hosting_monthly', 'salary_monthly', 'tokens_monthly_budget', 'compute_monthly', 'other_monthly'):
+        if getattr(c, k) < 0:
+            raise ValueError(f'[costs] {k} = {getattr(c, k)}: expected 0 or more')
+    if not 0 <= c.tax_provision_rate < 1:
+        raise ValueError(f'[costs] tax_provision_rate = {c.tax_provision_rate}: expected a fraction from 0 up to 1')
+    return c
+
+
+@dataclass(frozen=True)
+class CeoSettings:
+    """[ceo]: the headline's alert thresholds and the Bayesian runway forecast (docs/ceo-plan.md)."""
+    db: str = ''                          # empty: <data dir>/ceo.sqlite3
+    p_close_12m_warn: float = 0.2         # runway: warn above this chance of closing within 12 months
+    p_close_12m_critical: float = 0.5
+    runway_warn_months: float = 6.0       # ... or when the median runway is under this
+    runway_critical_months: float = 3.0
+    negative_cash_flow_months: int = 2    # net cash flow: critical when negative this many 30-day periods running
+    drawdown_warn: float = 0.5            # drawdown as a share of its limit
+    drawdown_critical: float = 0.8
+    benchmark_days: int = 90              # return vs benchmark: the trailing window
+    default_reserve_months: float = 6.0   # the solvency reserve when no solvency directive sets one
+    close_reserve_months: float = 1.0     # the forecast closes the fund when NAV can't cover this many months of costs
+    horizon_months: int = 24
+    paths: int = 2000
+    seed: int = 0
+    prior_days: float = 30.0              # the sceptical prior's weight, in pseudo-days of evidence
+    prior_vol_annual: float = 0.6         # the prior's annualised volatility of daily returns
+    innovation_df: float = 4.0            # Student-t degrees of freedom of simulated daily returns
+    token_cost_uncertainty: float = 0.5   # lognormal sigma of the monthly token cost in the forecast
+    check_seconds: float = 600.0          # how often the background task looks for a new day
+
+
+def _ceo(cp: configparser.ConfigParser, resolve) -> CeoSettings:
+    sec = 'ceo'
+    db = cp.get(sec, 'db').strip()
+    ints = ('negative_cash_flow_months', 'benchmark_days', 'horizon_months', 'paths', 'seed')
+    kw = {f.name: (cp.getint(sec, f.name) if f.name in ints else cp.getfloat(sec, f.name))
+          for f in dataclasses.fields(CeoSettings) if f.name != 'db'}
+    c = CeoSettings(db=resolve(db) if db else '', **kw)
+
+    def bad(name, want):
+        return ValueError(f'[ceo] {name} = {getattr(c, name)}: expected {want}')
+
+    if not 0 < c.p_close_12m_warn <= c.p_close_12m_critical < 1:
+        raise bad('p_close_12m_warn', 'a fraction above 0, at most p_close_12m_critical, below 1')
+    if not 0 <= c.runway_critical_months <= c.runway_warn_months:
+        raise bad('runway_critical_months', '0 or more and at most runway_warn_months')
+    if c.negative_cash_flow_months < 1:
+        raise bad('negative_cash_flow_months', '1 or more')
+    if not 0 < c.drawdown_warn <= c.drawdown_critical <= 1:
+        raise bad('drawdown_warn', 'fractions with 0 < drawdown_warn <= drawdown_critical <= 1')
+    if c.benchmark_days < 2:
+        raise bad('benchmark_days', '2 or more')
+    for name in ('default_reserve_months', 'close_reserve_months', 'token_cost_uncertainty'):
+        if getattr(c, name) < 0:
+            raise bad(name, '0 or more')
+    if c.horizon_months < 12:
+        raise bad('horizon_months', '12 or more (the headline reports the chance of closing within 12 months)')
+    if c.paths < 100:
+        raise bad('paths', '100 or more')
+    for name in ('prior_days', 'prior_vol_annual', 'check_seconds'):
+        if not getattr(c, name) > 0:
+            raise bad(name, 'more than 0')
+    if not c.innovation_df > 2:
+        raise bad('innovation_df', 'more than 2 (a finite variance)')
+    return c
+
+
 @dataclass(frozen=True)
 class Settings:
     host: str = '127.0.0.1'
@@ -297,6 +409,8 @@ class Settings:
     cache_max_gb: float = 20.0            # [data]: disk cap of the lab's market cache
     lab: LabSettings = field(default_factory=LabSettings)
     fund: FundSettings = field(default_factory=FundSettings)
+    costs: CostSettings = field(default_factory=CostSettings)
+    ceo: CeoSettings = field(default_factory=CeoSettings)
     ticker_symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['feed']['ticker_symbols'].split(','))
     extra: dict = field(default_factory=dict)
 
@@ -304,6 +418,11 @@ class Settings:
     def fund_db(self) -> str:
         """The strategy pool's SQLite file: [fund] db, or <data dir>/fund.sqlite3."""
         return self.fund.db or os.path.join(self.data_dir, 'fund.sqlite3')
+
+    @property
+    def ceo_db(self) -> str:
+        """The treasury's, directives' and forecasts' SQLite file: [ceo] db, or <data dir>/ceo.sqlite3."""
+        return self.ceo.db or os.path.join(self.data_dir, 'ceo.sqlite3')
 
     @property
     def lab_db(self) -> str:
@@ -360,6 +479,8 @@ def load(path: str | None = None) -> Settings:
     compute = _compute(cp, resolve)
     lab = _lab(cp)
     fund = _fund(cp, resolve, lab)
+    costs = _costs(cp)
+    ceo = _ceo(cp, resolve)
     ticker = tuple(x.strip().upper() for x in cp.get('feed', 'ticker_symbols').split(',') if x.strip())
     for x in ticker:
         if not _SYMBOL.match(x):
@@ -386,6 +507,8 @@ def load(path: str | None = None) -> Settings:
         cache_max_gb=cache_max_gb,
         lab=lab,
         fund=fund,
+        costs=costs,
+        ceo=ceo,
         ticker_symbols=ticker,
         extra=extra,
     )
