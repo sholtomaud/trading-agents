@@ -1000,7 +1000,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DirectiveIn"
+                "$ref": "#/components/schemas/DirectiveIn-Input"
               }
             }
           },
@@ -1091,6 +1091,94 @@
                   },
                   "type": "array",
                   "title": "Response Get Glossary Api Glossary Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assistant": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Get Assistant",
+        "description": "Whether the assistant is on (it needs a Claude credential on the server), its model and its budget.",
+        "operationId": "get_assistant_api_assistant_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Post Assistant",
+        "description": "Ask the assistant about the page you are on. It reads the app through its tools and can only\npropose directives; nothing is issued until you confirm one.",
+        "operationId": "post_assistant_api_assistant_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tools": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Get Tools",
+        "description": "The app functions an LLM may call: the same list the assistant and the MCP server use.",
+        "operationId": "get_tools_api_tools_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ToolSpec"
+                  },
+                  "type": "array",
+                  "title": "Response Get Tools Api Tools Get"
                 }
               }
             }
@@ -1410,6 +1498,172 @@
           "cleared_at"
         ],
         "title": "Alert"
+      },
+      "AssistantReply": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCallRecord"
+            },
+            "type": "array",
+            "title": "Tool Calls"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/DirectiveProposal"
+            },
+            "type": "array",
+            "title": "Proposals"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenUsage"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "stop": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "refused",
+              "budget",
+              "error",
+              "limit"
+            ],
+            "title": "Stop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "tool_calls",
+          "proposals",
+          "usage",
+          "model",
+          "stop"
+        ],
+        "title": "AssistantReply"
+      },
+      "AssistantRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantTurn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "History",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AssistantRequest"
+      },
+      "AssistantStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it is off, in words"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "budget_monthly_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Monthly Usd"
+          },
+          "spent_30d_usd": {
+            "type": "number",
+            "title": "Spent 30D Usd"
+          },
+          "within_budget": {
+            "type": "boolean",
+            "title": "Within Budget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "reason",
+          "model",
+          "budget_monthly_usd",
+          "spent_30d_usd",
+          "within_budget"
+        ],
+        "title": "AssistantStatus"
+      },
+      "AssistantTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "AssistantTurn"
       },
       "BacktestStats": {
         "properties": {
@@ -1882,7 +2136,7 @@
         ],
         "title": "DirectiveBreach"
       },
-      "DirectiveIn": {
+      "DirectiveIn-Input": {
         "properties": {
           "type": {
             "type": "string",
@@ -1952,6 +2206,99 @@
         ],
         "title": "DirectiveIn",
         "description": "POST /api/directives: a new directive. It applies from the next decision point."
+      },
+      "DirectiveIn-Output": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "solvency",
+              "long_hold",
+              "max_gross_leverage",
+              "max_drawdown",
+              "symbol_ban",
+              "family_ban",
+              "cost_budget",
+              "note"
+            ],
+            "title": "Type"
+          },
+          "scope_kind": {
+            "type": "string",
+            "enum": [
+              "fund",
+              "floor",
+              "trader",
+              "strategy",
+              "room"
+            ],
+            "title": "Scope Kind",
+            "default": "fund"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "The CEO's own words"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "scope_kind",
+          "scope_id",
+          "params",
+          "reason",
+          "expires_at"
+        ],
+        "title": "DirectiveIn",
+        "description": "POST /api/directives: a new directive. It applies from the next decision point."
+      },
+      "DirectiveProposal": {
+        "properties": {
+          "directive": {
+            "$ref": "#/components/schemas/DirectiveIn-Output"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "directive",
+          "explanation"
+        ],
+        "title": "DirectiveProposal",
+        "description": "A directive the assistant suggests. Nothing is issued until the CEO confirms it\n(POST /api/directives with `directive`)."
       },
       "DirectiveState": {
         "properties": {
@@ -4836,6 +5183,199 @@
         "title": "MarkMessage",
         "type": "object"
       },
+      "PageContext": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "numbers": {
+            "items": {
+              "$ref": "#/components/schemas/PageNumber"
+            },
+            "type": "array",
+            "title": "Numbers"
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/PageEntity"
+            },
+            "type": "array",
+            "title": "Entities"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PageLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "Caveats the page states, e.g. paper vs real"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "title",
+          "purpose",
+          "as_of",
+          "numbers",
+          "entities",
+          "links",
+          "notes"
+        ],
+        "title": "PageContext",
+        "description": "What a page shows, for an LLM: published in the page as\n<script type=\"application/json\" id=\"page-context\"> and sent with each assistant question."
+      },
+      "PageEntity": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "floor, strategy, trader, agent, trial, directive, alert, room..."
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "link"
+        ],
+        "title": "PageEntity"
+      },
+      "PageLink": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "href"
+        ],
+        "title": "PageLink"
+      },
+      "PageNumber": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value_text": {
+            "type": "string",
+            "title": "Value Text",
+            "description": "As the page shows it"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "forward_paper",
+              "backtest",
+              "estimate",
+              "real",
+              "config",
+              "count"
+            ],
+            "title": "Kind",
+            "description": "Where the number comes from: never mix paper and real"
+          },
+          "glossary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Glossary",
+            "description": "Key of its glossary entry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value_text",
+          "value",
+          "unit",
+          "kind",
+          "glossary"
+        ],
+        "title": "PageNumber"
+      },
       "PoolLoad": {
         "properties": {
           "source": {
@@ -6073,6 +6613,89 @@
           "t"
         ],
         "title": "TickerItem"
+      },
+      "TokenUsage": {
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cache_read_tokens": {
+            "type": "integer",
+            "title": "Cache Read Tokens"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cost_usd"
+        ],
+        "title": "TokenUsage"
+      },
+      "ToolCallRecord": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "What was looked up, in words"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "summary",
+          "ok"
+        ],
+        "title": "ToolCallRecord"
+      },
+      "ToolSpec": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Input Schema"
+          },
+          "writes": {
+            "type": "boolean",
+            "title": "Writes",
+            "description": "True only for proposals that a person must confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "input_schema",
+          "writes"
+        ],
+        "title": "ToolSpec",
+        "description": "One app function an LLM may call (also served over MCP)."
       },
       "Trade": {
         "properties": {

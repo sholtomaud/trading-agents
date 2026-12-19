@@ -940,3 +940,99 @@ class GlossaryEntry(Model):
     definition: str
     formula: str | None
     unit: str | None
+
+
+# -- page context and the assistant (docs/ceo-plan.md, work packages 22 and 23) ---------------------
+
+NumberKind = Literal['forward_paper', 'backtest', 'estimate', 'real', 'config', 'count']
+
+
+class PageNumber(Model):
+    label: str
+    value_text: str = Field(description='As the page shows it')
+    value: float | None
+    unit: str | None
+    kind: NumberKind = Field(description='Where the number comes from: never mix paper and real')
+    glossary: str | None = Field(description='Key of its glossary entry')
+
+
+class PageEntity(Model):
+    kind: str = Field(description='floor, strategy, trader, agent, trial, directive, alert, room...')
+    id: str
+    name: str
+    link: str | None
+
+
+class PageLink(Model):
+    label: str
+    href: str
+
+
+class PageContext(Model):
+    """What a page shows, for an LLM: published in the page as
+    <script type="application/json" id="page-context"> and sent with each assistant question."""
+    path: str
+    title: str
+    purpose: str
+    as_of: str | None
+    numbers: list[PageNumber]
+    entities: list[PageEntity]
+    links: list[PageLink]
+    notes: list[str] = Field(description='Caveats the page states, e.g. paper vs real')
+
+
+class AssistantTurn(Model):
+    role: Literal['user', 'assistant']
+    text: str
+
+
+class AssistantRequest(Model):
+    question: str = Field(min_length=1, max_length=4000)
+    page: PageContext | None = None
+    history: list[AssistantTurn] = Field([], max_length=20)
+
+
+class ToolCallRecord(Model):
+    name: str
+    summary: str = Field(description='What was looked up, in words')
+    ok: bool
+
+
+class DirectiveProposal(Model):
+    """A directive the assistant suggests. Nothing is issued until the CEO confirms it
+    (POST /api/directives with `directive`)."""
+    directive: DirectiveIn
+    explanation: str
+
+
+class TokenUsage(Model):
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cost_usd: float
+
+
+class AssistantReply(Model):
+    text: str
+    tool_calls: list[ToolCallRecord]
+    proposals: list[DirectiveProposal]
+    usage: TokenUsage
+    model: str
+    stop: Literal['answered', 'refused', 'budget', 'error', 'limit']
+
+
+class AssistantStatus(Model):
+    enabled: bool
+    reason: str | None = Field(description='Why it is off, in words')
+    model: str | None
+    budget_monthly_usd: float | None
+    spent_30d_usd: float
+    within_budget: bool
+
+
+class ToolSpec(Model):
+    """One app function an LLM may call (also served over MCP)."""
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+    writes: bool = Field(description='True only for proposals that a person must confirm')
