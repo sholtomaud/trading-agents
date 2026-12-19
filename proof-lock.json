@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "b3854159bc42fe85f9650029a0ce66968a2473693453cf4fdac58b2d63edaa9631caa4424d77e9f82be60e3a601cc92d",
+  "rootDigest": "a9276d8619282ad305a14a748a2f091416e6f40ca9fe639e027baa2822274273c7023f97bd2eb15f2aeebe4e60d72210",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -40,6 +40,16 @@
       "digest": "139a70a9dbd3189253c712db36ca8bad986fa3f6539301265cee9e7319995f40c146281018b1623aad3105443ac110fd"
     },
     {
+      "path": "client/e2e/ceo.spec.ts",
+      "zone": "tests",
+      "digest": "df7e4a2bc63f3d623cd7840c32b57b5cff0b462d604c5625f278817fcd5e87ffae1ccee60458501c62e8018449fe8dd4"
+    },
+    {
+      "path": "client/e2e/directives.spec.ts",
+      "zone": "tests",
+      "digest": "4904726eeaf5638e2d766c8ed260c73ef58bf2f0471dc7658e97e6978d763c110ec69e49d63a4b4cbe78f1fc7917b440"
+    },
+    {
       "path": "client/e2e/events.spec.ts",
       "zone": "tests",
       "digest": "d6607ba2caf0f98708d0367381eb093b35a3ebe86efded7551e8172a4ef487082705384bbccd9fcf51b40a2a32bbd537"
@@ -75,6 +85,11 @@
       "digest": "cd25cfe6dd486598a72cb702548764df8d9b6af8ac837a83614e70a5c803d937ad9af1fde566d4dacb32cad08119d9db"
     },
     {
+      "path": "client/e2e/runway.spec.ts",
+      "zone": "tests",
+      "digest": "084c7e1584dc33d7f3ef47191f03875de1ab5525b1a77ee02f6f5df8bf0a03c3af74c8c4b8f27c49283b270e6885851f"
+    },
+    {
       "path": "client/e2e/strategies.spec.ts",
       "zone": "tests",
       "digest": "4a25e337c0246cc5559bed7f289132f36082097192398604a6fb1b5b56348d8c1f7851f79a4659a473090c6439124167"
@@ -93,6 +108,11 @@
       "path": "client/e2e/trainees.spec.ts",
       "zone": "tests",
       "digest": "aafbe307d85478a5b16ac3f2094f5de04518e5da3eb3295b53ea24014d80101ce8a6d3eedf0b43446c3810277916c699"
+    },
+    {
+      "path": "client/e2e/treasury.spec.ts",
+      "zone": "tests",
+      "digest": "d0a97438d4415043dd8fb35a1f62093b4ee468ddf8e99ed3f7934ec46ffe5c793f8f0aa06676cb0ee6bbf0e0e5a89780"
     },
     {
       "path": "client/e2e/trials.spec.ts",
@@ -115,6 +135,31 @@
       "digest": "ce97ddd40a8fe4abba705473e0876ef9a679aba0e2963f41138f1c040cf4b8f786a5a2e7c8aa139f48ae2f3c7f7ec5b4"
     },
     {
+      "path": "client/tests/axis-share.test.ts",
+      "zone": "tests",
+      "digest": "b3baad4084cf476f2b46113b8e3278f100e508793b5758da5ed4e7c5f34b0d297c9af5c33bc1df99fdfcb0f65d11150e"
+    },
+    {
+      "path": "client/tests/ceo-api.test.ts",
+      "zone": "tests",
+      "digest": "cde9ff34cb7c659ef02c2975b777d91ff3e0644e9981963d7dd920e0748245ce5dfc69fb8c25fcf7c1bbeb85a544ac0a"
+    },
+    {
+      "path": "client/tests/ceo-message.test.ts",
+      "zone": "tests",
+      "digest": "a651422e6986b9172815f14511a5b2a905e9af93353a01e684e35a4beabf98d15c8be12870faa7c73485dd9017303c28"
+    },
+    {
+      "path": "client/tests/ceo-view.test.ts",
+      "zone": "tests",
+      "digest": "7ba03fef6010efa660b34bfc697e68d2d0cbfaea40e5d801d2a199dfdb85e2088ddc61113e2dd56b6a3b25c5da06b5b9"
+    },
+    {
+      "path": "client/tests/chart-band.test.ts",
+      "zone": "tests",
+      "digest": "640dbf7e5bb7b544724b33e51ae22c6b83596f4eca56a43b294079da391c28c42d0d61f05ecb84ef27d7bf75b6c0abd3"
+    },
+    {
       "path": "client/tests/chart-model.test.ts",
       "zone": "tests",
       "digest": "7e2e04cd3679149f4b17dc804545b5a0953ff27430f43fa6fe66d4467833ad8e74e3a94f137e83ee9004ae038bd26f8b"
@@ -123,6 +168,11 @@
       "path": "client/tests/chart-scale.test.ts",
       "zone": "tests",
       "digest": "cbb4d951b8c75a7fabb15ab30931b255332f85033176326913c205535257bf06484d42d5a319acf83de5c333daa63205"
+    },
+    {
+      "path": "client/tests/directive-form.test.ts",
+      "zone": "tests",
+      "digest": "c332cfcb3bcb98a41f5e629dfb7c0056376fff08a242d0eef7e9f3b5acf107b47c00f239ca6d8bb7f5e7145afcfbd74c"
     },
     {
       "path": "client/tests/events-view.test.ts",
@@ -143,6 +193,11 @@
       "path": "client/tests/format.test.ts",
       "zone": "tests",
       "digest": "4cc2fd78baf72b2bf30117ec5b225a0b7ebe26e1428c72ee1b6481c5785c3e6aba33083291a735fd013e50f3655796ad"
+    },
+    {
+      "path": "client/tests/glossary.test.ts",
+      "zone": "tests",
+      "digest": "6193b7c9b77fb1f2267cd04b442471f2e44596d4e922a5171229c087374b0a296b3627785b0c1f1e128967c1cdb53843"
     },
     {
       "path": "client/tests/home-view.test.ts",
@@ -180,6 +235,11 @@
       "digest": "7e69ebbc3c959006222fd5aef8bd5d07fa98aecb3221cd784e0b3dfe8e7bb71dece1933d8cf2d9d67e6022098dbd2558"
     },
     {
+      "path": "client/tests/runway-view.test.ts",
+      "zone": "tests",
+      "digest": "73a8413fbdfc01f5cd9af43eea31ea89d9f9f96508026f8547d5bceced7a63b2b0908c756f9f02925b3eaee0517ac767"
+    },
+    {
       "path": "client/tests/sparkline.test.ts",
       "zone": "tests",
       "digest": "43724983a5327ada2ae158f237ad92119e264f447bde28fbfd1b188cf3591d49f051152eae8b39c5e45dfd94da3cf0c7"
@@ -208,6 +268,11 @@
       "path": "client/tests/trainees-view.test.ts",
       "zone": "tests",
       "digest": "762be20812a8e2bdbbed94ecbbab9981fafead6ed4d91df7238599a0948cbe497796d70bd2b8e852725d8ea7730da589"
+    },
+    {
+      "path": "client/tests/treasury-view.test.ts",
+      "zone": "tests",
+      "digest": "b73ed837433956d8be8b99ce807cc30bad4c5f9783cb822b3d2ae7b9f8e6c32a897b946fb37c9694578470e7b568e000"
     },
     {
       "path": "client/tests/trial-metrics.test.ts",
@@ -300,6 +365,21 @@
       "digest": "80e213d4ba4e53b75e5c991b8c664e90859c927b50ca89b6029c79cec4c3a51c4db2db765ee41038b8e9ab26af8d0463"
     },
     {
+      "path": "server/tests/test_ceo_api.py",
+      "zone": "tests",
+      "digest": "ddad6ac2a5a86c7e9b8cc8e8743d6944c3f5c04e4610bcf4d6a0817044bb51b6aa944eb0d2b41af5882af52fed99a900"
+    },
+    {
+      "path": "server/tests/test_ceo_config.py",
+      "zone": "tests",
+      "digest": "ae488675a9c4a52e8f34de61a2cefa35565ea4ccd5a527fe545d4cba8e99abadd0663300f7a37727170051a2d54813a7"
+    },
+    {
+      "path": "server/tests/test_ceo_locks.py",
+      "zone": "tests",
+      "digest": "7dcee6f9d937bda0d889c0dbf313536324a8ed811edbc91f85373d8e944da40bf7499115e5b6604b410bd6d14b172bdd"
+    },
+    {
       "path": "server/tests/test_config_live.py",
       "zone": "tests",
       "digest": "8d2b8f122a0892315298be2854351099c4e3aa89649d572b0d69fdd0ffb028f84c54a2fca4ff604a4a3ff3b54cea9507"
@@ -313,6 +393,26 @@
       "path": "server/tests/test_contract.py",
       "zone": "tests",
       "digest": "a6b34b3e8cb972fc16e428435ac04b8ff72e38a97ce4e6df591d9e106cd2b2ccab87d400616d5765f70f1cf2094ec6b3"
+    },
+    {
+      "path": "server/tests/test_directive_params.py",
+      "zone": "tests",
+      "digest": "9aa47ee3cb1fa5ad51a4306372234c6b5b49ffe896b1af7a278fab383184576b1be4e403750e2e49351af21e51c701a8"
+    },
+    {
+      "path": "server/tests/test_directives_book.py",
+      "zone": "tests",
+      "digest": "bee3dfa1a32b88961223d9233fd9b43f43b92ba786fe5e98150f6140341977e9c206c47965ce86e8080b280e6e3278ed"
+    },
+    {
+      "path": "server/tests/test_directives_lab.py",
+      "zone": "tests",
+      "digest": "f3171fa0fe2c278baf8dacaf7e8b47caa3187fe61d03c0459b8f22eeb6ee219da9db68d20b6b213ba0cf92afb81121f5"
+    },
+    {
+      "path": "server/tests/test_directives.py",
+      "zone": "tests",
+      "digest": "c6939e7fbe4384afc7819718f32f5fcf9e6ffa7e6372a0058d8f75fdcdcca43d5aca8ed932ae6d9bdec217947d036ea7"
     },
     {
       "path": "server/tests/test_engines.py",
@@ -348,6 +448,21 @@
       "path": "server/tests/test_fund_config.py",
       "zone": "tests",
       "digest": "fbf165286e4054ed0d1e16eaba00aa2a316442fd6637856bee5c0832088b1c1430167fab4be1a65b7b26b2b7479745f9"
+    },
+    {
+      "path": "server/tests/test_fund_exposure.py",
+      "zone": "tests",
+      "digest": "41a68bc6c904350da50e057571f22a637e0534428b80341f850a676f114dd522ef252599f7f41fa8e9351bc0958613eb"
+    },
+    {
+      "path": "server/tests/test_glossary.py",
+      "zone": "tests",
+      "digest": "16e9782f0db8a756fc04dd6017058604fa0be45ece5ffe434b39b845d7d42f29182d52ee6de0579ba5a007f536bfd775"
+    },
+    {
+      "path": "server/tests/test_headline.py",
+      "zone": "tests",
+      "digest": "45970c50eb00c770c89b54a3643cda8e8a9414e3a78c5c43e9810e0147ce8cda27d87870795481e85c392fae15f6e9bd"
     },
     {
       "path": "server/tests/test_lab_api.py",
@@ -490,6 +605,11 @@
       "digest": "e5e1474ff17cd18bcd631d55fdaaa7d4aa80ea76f87142a34b0ef6462f267aa215c17f38e980b3224b6ae145382e7bc1"
     },
     {
+      "path": "server/tests/test_runway.py",
+      "zone": "tests",
+      "digest": "8322fdbe8d20209068f65a13339dd8fbff1a88b08691444f0d9c0939ba68fddeb6890a96f9ba02ceecfd21ac5cfc2dfe"
+    },
+    {
       "path": "server/tests/test_store_api.py",
       "zone": "tests",
       "digest": "6cdc267e6978d490041bad45353710ca7e2f286cf03daba93bb0be5f12ac2a641894bcca65899a74549092a6b0bd09a6"
@@ -513,6 +633,11 @@
       "path": "server/tests/test_ticker.py",
       "zone": "tests",
       "digest": "4acc10c74e96a52539a0c66e89f8967368a33bf830050cd74889c8a4faa5b95d27e0cd26c6aa1a0ab72af9c20aabd0c0"
+    },
+    {
+      "path": "server/tests/test_treasury.py",
+      "zone": "tests",
+      "digest": "d279d5b0c94ea5d59920df0d13a1c52abab73ea7d2d8ba22e9381b39e35bca221acc1709291a9417fbf2227f62492277"
     },
     {
       "path": "server/tests/test_tuning.py",

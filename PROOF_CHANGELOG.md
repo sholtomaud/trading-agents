@@ -89,3 +89,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Pins the Proof Tamper Gate action to agentic-uplift b6e3331, which reads the schema 2 (SHA-384) lock this repository already uses; the old pin only read schema 1. Only the workflow pin changed; no test was changed.
 - **Previous Attestation:** `a180ff6502375a7f432215ad913d82452ae24632888bee3b9342ab7022c6a0f5b910b0f9d44a5ed132bea562548faab8`
 - **Attestation SHA-384:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
+
+## 2026-12-19T09:53:03Z — `31ee7bf` (PASS)
+
+- **Commit:** `31ee7bf`
+- **Timestamp:** `2026-12-19T09:53:03Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a9276d8619282ad305a14a748a2f091416e6f40ca9fe639e027baa2822274273c7023f97bd2eb15f2aeebe4e60d72210`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the treasury, runway forecast, headline, alerts, directives, glossary, lock order and the CEO pages, and re-records screenshot baselines because the header gained a CEO tab. No sealed test was changed.
+- **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
+- **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
