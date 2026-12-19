@@ -101,6 +101,8 @@ class Lab:
                          end=self.lab.test_end.isoformat(), max_bytes=int(settings.cache_max_gb * 10 ** 9))
         self._methods: dict[tuple, methods.Method] = {}
         self._rooms: list[dict] | None = None
+        # (room id, floor, family, now) -> True when a family_ban directive is in force; None: no directives.
+        self.barred: Callable[[str, str | None, str, dt.datetime], bool] | None = None
 
     def close(self) -> None:
         for x in (self.store, self.ledger, self.gate):
@@ -150,11 +152,24 @@ class Lab:
             for room in self.rooms():
                 self.pool.set_share(room['id'], room['share'])
 
-    def _spawn(self, room: dict, now: str) -> Agent:
-        serial = self.store.next_serial(room['id'])
+    def _barred(self, room: dict, family: str) -> bool:
+        """A family_ban directive in force now (ceo.directives.Policy.lab_barred, wired by __main__.build)."""
+        return self.barred is not None and bool(self.barred(room['id'], room.get('floor'), family, self.clock()))
+
+    def _spawn(self, room: dict, now: str) -> Agent | None:
+        """A new agent of the room's next family; a family banned by a directive is skipped, and with every
+        family banned no agent is spawned."""
         fams = room['families']
+        if self.barred is not None and all(self._barred(room, f) for f in fams):
+            return None
+        serial = self.store.next_serial(room['id'])
+        family = fams[(serial - 1) % len(fams)]
+        k = 0
+        while self.barred is not None and self._barred(room, family) and k < len(fams):
+            k += 1
+            family = fams[(serial - 1 + k) % len(fams)]
         seed = int(np.random.SeedSequence([self.lab.seed, room['index'], serial]).generate_state(1)[0])
-        a = Agent(id=f"r{room['index'] + 1}-{serial:04d}", room_id=room['id'], family=fams[(serial - 1) % len(fams)],
+        a = Agent(id=f"r{room['index'] + 1}-{serial:04d}", room_id=room['id'], family=family,
                   seed=seed, created_at=now, last_activity=now, next_step_at=now)
         self.store.add(a)
         return a
@@ -180,6 +195,8 @@ class Lab:
                 if until_generation is not None and a.generation >= until_generation:
                     continue
                 if a.state == 'idle' and a.job_id is None and (a.next_step_at is None or _parse(a.next_step_at) <= now):
+                    if self._barred(room, a.family):
+                        continue  # a family_ban directive: no new generation while it is in force
                     self._schedule(room, a, filled, now)
 
     def _schedule(self, room: dict, a: Agent, filled: list[str], now: dt.datetime) -> None:

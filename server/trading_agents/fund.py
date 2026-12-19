@@ -30,6 +30,14 @@ Fund
     The sum of its floors (a floor counts at its capital before its first forward day). Floors are
     ranked on forward Sharpe when they have `min_days` forward days, otherwise on forward return
     (those after the ones ranked on Sharpe); a floor with no forward day is not ranked.
+
+Directives (docs/ceo-plan.md; `policy`, a ceo.directives.Policy)
+    Read at each close, for the directives in force at that close only, so nothing decided at an
+    earlier close changes: bans drop strategies from what traders may hold; max_drawdown tightens
+    the probation limit; solvency caps what a floor puts at risk to its share of NAV after fixed
+    costs above its share of the reserve, in strategies with a positive 30-day return; long_hold
+    cuts a holding in a loss whose chance of being above its cost by its horizon is under the
+    directive's threshold. Without a policy the book is exactly as above.
 """
 from __future__ import annotations
 
@@ -172,7 +180,7 @@ def _timeline(records: list[Record]) -> list[dt.date]:
     return [a + dt.timedelta(days=i) for i in range((b - a).days + 1)]
 
 
-def _matrices(fl: _Floor, fs: FundSettings, max_drawdown: float) -> None:
+def _matrices(fl: _Floor, fs: FundSettings, max_drawdown: float, policy: Any = None) -> None:
     S, T = len(fl.records), len(fl.dates)
     index = {d: i for i, d in enumerate(fl.dates)}
     E = np.full((S, T), np.nan)
@@ -210,7 +218,9 @@ def _matrices(fl: _Floor, fs: FundSettings, max_drawdown: float) -> None:
             if n[s, t] < fs.min_days:
                 state = 'warming_up'
             elif state != 'retired':
-                bad = (1 - v / peak) > max_drawdown or below >= fs.trail_days
+                limit = (policy.drawdown_limit(fl.id, fl.records[s].id, fl.dates[t], max_drawdown) if policy
+                         else max_drawdown)
+                bad = (1 - v / peak) > limit or below >= fs.trail_days
                 if bad and state != 'probation':
                     probations += 1
                     state = 'retired' if probations >= fs.probations_to_retire else 'probation'
@@ -225,11 +235,28 @@ def _trailing(R: np.ndarray, s: int, t: int, n: int) -> np.ndarray:
     return x[np.isfinite(x)]
 
 
-def _choose(fl: _Floor, style: str, t: int, fs: FundSettings) -> tuple[dict[int, float], str]:
+def _choose(fl: _Floor, style: str, t: int, fs: FundSettings, trader: str | None = None,
+            policy: Any = None) -> tuple[dict[int, float], str]:
     """A trader's weights at the close of day t, from results up to that close only."""
     recs = fl.records
     eligible = [s for s in range(len(recs)) if fl.present[s, t] and fl.status[s][t] == 'active']
+    barred: list[str] = []
+    if policy:
+        why = {s: policy.barred(recs[s].family, recs[s].symbols, fl.id, trader, recs[s].id, fl.dates[t])
+               for s in eligible}
+        barred = [f'{recs[s].name} ({w})' for s, w in why.items() if w]
+        eligible = [s for s in eligible if not why[s]]
     eligible.sort(key=lambda s: (-fl.sharpe[s, t], recs[s].id))
+    if barred and not eligible:
+        return {}, 'Holding cash: every ranked, active strategy is barred by a directive: ' + '; '.join(barred) + '.'
+    if barred:
+        w, reason = _choose_from(fl, style, t, fs, eligible)
+        return w, reason + ' Barred by a directive: ' + '; '.join(barred) + '.'
+    return _choose_from(fl, style, t, fs, eligible)
+
+
+def _choose_from(fl: _Floor, style: str, t: int, fs: FundSettings, eligible: list[int]) -> tuple[dict[int, float], str]:
+    recs = fl.records
     if not eligible:
         if not any(fl.days[s, t] >= fs.min_days for s in range(len(recs))):
             return {}, f'Holding cash: no strategy on the floor has {fs.min_days} forward days yet, so none is ranked.'
@@ -291,7 +318,8 @@ def _trader_ids(floor: str, n: int) -> list[tuple[str, str]]:
     return out
 
 
-def _run_floor(fl: _Floor, fs: FundSettings) -> None:
+def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.date | None = None,
+               fund_capital: float | None = None) -> None:
     T, N = len(fl.dates), fs.traders_per_floor
     ids = _trader_ids(fl.id, N)
     fl.traders = []
@@ -301,34 +329,79 @@ def _run_floor(fl: _Floor, fs: FundSettings) -> None:
     if T == 0:
         return
     R = np.where(np.isfinite(fl.returns), fl.returns, 0.0)
-    for tr in fl.traders:
-        units, prev, weights = [1.0], None, {}
-        for t in range(T):
-            if t > 0:
-                units.append(units[-1] * (1 + sum(w * R[s, t] for s, w in weights.items())))
-            weights, reason = _choose(fl, tr['style'], t, fs)
-            key = tuple(sorted((s, round(w, 6)) for s, w in weights.items()))
-            if key != prev:
-                tr['rebalances'].append((fl.dates[t], dict(weights), reason))
-                prev = key
-            tr['weights'] = weights
-        tr['units'] = units
-    # The supervisor: shares at its closes, sleeves in between.
-    U = np.array([tr['units'] for tr in fl.traders])
+    # Day by day: each trader's unit grows with the weights it chose at the previous close; the
+    # supervisor re-splits at its closes; then each trader chooses for the next day.
+    U = np.ones((N, T))
     sleeves = np.zeros((N, T))
     fl.supervision = []
     every, cap = fs.supervisor_every_days, fl.capital
+    prev: list[Any] = [None] * N
+    weights: list[dict[int, float]] = [{} for _ in range(N)]
     for t in range(T):
         if t > 0:
+            for i in range(N):
+                U[i, t] = U[i, t - 1] * (1 + sum(w * R[s, t] for s, w in weights[i].items()))
             sleeves[:, t] = sleeves[:, t - 1] * (U[:, t] / U[:, t - 1])
         if t % every == 0:
             shares = _shares(U, t, fs)
             total = cap if t == 0 else float(sleeves[:, t].sum())
             sleeves[:, t] = np.array(shares) * total
             fl.supervision.append((fl.dates[t], shares))
+        for i, tr in enumerate(fl.traders):
+            w, reason = _choose(fl, tr['style'], t, fs, tr['id'], policy)
+            if policy:
+                w, reason = _obey(fl, t, w, reason, float(sleeves[:, t].sum()), policy,
+                                  fund_start or fl.dates[0], fund_capital or fl.capital)
+            key = tuple(sorted((s, round(x, 6)) for s, x in w.items()))
+            if key != prev[i]:
+                tr['rebalances'].append((fl.dates[t], dict(w), reason))
+                prev[i] = key
+            weights[i] = w
+            tr['weights'] = w
     for i, tr in enumerate(fl.traders):
+        tr['units'] = U[i].tolist()
         tr['sleeve'] = sleeves[i].tolist()
     fl.equity = [(d, float(sleeves[:, t].sum())) for t, d in enumerate(fl.dates)]
+
+
+def _obey(fl: _Floor, t: int, weights: dict[int, float], reason: str, floor_equity: float, policy: Any,
+          fund_start: dt.date, fund_capital: float) -> tuple[dict[int, float], str]:
+    """The long_hold and solvency directives in force at the close of day t, applied to a trader's choice."""
+    from .ceo import runway
+    d, recs = fl.dates[t], fl.records
+    for s in sorted(weights):
+        for x in policy.long_holds(fl.id, recs[s].id, d):
+            r = fl.returns[s, 1:t + 1]
+            r = r[np.isfinite(r)]
+            logs = np.log1p(r)
+            value = float(logs.sum())
+            if value >= 0 or s not in weights:
+                continue
+            post = runway.posterior(logs, policy.prior_days, policy.prior_vol_annual)
+            left = max(1, x['params']['horizon_days'] - len(r))
+            p = runway.p_gain(post, value, left)
+            if p < x['params']['min_p_gain']:
+                del weights[s]
+                reason += (f' Long hold (directive {x["id"]}): {recs[s].name} is {_pct(math.expm1(value))} on its '
+                           f'cost and has a {p:.0%} chance of being above it in {left} days, under '
+                           f'{x["params"]["min_p_gain"]:.0%}: cut to cash.')
+    months = policy.reserve_months(d)
+    if months is not None and weights and floor_equity > 0:
+        share = fl.capital / fund_capital
+        nav = floor_equity - share * policy.costs_through(fund_start, d)
+        reserve = share * months * policy.monthly_costs
+        room = min(1.0, max(0.0, (nav - reserve) / floor_equity))
+        if sum(weights.values()) > room + 1e-12:
+            gen = {s: w for s, w in weights.items()
+                   if float(np.prod(1 + _trailing(fl.returns, s, t, LOOKBACK))) - 1 > 0}
+            tot = sum(gen.values())
+            scale = min(1.0, room / tot) if tot > 0 else 0.0
+            weights = {s: w * scale for s, w in gen.items() if w * scale > 0}
+            reason += (f' Solvency (directive): this floor\'s NAV after costs, ${nav:,.0f}, must keep its '
+                       f'${reserve:,.0f} share of the {months:g}-month reserve, so {sum(weights.values()):.0%} is at '
+                       f'risk, only in strategies that made money over the last {LOOKBACK} days; the rest is '
+                       'cash.').replace('$-', '\u2212$')
+    return weights, reason
 
 
 def _shares(U: np.ndarray, t: int, fs: FundSettings) -> list[float]:
@@ -349,15 +422,19 @@ def _shares(U: np.ndarray, t: int, fs: FundSettings) -> list[float]:
 class Book:
     """Everything the fund API serves, computed once from the pool's records."""
 
-    def __init__(self, records: list[Record], fs: FundSettings, max_drawdown: float):
-        self.fs, self.max_drawdown = fs, max_drawdown
+    def __init__(self, records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None):
+        self.fs, self.max_drawdown, self.policy = fs, max_drawdown, policy
         self.floors: dict[str, _Floor] = {}
         for f in FLOORS:
             fl = _Floor(f, fs.capital(f), sorted((r for r in records if r.floor == f), key=lambda r: r.id))
             fl.dates = _timeline(fl.records)
-            _matrices(fl, fs, max_drawdown)
-            _run_floor(fl, fs)
             self.floors[f] = fl
+        starts = [fl.dates[0] for fl in self.floors.values() if fl.dates]
+        self.start = min(starts) if starts else None
+        capital = sum(fl.capital for fl in self.floors.values())
+        for fl in self.floors.values():
+            _matrices(fl, fs, max_drawdown, policy)
+            _run_floor(fl, fs, policy, self.start, capital)
         self._strategies: dict[str, dict] = {}
         self._traders: dict[str, dict] = {}
         for fl in self.floors.values():
@@ -556,5 +633,5 @@ class Book:
         return x['_created'] if x else None
 
 
-def build_book(records: list[Record], fs: FundSettings, max_drawdown: float) -> Book:
-    return Book(records, fs, max_drawdown)
+def build_book(records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None) -> Book:
+    return Book(records, fs, max_drawdown, policy)
