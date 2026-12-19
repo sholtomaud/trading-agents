@@ -3,7 +3,15 @@
  * page's base URL; `fetch` is injectable so this runs under `node --test`.
  */
 import type {
+  Alert,
   Candidate,
+  Directive,
+  DirectiveIn,
+  DirectiveState,
+  GlossaryEntry,
+  Headline,
+  RunwayHistory,
+  Treasury,
   Event,
   FloorDetail,
   FloorSnapshot,
@@ -27,6 +35,23 @@ import type {
  */
 export type Loaded<T> = { state: 'ok'; data: T } | { state: 'starting' } | { state: 'missing' } | { state: 'offline' };
 
+/** A write's outcome: like `Loaded`, plus `invalid` for a 422 with the server's reason. */
+export type Sent<T> = Loaded<T> | { state: 'invalid'; message: string };
+
+/** The reason in a 422 body: FastAPI's string `detail`, or pydantic's list of field errors. */
+export function validationMessage(body: unknown): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail.map((d: { loc?: unknown[]; msg?: string }) => {
+      const loc = (d.loc ?? []).filter((x) => x !== 'body').join('.');
+      return loc ? `${loc}: ${d.msg ?? 'invalid'}` : (d.msg ?? 'invalid');
+    });
+    if (parts.length) return parts.join('; ');
+  }
+  return 'The server refused the request as invalid.';
+}
+
 export interface StrategyFilter {
   floor?: string;
   status?: string;
@@ -46,13 +71,18 @@ interface ResponseLike {
   status: number;
   json(): Promise<unknown>;
 }
-export type FetchLike = (url: string) => Promise<ResponseLike>;
+export interface RequestInitLike {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+export type FetchLike = (url: string, init?: RequestInitLike) => Promise<ResponseLike>;
 
 export class Api {
   private readonly base: string;
   private readonly fetch: FetchLike;
 
-  constructor(baseURI: string, fetchImpl: FetchLike = (url) => globalThis.fetch(url)) {
+  constructor(baseURI: string, fetchImpl: FetchLike = (url, init) => globalThis.fetch(url, init)) {
     this.base = baseURI;
     this.fetch = fetchImpl;
   }
@@ -150,5 +180,69 @@ export class Api {
   /** The header ticker's symbols and latest prices (display only). */
   ticker(): Promise<Loaded<Ticker>> {
     return this.load<Ticker>('api/ticker');
+  }
+
+  /** POSTs JSON; says why when there is no result, including the reason for a 422. */
+  private async send<T>(path: string, body?: unknown): Promise<Sent<T>> {
+    try {
+      const init: RequestInitLike = { method: 'POST' };
+      if (body !== undefined) {
+        init.headers = { 'Content-Type': 'application/json' };
+        init.body = JSON.stringify(body);
+      }
+      const res = await this.fetch(new URL(path, this.base).href, init);
+      if (res.status === 422) {
+        let parsed: unknown = null;
+        try {
+          parsed = await res.json();
+        } catch {
+          // no body: the generic message below
+        }
+        return { state: 'invalid', message: validationMessage(parsed) };
+      }
+      if (res.status === 503) return { state: 'starting' };
+      if (res.status === 404) return { state: 'missing' };
+      if (!res.ok) return { state: 'offline' };
+      return { state: 'ok', data: (await res.json()) as T };
+    } catch {
+      return { state: 'offline' };
+    }
+  }
+
+  /** The CEO's five numbers and the alerts open now. */
+  headline(): Promise<Loaded<Headline>> {
+    return this.load<Headline>('api/headline');
+  }
+
+  /** Costs (real) against trading income (paper), the reserve and the cost ratio. */
+  treasury(): Promise<Loaded<Treasury>> {
+    return this.load<Treasury>('api/treasury');
+  }
+
+  /** The latest runway forecast and how earlier nightly forecasts moved. */
+  runway(): Promise<Loaded<RunwayHistory>> {
+    return this.load<RunwayHistory>('api/runway');
+  }
+
+  alerts({ openOnly = false }: { openOnly?: boolean } = {}): Promise<Loaded<Alert[]>> {
+    return this.load<Alert[]>(`api/alerts?open_only=${openOnly}`);
+  }
+
+  directives(): Promise<Loaded<DirectiveState>> {
+    return this.load<DirectiveState>('api/directives');
+  }
+
+  /** Issues a directive; it applies from the next decision point. */
+  issueDirective(body: DirectiveIn): Promise<Sent<Directive>> {
+    return this.send<Directive>('api/directives', body);
+  }
+
+  revokeDirective(id: number): Promise<Sent<Directive>> {
+    return this.send<Directive>(`api/directives/${encodeURIComponent(String(id))}/revoke`);
+  }
+
+  /** Every indicator and measure the app shows, defined once. */
+  glossary(): Promise<Loaded<GlossaryEntry[]>> {
+    return this.load<GlossaryEntry[]>('api/glossary');
   }
 }
