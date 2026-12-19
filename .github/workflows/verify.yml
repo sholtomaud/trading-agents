@@ -36,7 +36,7 @@ jobs:
           fi
 
       - name: Cryptographic PR tamper gate
-        uses: sholtomaud/agentic-uplift/actions/proof-gate@cd50dbde07f80ad81f470bad8843b75b4da52cfd # main 2026-12-01 (no release tags yet)
+        uses: sholtomaud/agentic-uplift/actions/proof-gate@b6e3331f7765c3322263be744707af3447b9b7f2 # main 2026-12-19 (no release tags yet); reads the schema 2 (SHA-384) lock
         with:
           base-ref: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD' }}
           allow-test-change: ${{ contains(github.event.pull_request.labels.*.name, 'allow-test-change') }}
