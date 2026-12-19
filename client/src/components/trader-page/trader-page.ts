@@ -2,8 +2,8 @@ import type { Holding, Trader } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e, money, trend } from '../../services/format.ts';
-import { ddText, floorLabel, holdingsText, loadMessage, pctPoints, shareText, styleLabel } from '../../services/pool-view.ts';
-import { sharpe } from '../../services/trainees-view.ts';
+import { floorLabel, holdingsText, loadMessage, shareText, styleLabel } from '../../services/pool-view.ts';
+import { traderTiles } from '../../services/page-views.ts';
 import '../line-chart/line-chart.ts';
 import type { LineChart } from '../line-chart/line-chart.ts';
 import { messageHtml, tilesHtml } from '../pool-markup.ts';
@@ -66,17 +66,7 @@ export class TraderPage extends BaseComponent {
       `<a href="/floors/${encodeURIComponent(t.floor)}">${e(floorLabel(t.floor))} floor</a> · trader`;
     this.querySelector('.tp-style')!.innerHTML = `<strong>Style: ${e(styleLabel(t.style))}.</strong> ${e(t.style_description)}`;
     const f = t.forward;
-    this.querySelector('.tp-tiles')!.innerHTML = tilesHtml(
-      [
-        { label: 'Capital', value: money(t.capital), sub: 'paper capital from the floor supervisor' },
-        { label: 'Share of floor', value: shareText(t.capital_share), sub: "of the floor's capital" },
-        { label: 'Equity now', value: money(t.equity_now), sub: `${f.days} forward days` },
-        { label: 'Forward return', value: pctPoints(f.return_pct), sub: 'after full costs', tone: tone(f.return_pct) },
-        { label: 'Sharpe', value: sharpe(f.sharpe), sub: 'forward, annualised' },
-        { label: 'Max drawdown', value: ddText(f.max_drawdown), sub: 'largest fall from a peak' },
-      ],
-      'tp-tile'
-    );
+    this.querySelector('.tp-tiles')!.innerHTML = tilesHtml(traderTiles(t), 'tp-tile');
 
     const chart = this.querySelector<LineChart>('.tp-chart')!;
     const has = t.equity.length >= 2;

@@ -2,12 +2,13 @@ import type { Treasury } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { Api } from '../../services/api.ts';
 import { ceoMessage } from '../../services/ceo-view.ts';
-import { escapeHtml as e, money, trend } from '../../services/format.ts';
+import { escapeHtml as e, money } from '../../services/format.ts';
 import { glossaryAttrs } from '../../services/glossary.ts';
-import { breakevenText, cashFlowSeries, costRatioText, costRows, reserveCoverage } from '../../services/treasury-view.ts';
+import { cashFlowSeries, costRows, reserveCoverage } from '../../services/treasury-view.ts';
 import '../line-chart/line-chart.ts';
 import type { LineChart } from '../line-chart/line-chart.ts';
 import { messageHtml } from '../pool-markup.ts';
+import { treasuryCashStats, treasurySolvencyStats } from '../../services/page-views.ts';
 import pool from '../../styles/pool.css?raw';
 import ceo from '../../styles/ceo.css?raw';
 import template from './treasury-page.html?raw';
@@ -76,25 +77,8 @@ export class TreasuryPage extends BaseComponent {
 
   private render(t: Treasury) {
     this.querySelector('.tr-paper-note')!.textContent = t.paper_note;
-    const net = t.net_cash_flow_30d;
-    this.querySelector('.tr-cash')!.innerHTML = statsHtml(
-      [
-        { label: 'Trading income', value: money(t.income_30d, { signed: true }), sub: 'what the strategies would have earned', basis: 'paper', glossary: 'trading_income', tone: trend(t.income_30d) },
-        { label: 'Costs', value: money(t.costs_30d), sub: `${money(t.costs_monthly)} a month expected`, basis: 'real', glossary: 'costs' },
-        { label: 'Net cash flow', value: money(net, { signed: true }), sub: 'income minus every cost', basis: 'paper', glossary: 'net_cash_flow', tone: trend(net) },
-        { label: 'Cost ratio', value: costRatioText(t.cost_ratio), sub: 'annual costs ÷ NAV (expense ratio)', basis: 'paper', glossary: 'cost_ratio' },
-        { label: 'Break-even return', value: breakevenText(t.breakeven_return_pct), sub: 'needed to cover costs', basis: 'paper', glossary: 'breakeven_return' },
-      ],
-      'tr-cash'
-    );
-    this.querySelector('.tr-solvency')!.innerHTML = statsHtml(
-      [
-        { label: 'NAV', value: money(t.nav), sub: 'fund equity after costs paid to date', basis: 'paper', glossary: 'nav' },
-        { label: 'Liquid', value: money(t.liquid), sub: 'cash plus positions exitable within a day', basis: 'paper', glossary: 'liquid' },
-        { label: 'Reserve required', value: money(t.reserve_required), sub: `${t.reserve_months} months of operating costs`, basis: 'real', glossary: 'reserve' },
-      ],
-      'tr-sol'
-    );
+    this.querySelector('.tr-cash')!.innerHTML = statsHtml(treasuryCashStats(t), 'tr-cash');
+    this.querySelector('.tr-solvency')!.innerHTML = statsHtml(treasurySolvencyStats(t), 'tr-sol');
 
     const c = reserveCoverage(t.liquid, t.reserve_required);
     const cov = this.querySelector<HTMLElement>('.coverage')!;

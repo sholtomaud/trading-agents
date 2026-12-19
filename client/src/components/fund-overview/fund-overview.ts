@@ -10,10 +10,10 @@ import {
   labPulseItems,
   loadMessage,
   pctPoints,
-  ppText,
   rankFloors,
 } from '../../services/pool-view.ts';
 import { sharpe } from '../../services/trainees-view.ts';
+import { fundTiles } from '../../services/page-views.ts';
 import '../line-chart/line-chart.ts';
 import '../leaderboard-table/leaderboard-table.ts';
 import '../trial-sparkline/trial-sparkline.ts';
@@ -71,16 +71,7 @@ export class FundOverview extends BaseComponent {
 
   private render(f: Fund) {
     const ret = f.forward.return_pct;
-    this.querySelector('.fo-tiles')!.innerHTML = tilesHtml(
-      [
-        { label: 'Fund equity', value: money(f.equity_now), sub: `on ${money(f.capital)} paper capital`, glossary: 'equity' },
-        { label: 'Forward return', value: pctPoints(ret), sub: f.as_of ? `to the close of ${f.as_of.slice(0, 10)}` : 'no complete day yet', tone: tone(ret), glossary: 'forward_return' },
-        { label: 'Forward Sharpe', value: sharpe(f.forward.sharpe), sub: `annualised, ${f.forward.days} forward days`, glossary: 'sharpe' },
-        { label: 'Max drawdown', value: ddText(f.forward.max_drawdown), sub: 'largest fall from a peak', glossary: 'max_drawdown' },
-        { label: 'vs buy & hold', value: ppText(f.forward.vs_benchmark_pct), sub: 'same days, same costs', tone: tone(f.forward.vs_benchmark_pct), glossary: 'vs_benchmark' },
-      ],
-      'fo-tile'
-    );
+    this.querySelector('.fo-tiles')!.innerHTML = tilesHtml(fundTiles(f), 'fo-tile');
     this.renderFloors(rankFloors(f.floors));
 
     const series = curveSeries(f.curves).filter((s) => s.points.length >= 2);
