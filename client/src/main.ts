@@ -2,10 +2,15 @@ import './styles/global.css';
 import { Router } from './core/router/router.ts';
 import { floorSync, stream } from './app.ts';
 import './components/app-header/app-header.ts';
+import './components/glossary-tip/glossary-tip.ts';
 
 const router = Router.getInstance();
 router.notFound = 'not-found-page';
 router.registerRoute({ path: '/', component: 'home-page' });
+router.registerRoute({ path: '/ceo', component: 'ceo-page' });
+router.registerRoute({ path: '/ceo/treasury', component: 'treasury-page' });
+router.registerRoute({ path: '/ceo/runway', component: 'runway-page' });
+router.registerRoute({ path: '/ceo/directives', component: 'directives-page' });
 router.registerRoute({ path: '/floor', component: 'floor-page' });
 router.registerRoute({ path: '/floors/:id', component: 'floor-detail-page' });
 router.registerRoute({ path: '/strategies', component: 'strategies-page' });
@@ -17,6 +22,8 @@ router.registerRoute({ path: '/trials', component: 'trials-page' });
 router.registerRoute({ path: '/trials/:id', component: 'trial-page' });
 router.registerRoute({ path: '/risk', component: 'risk-page' });
 router.registerRoute({ path: '/events', component: 'events-page' });
+// The definition bubble for every [data-glossary] element on any page.
+document.body.append(document.createElement('glossary-tip'));
 router.start();
 stream.start();
 floorSync.start();

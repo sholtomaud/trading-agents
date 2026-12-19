@@ -1,0 +1,61 @@
+<div class="page-head">
+  <h1>Directives</h1>
+  <p data-testid="subtitle">Your instructions to every floor and agent: typed, versioned, never edited in place.</p>
+  <p class="ceo-links">
+    <a href="/ceo">Headline</a><a href="/ceo/treasury">Treasury</a><a href="/ceo/runway">Runway</a
+    ><a href="/ceo/directives" aria-current="page">Directives</a>
+  </p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner">
+    <strong>A directive applies from the next decision point (the next close or rebalance); it never changes past
+    results.</strong> Only typed directives are enforced; a note is shown to people and the assistant.
+  </p>
+
+  <section aria-labelledby="dr-list-title">
+    <h2 class="section-title" id="dr-list-title">Directives</h2>
+    <p class="lead">Active first; revoked and expired ones stay in the history, greyed.</p>
+    <div class="scroll"><table class="dr-list" aria-label="Directives"></table></div>
+    <p class="dr-revoke-message" data-testid="revoke-message" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="dr-breaches-title">
+    <h2 class="section-title" id="dr-breaches-title">Breaches</h2>
+    <p class="lead">Each time the fund broke a directive. An open breach counts against directive compliance on the headline.</p>
+    <div class="dr-breaches"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="dr-form-title">
+    <h2 class="section-title" id="dr-form-title">Issue a directive</h2>
+    <p class="lead">It applies from the next decision point and never changes past results.</p>
+    <form class="dr-form" novalidate aria-labelledby="dr-form-title">
+      <div class="grid">
+        <div class="field"><label for="dr-type">Type</label><select id="dr-type" name="type"></select></div>
+        <div class="field"><label for="dr-scope">Scope</label><select id="dr-scope" name="scope_kind"></select></div>
+        <div class="field scope-id" hidden>
+          <label for="dr-scope-id">Scope id</label><input id="dr-scope-id" name="scope_id" autocomplete="off" aria-describedby="dr-err-scope_id" />
+          <span class="err" id="dr-err-scope_id" data-for="scope_id"></span>
+        </div>
+      </div>
+      <p class="type-help" data-testid="type-help"></p>
+      <div class="grid params"></div>
+      <div class="field wide">
+        <label for="dr-reason">Reason, in your own words (required)</label>
+        <textarea id="dr-reason" name="reason" rows="2" aria-describedby="dr-err-reason"></textarea>
+        <span class="err" id="dr-err-reason" data-for="reason"></span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="dr-expires">Expires (optional, UTC date)</label>
+          <input id="dr-expires" name="expires" type="date" aria-describedby="dr-err-expires" />
+          <span class="err" id="dr-err-expires" data-for="expires"></span>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Issue directive</button>
+        <span class="form-message" data-testid="form-message" aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
+</div>

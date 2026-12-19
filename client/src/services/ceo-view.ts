@@ -113,3 +113,17 @@ export function activeDirectiveCount(s: DirectiveState): { active: number; enfor
     openBreaches: s.breaches.filter((b) => b.cleared_at === null).length,
   };
 }
+
+/** What a CEO page shows instead of data: 503 (treasury not running), 404 or no server. */
+export function ceoMessage(state: 'starting' | 'missing' | 'offline', what: string): { title: string; text: string } {
+  if (state === 'starting') {
+    return {
+      title: 'The treasury is not running yet',
+      text: `The server answered that the treasury is not running, so there is no ${what} to show yet. This page fills in by itself when it is ready.`,
+    };
+  }
+  if (state === 'missing') {
+    return { title: `No ${what} on this server`, text: `This server does not offer the ${what} yet (HTTP 404). It may be an older version.` };
+  }
+  return { title: 'Server unreachable', text: 'Could not reach the agent server. Retrying…' };
+}

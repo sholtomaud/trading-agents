@@ -1,0 +1,52 @@
+:host .tiles .tile .label {
+  position: relative;
+}
+
+:host .tile .badges {
+  display: flex;
+  gap: 4px;
+}
+
+:host .coverage {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  border-left: 3px solid var(--status, var(--border));
+}
+
+:host .coverage .label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:host .coverage .status {
+  color: var(--status);
+  background: color-mix(in srgb, var(--status) 14%, transparent);
+}
+
+:host .bar {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+:host .bar .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--status, var(--faint));
+}
+
+:host .coverage .sub {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+:host tfoot td {
+  font-weight: 650;
+}
