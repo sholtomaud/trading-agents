@@ -843,6 +843,260 @@
           }
         }
       }
+    },
+    "/api/headline": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Headline",
+        "description": "The CEO's headline: runway, net cash flow, drawdown against its limit, return against the\nbenchmark and directive compliance, with the alerts open now.",
+        "operationId": "get_headline_api_headline_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Headline"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/treasury": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Treasury",
+        "description": "Costs (real) against trading income (paper), the solvency reserve and the cost ratio.",
+        "operationId": "get_treasury_api_treasury_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Treasury"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runway": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Runway",
+        "description": "The latest Bayesian runway forecast and how earlier nightly forecasts moved.",
+        "operationId": "get_runway_api_runway_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunwayHistory"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Alerts",
+        "operationId": "get_alerts_api_alerts_get",
+        "parameters": [
+          {
+            "name": "open_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Open Only"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Alert"
+                  },
+                  "title": "Response Get Alerts Api Alerts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/directives": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Directives",
+        "operationId": "get_directives_api_directives_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectiveState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Post Directive",
+        "description": "Issue a directive. It applies from the next decision point and never changes past results.",
+        "operationId": "post_directive_api_directives_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectiveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Directive"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/directives/{directive_id}/revoke": {
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Revoke Directive",
+        "operationId": "revoke_directive_api_directives__directive_id__revoke_post",
+        "parameters": [
+          {
+            "name": "directive_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Directive Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Directive"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/glossary": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Glossary",
+        "description": "Every indicator and measure the app shows, defined once.",
+        "operationId": "get_glossary_api_glossary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GlossaryEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Get Glossary Api Glossary Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1092,6 +1346,71 @@
         "title": "AgentState",
         "description": "What one paper-trial agent is doing now, from its run document and the live prices."
       },
+      "Alert": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "critical"
+            ],
+            "title": "Level"
+          },
+          "indicator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "runway",
+                  "net_cash_flow",
+                  "drawdown",
+                  "return_vs_benchmark",
+                  "directives"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicator"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ts",
+          "level",
+          "indicator",
+          "message",
+          "cleared_at"
+        ],
+        "title": "Alert"
+      },
       "BacktestStats": {
         "properties": {
           "window_start": {
@@ -1323,6 +1642,342 @@
         ],
         "title": "Candidate",
         "description": "A frozen candidate definition as stored in velez-agent, without its genome."
+      },
+      "CashFlowPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income",
+            "description": "Trading income that day, USD (paper)"
+          },
+          "costs": {
+            "type": "number",
+            "title": "Costs",
+            "description": "Costs that day, USD (real or configured)"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "income",
+          "costs",
+          "net"
+        ],
+        "title": "CashFlowPoint"
+      },
+      "CostLine": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hosting",
+              "salary",
+              "tokens",
+              "compute",
+              "exchange_fees",
+              "funding",
+              "tax_provision",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "monthly": {
+            "type": "number",
+            "title": "Monthly",
+            "description": "Expected cost per month, USD"
+          },
+          "last_30d": {
+            "type": "number",
+            "title": "Last 30D",
+            "description": "Charged in the last 30 days, USD"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "config",
+              "metered",
+              "trades",
+              "estimate"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "monthly",
+          "last_30d",
+          "source"
+        ],
+        "title": "CostLine"
+      },
+      "Directive": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "solvency",
+              "long_hold",
+              "max_gross_leverage",
+              "max_drawdown",
+              "symbol_ban",
+              "family_ban",
+              "cost_budget",
+              "note"
+            ],
+            "title": "Type"
+          },
+          "scope_kind": {
+            "type": "string",
+            "enum": [
+              "fund",
+              "floor",
+              "trader",
+              "strategy",
+              "room"
+            ],
+            "title": "Scope Kind",
+            "default": "fund"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "The CEO's own words"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced",
+            "description": "False for notes: shown to people and the assistant, not enforced"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "What it does, in words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "scope_kind",
+          "scope_id",
+          "params",
+          "reason",
+          "expires_at",
+          "id",
+          "issued_at",
+          "revoked_at",
+          "active",
+          "enforced",
+          "summary"
+        ],
+        "title": "Directive"
+      },
+      "DirectiveBreach": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "directive_id": {
+            "type": "integer",
+            "title": "Directive Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "directive_id",
+          "ts",
+          "message",
+          "cleared_at"
+        ],
+        "title": "DirectiveBreach"
+      },
+      "DirectiveIn": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "solvency",
+              "long_hold",
+              "max_gross_leverage",
+              "max_drawdown",
+              "symbol_ban",
+              "family_ban",
+              "cost_budget",
+              "note"
+            ],
+            "title": "Type"
+          },
+          "scope_kind": {
+            "type": "string",
+            "enum": [
+              "fund",
+              "floor",
+              "trader",
+              "strategy",
+              "room"
+            ],
+            "title": "Scope Kind",
+            "default": "fund"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "The CEO's own words"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "reason"
+        ],
+        "title": "DirectiveIn",
+        "description": "POST /api/directives: a new directive. It applies from the next decision point."
+      },
+      "DirectiveState": {
+        "properties": {
+          "directives": {
+            "items": {
+              "$ref": "#/components/schemas/Directive"
+            },
+            "type": "array",
+            "title": "Directives",
+            "description": "Most recent first, revoked ones included"
+          },
+          "breaches": {
+            "items": {
+              "$ref": "#/components/schemas/DirectiveBreach"
+            },
+            "type": "array",
+            "title": "Breaches",
+            "description": "Most recent first, at most 100"
+          }
+        },
+        "type": "object",
+        "required": [
+          "directives",
+          "breaches"
+        ],
+        "title": "DirectiveState"
       },
       "Event": {
         "properties": {
@@ -2300,6 +2955,53 @@
         ],
         "title": "GateSetting"
       },
+      "GlossaryEntry": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "term",
+          "definition",
+          "formula",
+          "unit"
+        ],
+        "title": "GlossaryEntry"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2312,6 +3014,49 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Headline": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/Indicator"
+            },
+            "type": "array",
+            "title": "Indicators"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array",
+            "title": "Alerts"
+          },
+          "paper_note": {
+            "type": "string",
+            "title": "Paper Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "indicators",
+          "alerts",
+          "paper_note"
+        ],
+        "title": "Headline",
+        "description": "GET /api/headline: the CEO's five numbers and the alerts that are open now."
       },
       "HeartbeatData": {
         "properties": {},
@@ -2377,6 +3122,112 @@
           "weight"
         ],
         "title": "Holding"
+      },
+      "Indicator": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "runway",
+              "net_cash_flow",
+              "drawdown",
+              "return_vs_benchmark",
+              "directives"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_text": {
+            "type": "string",
+            "title": "Value Text",
+            "description": "The value as the page shows it, e.g. \"14 months (8 to 24)\""
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "One line under the value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "critical",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trend",
+            "description": "Since the previous day; null without one"
+          },
+          "better": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Better",
+            "description": "Which direction is good"
+          },
+          "paper": {
+            "type": "boolean",
+            "title": "Paper",
+            "description": "True when the number rests on paper trading income"
+          },
+          "glossary": {
+            "type": "string",
+            "title": "Glossary",
+            "description": "Key of its glossary entry"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link",
+            "description": "The page to drill into"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value",
+          "value_text",
+          "detail",
+          "status",
+          "trend",
+          "better",
+          "paper",
+          "glossary",
+          "link"
+        ],
+        "title": "Indicator"
       },
       "LabAgentDetail": {
         "properties": {
@@ -4382,6 +5233,164 @@
         ],
         "title": "RiskLimits"
       },
+      "RunwayBandPoint": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month",
+            "description": "Months from now"
+          },
+          "p10": {
+            "type": "number",
+            "title": "P10"
+          },
+          "p50": {
+            "type": "number",
+            "title": "P50"
+          },
+          "p90": {
+            "type": "number",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "p10",
+          "p50",
+          "p90"
+        ],
+        "title": "RunwayBandPoint"
+      },
+      "RunwayForecast": {
+        "properties": {
+          "run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Run At"
+          },
+          "horizon_months": {
+            "type": "integer",
+            "title": "Horizon Months"
+          },
+          "median_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Months",
+            "description": "Null: the median path survives the whole horizon"
+          },
+          "p10_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10 Months",
+            "description": "Pessimistic: 10% of paths close before this"
+          },
+          "p90_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Months"
+          },
+          "p_close_12m": {
+            "type": "number",
+            "title": "P Close 12M",
+            "description": "Share of simulated paths that close within 12 months, 0 to 1"
+          },
+          "evidence_days": {
+            "type": "integer",
+            "title": "Evidence Days",
+            "description": "Forward paper days behind the posterior"
+          },
+          "paths": {
+            "type": "integer",
+            "title": "Paths"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "prior": {
+            "type": "string",
+            "title": "Prior",
+            "description": "The prior, in words"
+          },
+          "band": {
+            "items": {
+              "$ref": "#/components/schemas/RunwayBandPoint"
+            },
+            "type": "array",
+            "title": "Band",
+            "description": "Fund capital by month: 10th, 50th and 90th percentile"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "Why the band is as wide as it is, in words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_at",
+          "horizon_months",
+          "median_months",
+          "p10_months",
+          "p90_months",
+          "p_close_12m",
+          "evidence_days",
+          "paths",
+          "seed",
+          "prior",
+          "band",
+          "note"
+        ],
+        "title": "RunwayForecast",
+        "description": "The Bayesian runway: months until the fund can no longer cover its costs."
+      },
+      "RunwayHistory": {
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunwayForecast"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/RunwayForecast"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Earlier nightly forecasts, most recent first, at most 60 (their band lists are empty)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latest",
+          "history"
+        ],
+        "title": "RunwayHistory"
+      },
       "SnapshotData": {
         "properties": {
           "server_id": {
@@ -5416,6 +6425,121 @@
           "spark"
         ],
         "title": "TraderSummary"
+      },
+      "Treasury": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "nav": {
+            "type": "number",
+            "title": "Nav",
+            "description": "Fund equity (paper) after costs paid to date, USD"
+          },
+          "liquid": {
+            "type": "number",
+            "title": "Liquid",
+            "description": "Cash plus positions that can be exited within a day, USD"
+          },
+          "reserve_required": {
+            "type": "number",
+            "title": "Reserve Required",
+            "description": "What the solvency directive requires to be liquid, USD"
+          },
+          "reserve_months": {
+            "type": "number",
+            "title": "Reserve Months",
+            "description": "Months of operating costs the reserve covers"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostLine"
+            },
+            "type": "array",
+            "title": "Costs"
+          },
+          "costs_monthly": {
+            "type": "number",
+            "title": "Costs Monthly"
+          },
+          "income_30d": {
+            "type": "number",
+            "title": "Income 30D",
+            "description": "Trading income in the last 30 days, USD (paper)"
+          },
+          "costs_30d": {
+            "type": "number",
+            "title": "Costs 30D"
+          },
+          "net_cash_flow_30d": {
+            "type": "number",
+            "title": "Net Cash Flow 30D"
+          },
+          "cost_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Ratio",
+            "description": "Annual costs as a share of NAV (expense-ratio equivalent)"
+          },
+          "breakeven_return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breakeven Return Pct",
+            "description": "Annual return needed to cover costs, percent"
+          },
+          "cash_flow": {
+            "items": {
+              "$ref": "#/components/schemas/CashFlowPoint"
+            },
+            "type": "array",
+            "title": "Cash Flow",
+            "description": "Daily, oldest first, at most 365"
+          },
+          "paper_note": {
+            "type": "string",
+            "title": "Paper Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "nav",
+          "liquid",
+          "reserve_required",
+          "reserve_months",
+          "costs",
+          "costs_monthly",
+          "income_30d",
+          "costs_30d",
+          "net_cash_flow_30d",
+          "cost_ratio",
+          "breakeven_return_pct",
+          "cash_flow",
+          "paper_note"
+        ],
+        "title": "Treasury",
+        "description": "GET /api/treasury: what the fund earns, what it spends, and whether it can pay its bills."
       },
       "Trial": {
         "properties": {

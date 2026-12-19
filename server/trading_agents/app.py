@@ -17,7 +17,8 @@ from . import floor as F
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
-from .models import (Candidate, Event, FloorDetail, FloorName, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
+from .models import (Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, Treasury,
+                     Alert, Candidate, Event, FloorDetail, FloorName, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
@@ -40,6 +41,7 @@ class Context:
     lab: Any = None    # lab.rooms.Lab when [lab] enabled = true (set by __main__.build)
     fund: Any = None   # the strategy pool, traders, floors and fund (docs/rooms-plan.md, "Strategy pool")
     ticker: Any = None # the header ticker's latest prices
+    ceo: Any = None    # treasury, runway, headline, alerts, directives (docs/ceo-plan.md)
 
     def status(self) -> Status:
         return Status(version=__version__, started_at=self.started_at, data_as_of=self.source.data_as_of(),
@@ -250,6 +252,55 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         if ctx.ticker is None:
             return Ticker(feed=ctx.feed, items=[])
         return Ticker.model_validate(ctx.ticker.snapshot(ctx.feed))
+
+    def ceo_or_503() -> Any:
+        if ctx.ceo is None:
+            raise HTTPException(503, 'the treasury is not running')
+        return ctx.ceo
+
+    @app.get('/api/headline', response_model=Headline, tags=['ceo'])
+    def get_headline() -> Headline:
+        """The CEO's headline: runway, net cash flow, drawdown against its limit, return against the
+        benchmark and directive compliance, with the alerts open now."""
+        return Headline.model_validate(ceo_or_503().headline())
+
+    @app.get('/api/treasury', response_model=Treasury, tags=['ceo'])
+    def get_treasury() -> Treasury:
+        """Costs (real) against trading income (paper), the solvency reserve and the cost ratio."""
+        return Treasury.model_validate(ceo_or_503().treasury())
+
+    @app.get('/api/runway', response_model=RunwayHistory, tags=['ceo'])
+    def get_runway() -> RunwayHistory:
+        """The latest Bayesian runway forecast and how earlier nightly forecasts moved."""
+        return RunwayHistory.model_validate(ceo_or_503().runway())
+
+    @app.get('/api/alerts', response_model=list[Alert], tags=['ceo'])
+    def get_alerts(open_only: bool = False, limit: int = Query(100, ge=1, le=500)) -> list[Alert]:
+        return [Alert.model_validate(a) for a in ceo_or_503().alerts(open_only=open_only, limit=limit)]
+
+    @app.get('/api/directives', response_model=DirectiveState, tags=['ceo'])
+    def get_directives() -> DirectiveState:
+        return DirectiveState.model_validate(ceo_or_503().directives())
+
+    @app.post('/api/directives', response_model=Directive, status_code=201, tags=['ceo'])
+    def post_directive(body: DirectiveIn) -> Directive:
+        """Issue a directive. It applies from the next decision point and never changes past results."""
+        try:
+            return Directive.model_validate(ceo_or_503().issue(body))
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+
+    @app.post('/api/directives/{directive_id}/revoke', response_model=Directive, tags=['ceo'])
+    def revoke_directive(directive_id: int) -> Directive:
+        d = ceo_or_503().revoke(directive_id)
+        if d is None:
+            raise HTTPException(404, f'no directive {directive_id}')
+        return Directive.model_validate(d)
+
+    @app.get('/api/glossary', response_model=list[GlossaryEntry], tags=['ceo'])
+    def get_glossary() -> list[GlossaryEntry]:
+        """Every indicator and measure the app shows, defined once."""
+        return [GlossaryEntry.model_validate(g) for g in ceo_or_503().glossary()]
 
     @app.get('/asyncapi.json', include_in_schema=False)
     def get_asyncapi() -> JSONResponse:

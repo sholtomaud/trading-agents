@@ -35,6 +35,15 @@ export interface AgentState {
   drawdown: number | null;
 }
 
+export interface Alert {
+  id: number;
+  ts: string;
+  level: "warn" | "critical";
+  indicator: "runway" | "net_cash_flow" | "drawdown" | "return_vs_benchmark" | "directives" | null;
+  message: string;
+  cleared_at: string | null;
+}
+
 /** The test-window result the strategy was frozen on. Never used to rank. */
 export interface BacktestStats {
   window_start: string | null;
@@ -70,6 +79,69 @@ export interface Candidate {
   trial_start: string;
   why: string;
   [key: string]: unknown;
+}
+
+export interface CashFlowPoint {
+  date: string;
+  /** Trading income that day, USD (paper) */
+  income: number;
+  /** Costs that day, USD (real or configured) */
+  costs: number;
+  net: number;
+}
+
+export interface CostLine {
+  kind: "hosting" | "salary" | "tokens" | "compute" | "exchange_fees" | "funding" | "tax_provision" | "other";
+  label: string;
+  /** Expected cost per month, USD */
+  monthly: number;
+  /** Charged in the last 30 days, USD */
+  last_30d: number;
+  source: "config" | "metered" | "trades" | "estimate";
+}
+
+export interface Directive {
+  type: "solvency" | "long_hold" | "max_gross_leverage" | "max_drawdown" | "symbol_ban" | "family_ban" | "cost_budget" | "note";
+  scope_kind: "fund" | "floor" | "trader" | "strategy" | "room";
+  scope_id: string | null;
+  params: Record<string, unknown>;
+  /** The CEO's own words */
+  reason: string;
+  expires_at: string | null;
+  id: number;
+  issued_at: string;
+  revoked_at: string | null;
+  active: boolean;
+  /** False for notes: shown to people and the assistant, not enforced */
+  enforced: boolean;
+  /** What it does, in words */
+  summary: string;
+}
+
+export interface DirectiveBreach {
+  id: number;
+  directive_id: number;
+  ts: string;
+  message: string;
+  cleared_at: string | null;
+}
+
+/** POST /api/directives: a new directive. It applies from the next decision point. */
+export interface DirectiveIn {
+  type: "solvency" | "long_hold" | "max_gross_leverage" | "max_drawdown" | "symbol_ban" | "family_ban" | "cost_budget" | "note";
+  scope_kind?: "fund" | "floor" | "trader" | "strategy" | "room";
+  scope_id?: string | null;
+  params?: Record<string, unknown>;
+  /** The CEO's own words */
+  reason: string;
+  expires_at?: string | null;
+}
+
+export interface DirectiveState {
+  /** Most recent first, revoked ones included */
+  directives: Directive[];
+  /** Most recent first, at most 100 */
+  breaches: DirectiveBreach[];
 }
 
 export interface Event {
@@ -246,8 +318,24 @@ export interface GateSetting {
   reason: string | null;
 }
 
+export interface GlossaryEntry {
+  key: string;
+  term: string;
+  definition: string;
+  formula: string | null;
+  unit: string | null;
+}
+
 export interface HTTPValidationError {
   detail?: ValidationError[];
+}
+
+/** GET /api/headline: the CEO's five numbers and the alerts that are open now. */
+export interface Headline {
+  as_of: string | null;
+  indicators: Indicator[];
+  alerts: Alert[];
+  paper_note: string;
 }
 
 export type HeartbeatData = Record<string, unknown>;
@@ -264,6 +352,27 @@ export interface Holding {
   strategy_id: string;
   strategy_name: string;
   weight: number;
+}
+
+export interface Indicator {
+  key: "runway" | "net_cash_flow" | "drawdown" | "return_vs_benchmark" | "directives";
+  label: string;
+  value: number | null;
+  /** The value as the page shows it, e.g. "14 months (8 to 24)" */
+  value_text: string;
+  /** One line under the value */
+  detail: string;
+  status: "ok" | "warn" | "critical" | "unknown";
+  /** Since the previous day; null without one */
+  trend: "up" | "down" | "flat" | null;
+  /** Which direction is good */
+  better: "up" | "down";
+  /** True when the number rests on paper trading income */
+  paper: boolean;
+  /** Key of its glossary entry */
+  glossary: string;
+  /** The page to drill into */
+  link: string;
 }
 
 export interface LabAgentDetail {
@@ -644,6 +753,43 @@ export interface RiskLimits {
   max_floor_drawdown: number;
 }
 
+export interface RunwayBandPoint {
+  /** Months from now */
+  month: number;
+  p10: number;
+  p50: number;
+  p90: number;
+}
+
+/** The Bayesian runway: months until the fund can no longer cover its costs. */
+export interface RunwayForecast {
+  run_at: string;
+  horizon_months: number;
+  /** Null: the median path survives the whole horizon */
+  median_months: number | null;
+  /** Pessimistic: 10% of paths close before this */
+  p10_months: number | null;
+  p90_months: number | null;
+  /** Share of simulated paths that close within 12 months, 0 to 1 */
+  p_close_12m: number;
+  /** Forward paper days behind the posterior */
+  evidence_days: number;
+  paths: number;
+  seed: number;
+  /** The prior, in words */
+  prior: string;
+  /** Fund capital by month: 10th, 50th and 90th percentile */
+  band: RunwayBandPoint[];
+  /** Why the band is as wide as it is, in words */
+  note: string;
+}
+
+export interface RunwayHistory {
+  latest: RunwayForecast | null;
+  /** Earlier nightly forecasts, most recent first, at most 60 (their band lists are empty) */
+  history: RunwayForecast[];
+}
+
 export interface SnapshotData {
   server_id: string;
   status: Status;
@@ -829,6 +975,32 @@ export interface TraderSummary {
   forward: ForwardStats;
   holdings: Holding[];
   spark: number[];
+}
+
+/** GET /api/treasury: what the fund earns, what it spends, and whether it can pay its bills. */
+export interface Treasury {
+  as_of: string | null;
+  /** Fund equity (paper) after costs paid to date, USD */
+  nav: number;
+  /** Cash plus positions that can be exited within a day, USD */
+  liquid: number;
+  /** What the solvency directive requires to be liquid, USD */
+  reserve_required: number;
+  /** Months of operating costs the reserve covers */
+  reserve_months: number;
+  costs: CostLine[];
+  costs_monthly: number;
+  /** Trading income in the last 30 days, USD (paper) */
+  income_30d: number;
+  costs_30d: number;
+  net_cash_flow_30d: number;
+  /** Annual costs as a share of NAV (expense-ratio equivalent) */
+  cost_ratio: number | null;
+  /** Annual return needed to cover costs, percent */
+  breakeven_return_pct: number | null;
+  /** Daily, oldest first, at most 365 */
+  cash_flow: CashFlowPoint[];
+  paper_note: string;
 }
 
 /** One frozen candidate on forward paper trial. */

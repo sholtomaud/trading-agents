@@ -790,3 +790,152 @@ class Ticker(Model):
     """GET /api/ticker: the header ticker's symbols and latest prices (display only)."""
     feed: FeedState
     items: list[TickerItem]
+
+
+# -- the CEO's view: treasury, runway, headline, alerts, directives (docs/ceo-plan.md) -------------
+# Costs are real money; trading income is paper until there is real capital. The two are kept as
+# separate lines and every screen says which is which.
+
+CostKind = Literal['hosting', 'salary', 'tokens', 'compute', 'exchange_fees', 'funding', 'tax_provision', 'other']
+
+
+class CostLine(Model):
+    kind: CostKind
+    label: str
+    monthly: float = Field(description='Expected cost per month, USD')
+    last_30d: float = Field(description='Charged in the last 30 days, USD')
+    source: Literal['config', 'metered', 'trades', 'estimate']
+
+
+class CashFlowPoint(Model):
+    date: dt.date
+    income: float = Field(description='Trading income that day, USD (paper)')
+    costs: float = Field(description='Costs that day, USD (real or configured)')
+    net: float
+
+
+class Treasury(Model):
+    """GET /api/treasury: what the fund earns, what it spends, and whether it can pay its bills."""
+    as_of: dt.date | None
+    nav: float = Field(description='Fund equity (paper) after costs paid to date, USD')
+    liquid: float = Field(description='Cash plus positions that can be exited within a day, USD')
+    reserve_required: float = Field(description='What the solvency directive requires to be liquid, USD')
+    reserve_months: float = Field(description='Months of operating costs the reserve covers')
+    costs: list[CostLine]
+    costs_monthly: float
+    income_30d: float = Field(description='Trading income in the last 30 days, USD (paper)')
+    costs_30d: float
+    net_cash_flow_30d: float
+    cost_ratio: float | None = Field(description='Annual costs as a share of NAV (expense-ratio equivalent)')
+    breakeven_return_pct: float | None = Field(description='Annual return needed to cover costs, percent')
+    cash_flow: list[CashFlowPoint] = Field(description='Daily, oldest first, at most 365')
+    paper_note: str
+
+
+class RunwayBandPoint(Model):
+    month: int = Field(description='Months from now')
+    p10: float
+    p50: float
+    p90: float
+
+
+class RunwayForecast(Model):
+    """The Bayesian runway: months until the fund can no longer cover its costs."""
+    run_at: dt.datetime
+    horizon_months: int
+    median_months: float | None = Field(description='Null: the median path survives the whole horizon')
+    p10_months: float | None = Field(description='Pessimistic: 10% of paths close before this')
+    p90_months: float | None
+    p_close_12m: float = Field(description='Share of simulated paths that close within 12 months, 0 to 1')
+    evidence_days: int = Field(description='Forward paper days behind the posterior')
+    paths: int
+    seed: int
+    prior: str = Field(description='The prior, in words')
+    band: list[RunwayBandPoint] = Field(description='Fund capital by month: 10th, 50th and 90th percentile')
+    note: str = Field(description='Why the band is as wide as it is, in words')
+
+
+class RunwayHistory(Model):
+    latest: RunwayForecast | None
+    history: list[RunwayForecast] = Field(description='Earlier nightly forecasts, most recent first, at most 60 '
+                                                      '(their band lists are empty)')
+
+
+IndicatorKey = Literal['runway', 'net_cash_flow', 'drawdown', 'return_vs_benchmark', 'directives']
+Level = Literal['ok', 'warn', 'critical', 'unknown']
+
+
+class Indicator(Model):
+    key: IndicatorKey
+    label: str
+    value: float | None
+    value_text: str = Field(description='The value as the page shows it, e.g. "14 months (8 to 24)"')
+    detail: str = Field(description='One line under the value')
+    status: Level
+    trend: Literal['up', 'down', 'flat'] | None = Field(description='Since the previous day; null without one')
+    better: Literal['up', 'down'] = Field(description='Which direction is good')
+    paper: bool = Field(description='True when the number rests on paper trading income')
+    glossary: str = Field(description='Key of its glossary entry')
+    link: str = Field(description='The page to drill into')
+
+
+class Alert(Model):
+    id: int
+    ts: dt.datetime
+    level: Literal['warn', 'critical']
+    indicator: IndicatorKey | None
+    message: str
+    cleared_at: dt.datetime | None
+
+
+class Headline(Model):
+    """GET /api/headline: the CEO's five numbers and the alerts that are open now."""
+    as_of: dt.date | None
+    indicators: list[Indicator]
+    alerts: list[Alert]
+    paper_note: str
+
+
+DirectiveType = Literal['solvency', 'long_hold', 'max_gross_leverage', 'max_drawdown', 'symbol_ban', 'family_ban',
+                        'cost_budget', 'note']
+ScopeKind = Literal['fund', 'floor', 'trader', 'strategy', 'room']
+
+
+class DirectiveIn(Model):
+    """POST /api/directives: a new directive. It applies from the next decision point."""
+    type: DirectiveType
+    scope_kind: ScopeKind = 'fund'
+    scope_id: str | None = None
+    params: dict[str, Any] = {}
+    reason: str = Field(description='The CEO\'s own words')
+    expires_at: dt.datetime | None = None
+
+
+class Directive(DirectiveIn):
+    id: int
+    issued_at: dt.datetime
+    revoked_at: dt.datetime | None
+    active: bool
+    enforced: bool = Field(description='False for notes: shown to people and the assistant, not enforced')
+    summary: str = Field(description='What it does, in words')
+
+
+class DirectiveBreach(Model):
+    id: int
+    directive_id: int
+    ts: dt.datetime
+    message: str
+    cleared_at: dt.datetime | None
+
+
+class DirectiveState(Model):
+    directives: list[Directive] = Field(description='Most recent first, revoked ones included')
+    breaches: list[DirectiveBreach] = Field(description='Most recent first, at most 100')
+
+
+class GlossaryEntry(Model):
+    key: str
+    term: str
+    definition: str
+    formula: str | None
+    unit: str | None
