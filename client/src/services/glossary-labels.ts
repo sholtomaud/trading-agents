@@ -150,12 +150,20 @@ export const LABEL_KEYS: Record<string, string> = {
   'Candidate': 'candidate',
   'Candidates': 'candidate',
   'Window': 'window',
+  'Train window': 'window',
+  'Validation window': 'window',
+  'Validation gate': 'validation_sharpe',
+  'Graduation gate': 'gate',
+  'Evaluations': 'trials',
+  'Stage': 'gate',
+  'Trainee': 'trainee',
+  'Share of its capital': 'capital_share',
 };
 
 /** Labels that name a row or a column of names, not an indicator: no bubble. */
 export const PLAIN = new Set(
   ['Date', 'Value', 'Kind', 'Side', 'Entry', 'Exit', 'Bar', 'Strategy name', 'Name', 'Issued', 'Expires',
-    'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event'].map((s) => s.toLowerCase())
+    'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates'].map((s) => s.toLowerCase())
 );
 
 const INDEX = new Map(Object.entries(LABEL_KEYS).map(([label, key]) => [norm(label), key]));

@@ -69,5 +69,11 @@ test.describe('every label has a definition (lab)', () => {
     await page.locator('main a[href^="/trainees/"]').first().click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await check(page, 'a trainee', keys);
+    await open(page, '/strategies/candidates');
+    await expect(page.getByRole('table', { name: 'Candidates', exact: true })).toBeVisible();
+    await check(page, '/strategies/candidates', keys);
+    await page.getByRole('table', { name: 'Candidates', exact: true }).locator('tbody tr').first().getByRole('link').first().click();
+    await expect(page.getByRole('table', { name: 'Parameters' })).toBeVisible();
+    await check(page, 'a candidate', keys);
   });
 });
