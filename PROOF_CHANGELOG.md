@@ -100,3 +100,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds new tests for the treasury, runway forecast, headline, alerts, directives, glossary, lock order and the CEO pages, and re-records screenshot baselines because the header gained a CEO tab. No sealed test was changed.
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+
+## 2026-12-20T23:23:38Z — `f1be6a3` (PASS)
+
+- **Commit:** `f1be6a3`
+- **Timestamp:** `2026-12-20T23:23:38Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `c2144bd46c0e06ff899557b8a42f0964641edc4df313a9d6a213ec38dfcf436cde013916b5822fede2531accd6dfe5c5`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the assistant, its tools, the MCP server, page context and the drill-down map, and re-records screenshot baselines because the header gained the Map tab and the Ask button. No sealed test was changed.
+- **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+- **Attestation SHA-384:** `bd7dc102877f63fd47f590abd0dc915d103a0f14cd4fd01dcabd6a79f00bfd36296645c9826d62c329c075b92a5fd293`
