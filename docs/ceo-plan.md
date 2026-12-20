@@ -210,6 +210,34 @@ layout description, and both are screenshot-tested.
   - Its token cost goes into the treasury as a cost, under the `cost_budget` directive.
   - It is off unless an API key is configured.
 
+### The tools in Claude Desktop (MCP)
+
+The same tools are served over the Model Context Protocol on stdio, so Claude Desktop (or any MCP
+client) can read the fund too:
+
+```sh
+cd server && python -m trading_agents.mcp --config config.ini
+```
+
+It reads the same data directory as the server, in process, and needs no Claude credential: the
+outside assistant pays for its own tokens. `propose_directive` only proposes; the CEO confirms it in
+the app. To add it to Claude Desktop, put this in `claude_desktop_config.json` (Settings → Developer →
+Edit Config) with absolute paths, then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "trading-agents": {
+      "command": "/path/to/trading-agents/.venv/bin/python",
+      "args": ["-m", "trading_agents.mcp", "--config", "/path/to/trading-agents/server/config.ini"],
+      "cwd": "/path/to/trading-agents/server"
+    }
+  }
+}
+```
+
+If your client ignores `cwd`, set `"env": {"PYTHONPATH": "/path/to/trading-agents/server"}` instead.
+
 ## Hosting: one machine, not a container per agent
 
 My recommendation is a single VM (or the laptop) running a few containers: the server, the worker
