@@ -24,25 +24,8 @@
   color: var(--faint);
 }
 
-:host .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: var(--gap);
-  align-items: stretch;
-}
 
-:host .lower {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap);
-  align-items: start;
-}
 
-@media (max-width: 900px) {
-  :host .lower {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
 :host .notice:empty {
   display: none;
@@ -92,6 +75,3 @@
   color: var(--muted);
 }
 
-:host .seed-head {
-  margin-bottom: -12px;
-}

@@ -13,6 +13,7 @@ import '../exposure-bar/exposure-bar.ts';
 import type { KpiRow } from '../kpi-row/kpi-row.ts';
 import type { LineChart } from '../line-chart/line-chart.ts';
 import type { ExposureBar } from '../exposure-bar/exposure-bar.ts';
+import '../seed-tabs/seed-tabs.ts';
 import template from './risk-page.html?raw';
 import style from './risk-page.css?raw';
 
@@ -28,7 +29,7 @@ export class RiskPage extends BaseComponent {
   }
 
   connected() {
-    document.title = 'Risk · Trading Agents';
+    document.title = 'Seed trials: risk · Trading Agents';
     store.addEventListener('change', this.onChange);
     this.last = [];
     this.render(store.getState());

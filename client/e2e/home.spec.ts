@@ -43,12 +43,12 @@ const card = (page: Page, name: string) => page.getByRole('article', { name });
 test.describe('loaded (golden fixtures)', () => {
   test.beforeEach(async ({ page }) => {
     await freeze(page);
-    await page.goto('/');
+    await page.goto('/trials');
     await expect(page.getByTestId('connection')).toHaveText('Live');
   });
 
   test('header, KPI row and a card per trial', async ({ page }) => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Seed trials');
     await expect(page.getByTestId('subtitle')).toHaveText(
       'Wednesday, December 16, 2026 · paper trials marked to the close of 2026-12-15'
     );
@@ -122,7 +122,7 @@ test.describe('waiting for the first day (no run files)', () => {
 
   test('every trial waits, nothing is open', async ({ page }) => {
     await freeze(page);
-    await page.goto('/');
+    await page.goto('/trials');
     await expect(page.getByTestId('connection')).toHaveText('Live');
     await expect(page.getByTestId('subtitle')).toHaveText(
       'Wednesday, December 16, 2026 · waiting for the first complete day'
@@ -152,7 +152,7 @@ test.describe('server offline', () => {
   test('a dropped connection keeps the last data and retries with backoff', async ({ page }) => {
     await freeze(page);
     const ws = await relay(page);
-    await page.goto('/');
+    await page.goto('/trials');
     await expect(page.getByTestId('connection')).toHaveText('Live');
     await ws.close();
     await expect(page.getByTestId('connection')).toHaveText('Offline · retry in 1 s');
@@ -179,7 +179,7 @@ test.describe('stream', () => {
   test('a seq gap drops the state and resyncs from a fresh snapshot', async ({ page }) => {
     await freeze(page);
     const ws = await relay(page);
-    await page.goto('/');
+    await page.goto('/trials');
     await expect(page.getByTestId('connection')).toHaveText('Live');
     ws.send('heartbeat', {}, 1);
     await expect(page.getByTestId('connection')).toHaveText('Connecting');
@@ -196,8 +196,7 @@ test.describe('navigation', () => {
   });
 
   for (const [link, path, heading] of [
-    ['Trials', '/trials', 'Trials'],
-    ['Risk', '/risk', 'Risk'],
+    ['Seed trials', '/trials', 'Seed trials'],
     ['Events', '/events', 'Events'],
   ]) {
     test(`${link} tab`, async ({ page }) => {
@@ -213,7 +212,7 @@ test.describe('navigation', () => {
   }
 
   test('a card links to its trial page', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/trials');
     await card(page, 'trend 1d (BTC or cash)').getByRole('link', { name: 'trend 1d (BTC or cash)' }).click();
     await expect(page).toHaveURL('/trials/trend_1d');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('trend 1d (BTC or cash)');

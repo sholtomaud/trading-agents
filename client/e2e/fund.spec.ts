@@ -16,11 +16,12 @@ test.describe('loaded (golden fixtures)', () => {
     await expect(fund(page).getByTestId('fund-tiles')).toBeVisible();
   });
 
-  test('the fund first, the seed trials after it', async ({ page }) => {
+  test('the fund first, its recent activity after it', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
     await expect(fund(page).getByRole('heading', { level: 2 })).toHaveText('The fund');
     await expect(fund(page)).toContainText('forward paper trading');
-    await expect(page.getByRole('heading', { name: /^Seed trials/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Recent activity' })).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(0); // the seed trials' cards are under Seed trials
   });
 
   test('fund tiles', async ({ page }) => {
@@ -73,14 +74,14 @@ test.describe('loaded (golden fixtures)', () => {
 });
 
 test.describe('the pool is not ready', () => {
-  test('a 503 says the pool is starting, and the seed trials still show', async ({ page }) => {
+  test('a 503 says the pool is starting, and recent activity still shows', async ({ page }) => {
     await page.route('**/api/fund', (route) => route.fulfill({ status: 503, json: { detail: 'starting' } }));
     await open(page, '/');
     const message = fund(page).getByTestId('pool-message');
     await expect(message.locator('strong')).toHaveText('The strategy pool is starting');
     await expect(message).toContainText('This page fills in by itself when it is ready.');
     await expect(region(page, 'Floors, ranked')).toBeHidden();
-    await expect(page.getByRole('article')).toHaveCount(3);
+    await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem')).not.toHaveCount(0);
   });
 
   test('no server says so', async ({ page }) => {
