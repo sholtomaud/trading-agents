@@ -55,7 +55,7 @@ class Shape(unittest.TestCase):
         self.assertEqual([x['key'] for x in xs], ['runway', 'net_cash_flow', 'drawdown', 'return_vs_benchmark',
                                                    'directives'])
         links = [x['link'] for x in xs]
-        self.assertEqual(links, ['/ceo/runway', '/ceo/treasury', '/risk', '/', '/ceo/directives'])
+        self.assertEqual(links, ['/ceo/runway', '/ceo/treasury', '/', '/', '/ceo/directives'])
         for x in xs:
             Indicator.model_validate(x)
             self.assertEqual(x['glossary'], x['key'])

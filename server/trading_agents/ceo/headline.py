@@ -23,7 +23,7 @@ YEAR = 365
 ORDER = ('runway', 'net_cash_flow', 'drawdown', 'return_vs_benchmark', 'directives')
 LABELS = {'runway': 'Runway', 'net_cash_flow': 'Net cash flow, 30 days', 'drawdown': 'Drawdown against the limit',
           'return_vs_benchmark': 'Return after costs vs benchmark', 'directives': 'Directive compliance'}
-LINKS = {'runway': '/ceo/runway', 'net_cash_flow': '/ceo/treasury', 'drawdown': '/risk', 'return_vs_benchmark': '/',
+LINKS = {'runway': '/ceo/runway', 'net_cash_flow': '/ceo/treasury', 'drawdown': '/', 'return_vs_benchmark': '/',
          'directives': '/ceo/directives'}
 BETTER = {'runway': 'up', 'net_cash_flow': 'up', 'drawdown': 'down', 'return_vs_benchmark': 'up', 'directives': 'down'}
 MINUS = '\u2212'

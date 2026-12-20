@@ -72,7 +72,7 @@ export class RunwayPage extends BaseComponent {
       this.querySelector('.rw-tiles')!.innerHTML = [
         tile('Median runway', s.median, s.band, 'runway', 0),
         tile('Chance of closing within 12 months', s.pClose, `share of ${f.paths.toLocaleString('en-US')} simulated paths`, 'p_close_12m', 1),
-        tile('Evidence', `${f.evidence_days} days`, 'forward paper days behind the forecast', 'evidence_days', 2),
+        tile('Evidence', `${f.evidence_days} days`, 'forward paper days behind the forecast', 'forecast_evidence', 2),
       ].join('');
       this.querySelector('[data-testid="note"]')!.textContent = s.note;
       this.querySelector('.rw-facts')!.innerHTML = [
