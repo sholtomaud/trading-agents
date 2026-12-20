@@ -100,3 +100,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds new tests for the treasury, runway forecast, headline, alerts, directives, glossary, lock order and the CEO pages, and re-records screenshot baselines because the header gained a CEO tab. No sealed test was changed.
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+
+## 2026-12-20T23:46:51Z — `89f0adf` (PASS)
+
+- **Commit:** `89f0adf`
+- **Timestamp:** `2026-12-20T23:46:51Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `09e0d53acab4d4dcab7fb81a7585ffd74128beea90df2bbef5724595afa185a9e26d694650fcd0535283551b39698ecb`
+- **Verdict:** `PASS`
+- **Summary:** Issue #10 moves the seed trials from Home and the Trading floor, Trials and Risk tabs to one Seed trials tab. Sealed browser tests follow them: home.spec, live.spec and floor.spec open /trials or the Live positions sub-tab instead of / or the Trading floor tab, and expect the new headings (Seed trials, Seed trials: live positions, Seed trials: risk) in home, trials, floor and risk specs; the Trials and Risk menu-tab tests become a Seed trials tab test, with the Risk and Live positions sub-tabs covered by the new seed-tabs.spec. fund.spec now expects Home to show recent activity instead of the seed trials' heading and cards. test_headline expects the drawdown indicator to drill down to the fund (/) instead of the seed trials' risk page. New tests cover the menu, glossary coverage, strategies paging, lab candidates and fund events. Screenshot baselines were re-recorded in the pinned Playwright image.
+- **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+- **Attestation SHA-384:** `8b0df0b6074e3da6ac0f586b0311523976b4f041d887b5174c1ea2b293977f126881453d9f2846abc54591760888f20c`
