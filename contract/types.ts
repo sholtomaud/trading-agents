@@ -147,7 +147,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned";
   trial_id: string | null;
   message: string;
 }

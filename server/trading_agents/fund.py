@@ -540,6 +540,48 @@ class Book:
                     equity_now=equity_now, forward=stats, holdings=holdings, spark=spark(units),
                     equity=[(d, v) for d, v in zip(fl.dates, tr['sleeve'])], rebalances=rebal)
 
+    def happenings(self) -> list[dict]:
+        """What the floors decided, day by day, for the event log: strategies ranking, going on probation or
+        retiring, traders rebalancing and supervisors re-splitting capital. Each has a stable key."""
+        out = []
+        for fl in self.floors.values():
+            floor = FLOOR_NAMES.get(fl.id, fl.id)
+            for s, r in enumerate(fl.records):
+                hist = fl.status[s] if s < len(fl.status) else []
+                prev = None
+                for t, cur in enumerate(hist):
+                    if cur != prev and cur in ('active', 'probation', 'retired') and t < len(fl.dates):
+                        d = fl.dates[t]
+                        sh = float(fl.sharpe[s, t]) if fl.sharpe is not None and np.isfinite(fl.sharpe[s, t]) else None
+                        if cur == 'active':
+                            again = ' again, off probation' if prev == 'probation' else ''
+                            msg = (f'{r.name} ranks on the {floor} floor{again}'
+                                   + (f', forward Sharpe {sh:.2f}.' if sh is not None else '.'))
+                            kind = 'strategy_ranked'
+                        elif cur == 'probation':
+                            msg = (f'{r.name} is on probation on the {floor} floor: its forward drawdown passed the '
+                                   'limit or it trailed buy-and-hold too long. Traders drop it.')
+                            kind = 'strategy_probation'
+                        else:
+                            msg = f'{r.name} is retired after its third probation. It stays listed; no trader holds it.'
+                            kind = 'strategy_retired'
+                        out.append(dict(date=d, kind=kind, key=f'status:{r.id}:{d}:{cur}', message=msg))
+                    prev = cur
+            names = {i: tr['name'] for i, tr in enumerate(fl.traders)}
+            for tr in fl.traders:
+                for d, w, why in tr['rebalances']:
+                    ws = sorted(w.items(), key=lambda kv: -kv[1])
+                    held = ', '.join(f'{x:.0%} {fl.records[k].name}' for k, x in ws if x >= 0.005)
+                    what = f'now holds {held}' if held else 'moved to cash'
+                    reason = f' {why}' if why else ''
+                    out.append(dict(date=d, kind='rebalanced', key=f"rebalance:{tr['id']}:{d}",
+                                    message=f"{tr['name']} {what}.{reason}"))
+            for d, shares in fl.supervision:
+                split = ', '.join(f'{names[i]} {x:.0%}' for i, x in enumerate(shares) if i in names)
+                out.append(dict(date=d, kind='capital_split', key=f'split:{fl.id}:{d}',
+                                message=f"The {floor} supervisor split the floor's capital: {split}."))
+        return out
+
     def trader(self, tid: str) -> dict | None:
         return self._traders.get(tid)
 
