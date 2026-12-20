@@ -12,6 +12,11 @@ import style from './candidate-page.css?raw';
 
 const fact = (dt: string, dd: string) => `<dt>${e(dt)}</dt><dd>${dd}</dd>`;
 const value = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
+/** A parameter's value; a long list (a genome) folds behind its length. */
+const valueHtml = (v: unknown) =>
+  Array.isArray(v) && v.length > 8
+    ? `<details><summary>${v.length} values</summary><code class="long">${e(value(v))}</code></details>`
+    : `<code>${e(value(v))}</code>`;
 
 /**
  * One lab candidate (GET /api/lab/candidates/{id}): its full configuration, the windows and gate
@@ -74,7 +79,7 @@ export class CandidatePage extends BaseComponent {
       fact('Family', e(d.family)) +
       fact('Parameters', params.length
         ? `<table class="params-table" aria-label="Parameters"><tbody>${params
-            .map(([k, v]) => `<tr><th scope="row"><code>${e(k)}</code></th><td><code>${e(value(v))}</code></td></tr>`)
+            .map(([k, v]) => `<tr><th scope="row"><code>${e(k)}</code></th><td>${valueHtml(v)}</td></tr>`)
             .join('')}</tbody></table>`
         : '—') +
       fact('Symbols', e(d.symbols.join(', ') || '—')) +

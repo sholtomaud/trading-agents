@@ -93,6 +93,7 @@ test.describe('lab candidates (lab from fixtures)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await candidates(page).locator('tbody tr').first().getByRole('link').first().click();
     await expect(page.getByRole('table', { name: 'Parameters' })).toBeVisible();
+    await page.mouse.move(0, 0); // no definition bubble in the picture
     await expect(page).toHaveScreenshot('candidate.png', { fullPage: true, mask: mask(page) });
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoOverflow(page);

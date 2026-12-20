@@ -92,7 +92,8 @@ export class StrategiesPage extends BaseComponent {
 
   private async load() {
     const [r, c] = await Promise.all([
-      this.api.strategies({ limit: PAGE_SIZE, offset: this.offset }),
+      // The first page is the server's default (the top 100), so its URL stays plain.
+      this.api.strategies(this.offset ? { limit: PAGE_SIZE, offset: this.offset } : {}),
       this.api.labCandidates('limit=1'),
     ]);
     this.candidates = c.state === 'ok' ? c.data.total : null;
@@ -119,8 +120,8 @@ export class StrategiesPage extends BaseComponent {
     const sort = this.select('sort').value as SortKey;
     const rows = sortStrategies(filterStrategies(b.strategies, { floor, status }), sort);
     this.querySelector('.sp-ranked')!.innerHTML =
-      `<strong>Ranked on:</strong> ${e(b.ranked_on)}. A strategy needs ${b.min_days} forward days before it ranks; until then it is ` +
-      `warming up. Backtest numbers are shown greyed and never decide a rank.`;
+      `<strong>Ranked on:</strong> ${e(b.ranked_on.replace(/\.+$/, ''))}. ` +
+      `So a strategy needs ${b.min_days} forward days before it ranks.`;
     const total = b.total || b.strategies.length;
     this.querySelector('#sp-title')!.textContent = strategiesPageTitle(this.offset, PAGE_SIZE, total);
     this.querySelector('[data-testid="count"]')!.textContent =
