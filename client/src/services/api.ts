@@ -4,6 +4,9 @@
  */
 import type {
   Alert,
+  AssistantReply,
+  AssistantRequest,
+  AssistantStatus,
   Candidate,
   Directive,
   DirectiveIn_Input as DirectiveIn,
@@ -24,6 +27,7 @@ import type {
   Leaderboard,
   Strategy,
   Ticker,
+  ToolSpec,
   Trade,
   Trader,
   TuningState,
@@ -244,5 +248,20 @@ export class Api {
   /** Every indicator and measure the app shows, defined once. */
   glossary(): Promise<Loaded<GlossaryEntry[]>> {
     return this.load<GlossaryEntry[]>('api/glossary');
+  }
+
+  /** Whether the assistant is on, its model and its budget. */
+  assistantStatus(): Promise<Loaded<AssistantStatus>> {
+    return this.load<AssistantStatus>('api/assistant');
+  }
+
+  /** Asks the assistant about the page; it can only propose directives. */
+  ask(body: AssistantRequest): Promise<Sent<AssistantReply>> {
+    return this.send<AssistantReply>('api/assistant', body);
+  }
+
+  /** The app functions an LLM may call. */
+  tools(): Promise<Loaded<ToolSpec[]>> {
+    return this.load<ToolSpec[]>('api/tools');
   }
 }
