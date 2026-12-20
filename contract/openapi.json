@@ -524,6 +524,202 @@
         }
       }
     },
+    "/api/lab/candidates": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Candidates",
+        "description": "Every configuration the trainees scored, a page at a time, with backtest scores only. Sorting by\na backtest score is a way to find candidates, never a rank: strategies rank on forward paper.",
+        "operationId": "get_lab_candidates_api_lab_candidates_get",
+        "parameters": [
+          {
+            "name": "room",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Room"
+            }
+          },
+          {
+            "name": "family",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          },
+          {
+            "name": "tested",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tested"
+            }
+          },
+          {
+            "name": "validated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Validated"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "validation",
+                "train",
+                "newest",
+                "oldest"
+              ],
+              "type": "string",
+              "default": "validation",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabCandidatePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lab/candidates/{trial_id}": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Lab Candidate",
+        "description": "One candidate: its full parameters, symbols and code hash, every evaluation, its gate verdict and\nthe windows and gate rules it was scored under.",
+        "operationId": "get_lab_candidate_api_lab_candidates__trial_id__get",
+        "parameters": [
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trial Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabCandidateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lab/graduates": {
       "get": {
         "tags": [
@@ -646,7 +842,7 @@
           "fund"
         ],
         "summary": "Get Strategies",
-        "description": "The strategy leaderboard: every strategy in the pool, ranked on forward paper results.",
+        "description": "The strategy leaderboard, ranked on forward paper results, a page at a time (the first page is the\ntop 100). `ranked=true` keeps ranked strategies only; `ranked=false` the rest (warming up, probation,\nretired).",
         "operationId": "get_strategies_api_strategies_get",
         "parameters": [
           {
@@ -689,6 +885,45 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "name": "ranked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ranked"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
             }
           }
         ],
@@ -3724,6 +3959,318 @@
         ],
         "title": "LabCandidate"
       },
+      "LabCandidateDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Its first trial id in the ledger"
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "train_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Sharpe",
+            "description": "Train-window Sharpe after full costs (backtest)"
+          },
+          "validation_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Sharpe",
+            "description": "Validation-window Sharpe (backtest); null if never validated"
+          },
+          "evaluations": {
+            "type": "integer",
+            "title": "Evaluations",
+            "description": "Times it was evaluated (train, validation)"
+          },
+          "tested": {
+            "type": "boolean",
+            "title": "Tested",
+            "description": "Its one test-window score has been spent"
+          },
+          "graduated": {
+            "type": "boolean",
+            "title": "Graduated",
+            "description": "It passed the gate and is a strategy"
+          },
+          "strategy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy Id",
+            "description": "Its strategy, when it graduated"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "code_hash": {
+            "type": "string",
+            "title": "Code Hash"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabRoomRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "windows": {
+            "$ref": "#/components/schemas/LabWindows"
+          },
+          "gate_rules": {
+            "$ref": "#/components/schemas/LabGateRules"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/LabEvaluation"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Every evaluation of it, oldest first"
+          },
+          "gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabGateVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its test-window verdict, if it reached the gate"
+          },
+          "room_trials": {
+            "type": "integer",
+            "title": "Room Trials",
+            "description": "Trials run in its room: the count the deflated Sharpe allows for"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_id",
+          "room_id",
+          "family",
+          "params_summary",
+          "symbols",
+          "train_sharpe",
+          "validation_sharpe",
+          "evaluations",
+          "tested",
+          "graduated",
+          "strategy_id",
+          "created_at",
+          "params",
+          "code_hash",
+          "room",
+          "windows",
+          "gate_rules",
+          "history",
+          "gate",
+          "room_trials"
+        ],
+        "title": "LabCandidateDetail",
+        "description": "GET /api/lab/candidates/{id}: the full configuration and the settings it was scored under."
+      },
+      "LabCandidatePage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Candidates matching the filters"
+          },
+          "evaluations": {
+            "type": "integer",
+            "title": "Evaluations",
+            "description": "Every evaluation in the ledger (train and validation rows)"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "What these numbers are, in words"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/LabCandidateRow"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "evaluations",
+          "offset",
+          "limit",
+          "note",
+          "candidates"
+        ],
+        "title": "LabCandidatePage",
+        "description": "GET /api/lab/candidates."
+      },
+      "LabCandidateRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Its first trial id in the ledger"
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "train_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Sharpe",
+            "description": "Train-window Sharpe after full costs (backtest)"
+          },
+          "validation_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Sharpe",
+            "description": "Validation-window Sharpe (backtest); null if never validated"
+          },
+          "evaluations": {
+            "type": "integer",
+            "title": "Evaluations",
+            "description": "Times it was evaluated (train, validation)"
+          },
+          "tested": {
+            "type": "boolean",
+            "title": "Tested",
+            "description": "Its one test-window score has been spent"
+          },
+          "graduated": {
+            "type": "boolean",
+            "title": "Graduated",
+            "description": "It passed the gate and is a strategy"
+          },
+          "strategy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy Id",
+            "description": "Its strategy, when it graduated"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_id",
+          "room_id",
+          "family",
+          "params_summary",
+          "symbols",
+          "train_sharpe",
+          "validation_sharpe",
+          "evaluations",
+          "tested",
+          "graduated",
+          "strategy_id",
+          "created_at"
+        ],
+        "title": "LabCandidateRow",
+        "description": "One configuration a trainee scored: backtest numbers only, never a rank (issue #10)."
+      },
       "LabCurvePoint": {
         "properties": {
           "generation": {
@@ -3801,6 +4348,45 @@
           "created_at"
         ],
         "title": "LabCurvePoint"
+      },
+      "LabEvaluation": {
+        "properties": {
+          "trial_id": {
+            "type": "integer",
+            "title": "Trial Id"
+          },
+          "window": {
+            "type": "string",
+            "title": "Window"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/LabMetrics"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trial_id",
+          "window",
+          "start",
+          "end",
+          "metrics",
+          "created_at"
+        ],
+        "title": "LabEvaluation"
       },
       "LabGateReason": {
         "properties": {
@@ -4636,6 +5222,28 @@
             "title": "Min Days",
             "description": "Forward days before a strategy is ranked"
           },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Strategies matching the filters, on every page",
+            "default": 0
+          },
+          "ranked_total": {
+            "type": "integer",
+            "title": "Ranked Total",
+            "description": "Of all strategies on these floors, how many are ranked",
+            "default": 0
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 100
+          },
           "strategies": {
             "items": {
               "$ref": "#/components/schemas/StrategySummary"
@@ -4649,6 +5257,10 @@
           "floor",
           "ranked_on",
           "min_days",
+          "total",
+          "ranked_total",
+          "offset",
+          "limit",
           "strategies"
         ],
         "title": "Leaderboard"

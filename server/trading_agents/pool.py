@@ -425,8 +425,9 @@ class FundService:
     def floor(self, fid: str) -> dict | None:
         return self.book().floor(fid)
 
-    def leaderboard(self, floor: str | None = None, status: str | None = None) -> dict:
-        return self.book().leaderboard(floor, status)
+    def leaderboard(self, floor: str | None = None, status: str | None = None, ranked: bool | None = None,
+                    limit: int = 100, offset: int = 0) -> dict:
+        return self.book().leaderboard(floor, status, ranked=ranked, limit=limit, offset=offset)
 
     def strategy(self, sid: str) -> dict | None:
         return self.book().strategy(sid)

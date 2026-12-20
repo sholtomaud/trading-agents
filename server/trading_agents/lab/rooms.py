@@ -454,6 +454,68 @@ class Lab:
     def graduates(self) -> list[dict]:
         return [_graduate_view(g) for g in self.gate.graduates()]
 
+    # -- candidates (issue #10): every configuration scored, browsable; backtest numbers only
+
+    CANDIDATE_NOTE = ('Every configuration the trainees scored, with its backtest Sharpe on the train and validation '
+                      'windows after full costs. These are search results, never a ranking: only a candidate that '
+                      'passes the gate becomes a strategy and is ranked on forward paper.')
+
+    def _graduated(self) -> dict[str, str]:
+        """Candidate key -> strategy id, for every gate graduate."""
+        out = {}
+        for g in self.gate.graduates():
+            r = self.ledger.db.execute('SELECT candidate FROM trials WHERE id = ?', (g['trial_id'],)).fetchone()
+            if r is not None:
+                out[r['candidate']] = f"{g['family']}-{g['agent_id']}"
+        return out
+
+    def _candidate_row(self, c: dict, graduated: dict[str, str]) -> dict:
+        sid = graduated.get(c['candidate'])
+        return dict(id=c['id'], agent_id=c['agent_id'], room_id=c['room_id'], family=c['family'],
+                    params_summary=params_summary(c['params']), symbols=list(c['symbols']),
+                    train_sharpe=c['train_sharpe'], validation_sharpe=c['validation_sharpe'],
+                    evaluations=c['evaluations'], tested=c['tested'], graduated=sid is not None, strategy_id=sid,
+                    created_at=c['created_at'])
+
+    def candidates_page(self, room=None, family=None, agent=None, tested=None, validated=None, sort='validation',
+                        limit=50, offset=0) -> dict:
+        total, rows = self.ledger.candidates_page(room_id=room, family=family, agent_id=agent, tested=tested,
+                                                  validated=validated, sort=sort, limit=limit, offset=offset)
+        graduated = self._graduated()
+        return dict(total=total, evaluations=self.ledger.count(), offset=offset, limit=limit, note=self.CANDIDATE_NOTE,
+                    candidates=[self._candidate_row(c, graduated) for c in rows])
+
+    def candidate_detail(self, trial_id: int) -> dict | None:
+        try:
+            history = self.ledger.evaluations(trial_id)
+        except KeyError:
+            return None
+        first = history[0]
+        key = self.ledger.db.execute('SELECT candidate FROM trials WHERE id = ?', (first.id,)).fetchone()['candidate']
+        ids = {t.id for t in history}
+        tr = next((t for t in history if t.window.kind == 'train'), None)
+        va = next((t for t in reversed(history) if t.window.kind == 'validation'), None)
+        test = self.ledger.test_result(first.id)
+        verdict = next((g for g in self.gate.results(agent_id=first.agent_id) if g['trial_id'] in ids), None)
+        row = self._candidate_row(dict(
+            id=first.id, candidate=key, agent_id=first.agent_id, room_id=first.room_id, family=first.family,
+            params=first.params, symbols=list(first.symbols),
+            train_sharpe=_finite(tr.metrics.get('sharpe')) if tr else None,
+            validation_sharpe=_finite(va.metrics.get('sharpe')) if va else None, evaluations=len(history),
+            tested=test is not None, created_at=iso(first.created_at)), self._graduated())
+        room = next((r for r in self.rooms() if r['id'] == first.room_id), None)
+        return dict(**row, params=first.params, code_hash=first.code_hash,
+                    room=dict(id=room['id'], name=room['name'], floor=room['floor'], universe=list(room['universe']))
+                    if room else None,
+                    windows=self._windows(),
+                    gate_rules=dict(min_sharpe=self.gate.min_sharpe, min_trades=self.gate.min_trades,
+                                    min_validation_sharpe=self.min_validation_sharpe,
+                                    min_validation_trades=self.lab.min_validation_trades),
+                    history=[dict(trial_id=t.id, window=t.window.kind, start=t.window.start, end=t.window.end,
+                                  metrics=_pick(t.metrics), created_at=iso(t.created_at)) for t in history],
+                    gate=_gate_view(verdict) if verdict else None,
+                    room_trials=self.ledger.count(room_id=first.room_id))
+
 
 METRIC_KEYS = ('sharpe', 'total_return', 'max_dd', 'trades', 'win_rate', 'fees', 'buy_and_hold_return', 'days')
 

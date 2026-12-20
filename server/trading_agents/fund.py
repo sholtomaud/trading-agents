@@ -492,16 +492,21 @@ class Book:
         return (f'Forward paper Sharpe (annualised, daily, after full costs) among strategies with at least '
                 f'{self.fs.min_days} forward days; the rest are warming up. Backtest numbers never decide a rank.')
 
-    def leaderboard(self, floor: str | None = None, status: str | None = None) -> dict:
-        xs = [x for x in self._strategies.values() if (floor is None or x['floor'] == floor)
-              and (status is None or x['status'] == status)]
+    def leaderboard(self, floor: str | None = None, status: str | None = None, ranked: bool | None = None,
+                    limit: int | None = None, offset: int = 0) -> dict:
+        on_floor = [x for x in self._strategies.values() if floor is None or x['floor'] == floor]
+        ranked_total = sum(1 for x in on_floor if x['rank'] is not None)
+        xs = [x for x in on_floor if (status is None or x['status'] == status)
+              and (ranked is None or (x['rank'] is not None) == ranked)]
         if floor is None:
             xs = sorted(xs, key=lambda x: (STATUS_ORDER[x['status']], -(x['forward']['sharpe'] or 0.0)
                                            if x['rank'] is not None else 0, -x['forward']['days'], x['id']))
         else:
             xs = self._order(xs)
-        return dict(floor=floor, ranked_on=self.ranked_on(), min_days=self.fs.min_days,
-                    strategies=[self._summary(x) for x in xs])
+        page = xs[offset:offset + limit] if limit is not None else xs[offset:]
+        return dict(floor=floor, ranked_on=self.ranked_on(), min_days=self.fs.min_days, total=len(xs),
+                    ranked_total=ranked_total, offset=offset, limit=limit if limit is not None else len(xs),
+                    strategies=[self._summary(x) for x in page])
 
     def status_history(self, sid: str) -> list[str | None]:
         for fl in self.floors.values():

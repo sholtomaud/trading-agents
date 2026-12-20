@@ -464,6 +464,78 @@ export interface LabCandidate {
   created_at: string;
 }
 
+/** GET /api/lab/candidates/{id}: the full configuration and the settings it was scored under. */
+export interface LabCandidateDetail {
+  /** Its first trial id in the ledger */
+  id: number;
+  agent_id: string;
+  room_id: string;
+  family: string;
+  params_summary: string;
+  symbols: string[];
+  /** Train-window Sharpe after full costs (backtest) */
+  train_sharpe: number | null;
+  /** Validation-window Sharpe (backtest); null if never validated */
+  validation_sharpe: number | null;
+  /** Times it was evaluated (train, validation) */
+  evaluations: number;
+  /** Its one test-window score has been spent */
+  tested: boolean;
+  /** It passed the gate and is a strategy */
+  graduated: boolean;
+  /** Its strategy, when it graduated */
+  strategy_id: string | null;
+  created_at: string;
+  params: Record<string, unknown>;
+  code_hash: string;
+  room: LabRoomRef | null;
+  windows: LabWindows;
+  gate_rules: LabGateRules;
+  /** Every evaluation of it, oldest first */
+  history: LabEvaluation[];
+  /** Its test-window verdict, if it reached the gate */
+  gate: LabGateVerdict | null;
+  /** Trials run in its room: the count the deflated Sharpe allows for */
+  room_trials: number;
+}
+
+/** GET /api/lab/candidates. */
+export interface LabCandidatePage {
+  /** Candidates matching the filters */
+  total: number;
+  /** Every evaluation in the ledger (train and validation rows) */
+  evaluations: number;
+  offset: number;
+  limit: number;
+  /** What these numbers are, in words */
+  note: string;
+  candidates: LabCandidateRow[];
+}
+
+/** One configuration a trainee scored: backtest numbers only, never a rank (issue #10). */
+export interface LabCandidateRow {
+  /** Its first trial id in the ledger */
+  id: number;
+  agent_id: string;
+  room_id: string;
+  family: string;
+  params_summary: string;
+  symbols: string[];
+  /** Train-window Sharpe after full costs (backtest) */
+  train_sharpe: number | null;
+  /** Validation-window Sharpe (backtest); null if never validated */
+  validation_sharpe: number | null;
+  /** Times it was evaluated (train, validation) */
+  evaluations: number;
+  /** Its one test-window score has been spent */
+  tested: boolean;
+  /** It passed the gate and is a strategy */
+  graduated: boolean;
+  /** Its strategy, when it graduated */
+  strategy_id: string | null;
+  created_at: string;
+}
+
 export interface LabCurvePoint {
   generation: number;
   best_train: number | null;
@@ -474,6 +546,15 @@ export interface LabCurvePoint {
   evaluated: number;
   /** Candidates that landed in an empty cell of the room's archive */
   novel: number;
+  created_at: string;
+}
+
+export interface LabEvaluation {
+  trial_id: number;
+  window: string;
+  start: string;
+  end: string;
+  metrics: LabMetrics;
   created_at: string;
 }
 
@@ -638,6 +719,12 @@ export interface Leaderboard {
   ranked_on: string;
   /** Forward days before a strategy is ranked */
   min_days: number;
+  /** Strategies matching the filters, on every page */
+  total: number;
+  /** Of all strategies on these floors, how many are ranked */
+  ranked_total: number;
+  offset: number;
+  limit: number;
   strategies: StrategySummary[];
 }
 

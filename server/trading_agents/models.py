@@ -572,6 +572,54 @@ class LabAgentDetail(LabAgentSummary):
     room_trials: int
 
 
+
+class LabCandidateRow(Model):
+    """One configuration a trainee scored: backtest numbers only, never a rank (issue #10)."""
+    id: int = Field(description='Its first trial id in the ledger')
+    agent_id: str
+    room_id: str
+    family: str
+    params_summary: str
+    symbols: list[str]
+    train_sharpe: float | None = Field(description='Train-window Sharpe after full costs (backtest)')
+    validation_sharpe: float | None = Field(description='Validation-window Sharpe (backtest); null if never validated')
+    evaluations: int = Field(description='Times it was evaluated (train, validation)')
+    tested: bool = Field(description='Its one test-window score has been spent')
+    graduated: bool = Field(description='It passed the gate and is a strategy')
+    strategy_id: str | None = Field(description='Its strategy, when it graduated')
+    created_at: str
+
+
+class LabCandidatePage(Model):
+    """GET /api/lab/candidates."""
+    total: int = Field(description='Candidates matching the filters')
+    evaluations: int = Field(description='Every evaluation in the ledger (train and validation rows)')
+    offset: int
+    limit: int
+    note: str = Field(description='What these numbers are, in words')
+    candidates: list[LabCandidateRow]
+
+
+class LabEvaluation(Model):
+    trial_id: int
+    window: str
+    start: dt.date
+    end: dt.date
+    metrics: LabMetrics
+    created_at: str
+
+
+class LabCandidateDetail(LabCandidateRow):
+    """GET /api/lab/candidates/{id}: the full configuration and the settings it was scored under."""
+    params: dict[str, Any]
+    code_hash: str
+    room: LabRoomRef | None
+    windows: LabWindows
+    gate_rules: LabGateRules
+    history: list[LabEvaluation] = Field(description='Every evaluation of it, oldest first')
+    gate: LabGateVerdict | None = Field(description='Its test-window verdict, if it reached the gate')
+    room_trials: int = Field(description='Trials run in its room: the count the deflated Sharpe allows for')
+
 STREAM_MESSAGES: tuple[type[_Envelope], ...] = (
     SnapshotMessage, MarkMessage, TradeMessage, TrialMessage, EventMessage, PriceMessage, StatusMessage,
     HeartbeatMessage)
@@ -660,6 +708,10 @@ class Leaderboard(Model):
     floor: FloorName | None
     ranked_on: str = Field(description='What the rank uses, in words')
     min_days: int = Field(description='Forward days before a strategy is ranked')
+    total: int = Field(0, description='Strategies matching the filters, on every page')
+    ranked_total: int = Field(0, description='Of all strategies on these floors, how many are ranked')
+    offset: int = 0
+    limit: int = 100
     strategies: list[StrategySummary]
 
 
