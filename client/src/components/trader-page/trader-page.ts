@@ -1,5 +1,7 @@
 import type { Holding, Trader } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { traderPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e, money, trend } from '../../services/format.ts';
 import { floorLabel, holdingsText, loadMessage, shareText, styleLabel } from '../../services/pool-view.ts';
@@ -51,12 +53,14 @@ export class TraderPage extends BaseComponent {
       this.querySelector('h1')!.textContent = r.state === 'missing' ? m.title : id;
       this.querySelector('[data-testid="subtitle"]')!.textContent = '';
       this.querySelector('.notice')!.innerHTML = messageHtml(m);
+      publishContext(this, 'trader', unavailablePart(m));
       this.querySelector<HTMLElement>('.content')!.hidden = true;
       return;
     }
     this.querySelector('.notice')!.innerHTML = '';
     this.querySelector<HTMLElement>('.content')!.hidden = false;
     this.render(r.data);
+    publishContext(this, 'trader', traderPart(r.data));
   }
 
   private render(t: Trader) {

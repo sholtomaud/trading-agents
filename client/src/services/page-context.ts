@@ -39,7 +39,7 @@ import { floorLabel, leaderboardRow, pctPoints, rankFloors } from './pool-view.t
 import { riskKpis } from './risk-view.ts';
 import { costRows } from './treasury-view.ts';
 import { sharpe } from './trainees-view.ts';
-import { trialListRow } from './trial-view.ts';
+import { trialKpis, trialListRow } from './trial-view.ts';
 
 /** Some of a context: what one source of data on the page adds. */
 export type ContextPart = Partial<Omit<PageContext, 'path'>>;
@@ -320,18 +320,13 @@ export function riskPart(trials: Trial[]): ContextPart {
   return { numbers: kpiNumbers(riskKpis(trials), 'forward_paper'), entities: trials.map(trialEntity) };
 }
 
-/** One trial: its row figures. */
+/** One trial: its KPI row. */
 export function trialPart(t: Trial): ContextPart {
-  const r = trialListRow(t);
   return {
     title: t.name,
-    numbers: [
-      num('P&L', r.pnl, null, 'USD', 'forward_paper'),
-      num('Return', r.ret, null, '%', 'forward_paper'),
-      num('Max drawdown', r.maxDrawdown, null, '%', 'forward_paper', 'max_drawdown'),
-    ],
+    numbers: kpiNumbers(trialKpis(t), 'forward_paper'),
     entities: [trialEntity(t)],
-    notes: t.estimated ? ['Some marks use estimated funding.'] : [],
+    notes: [t.estimated ? 'Some marks use estimated funding.' : '', t.caveat ?? ''].filter(Boolean),
   };
 }
 

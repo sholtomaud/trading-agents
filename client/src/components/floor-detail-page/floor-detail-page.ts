@@ -1,5 +1,7 @@
 import type { FloorDetail, TraderSummary } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { floorDetailPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e, money, trend } from '../../services/format.ts';
 import {
@@ -59,12 +61,14 @@ export class FloorDetailPage extends BaseComponent {
       this.querySelector('h1')!.textContent = r.state === 'missing' ? m.title : 'Floor';
       this.querySelector('[data-testid="subtitle"]')!.textContent = '';
       this.querySelector('.notice')!.innerHTML = messageHtml(m);
+      publishContext(this, 'floor', unavailablePart(m));
       this.querySelector<HTMLElement>('.content')!.hidden = true;
       return;
     }
     this.querySelector('.notice')!.innerHTML = '';
     this.querySelector<HTMLElement>('.content')!.hidden = false;
     this.render(r.data);
+    publishContext(this, 'floor', floorDetailPart(r.data));
   }
 
   private render(f: FloorDetail) {

@@ -252,6 +252,7 @@ describe('more page parts', () => {
     assert.deepStrictEqual(riskPart(trials).numbers!.map((n) => n.value_text), riskKpis(trials).map((k) => k.value));
     const t = trialPart(trials[0]);
     assert.strictEqual(t.title, trials[0].name);
-    assert.strictEqual(t.numbers!.find((n) => n.label === 'Return')!.value_text, trialListRow(trials[0]).ret);
+    const { trialKpis } = await import('../src/services/trial-view.ts');
+    assert.deepStrictEqual(t.numbers!.map((n) => n.value_text), trialKpis(trials[0]).map((k) => k.value));
   });
 });

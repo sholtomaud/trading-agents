@@ -1,5 +1,7 @@
 import type { Treasury } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { treasuryPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { ceoMessage } from '../../services/ceo-view.ts';
 import { escapeHtml as e, money } from '../../services/format.ts';
@@ -67,12 +69,15 @@ export class TreasuryPage extends BaseComponent {
     const notice = this.querySelector('.notice')!;
     if (r.state !== 'ok') {
       content.hidden = true;
-      notice.innerHTML = messageHtml(ceoMessage(r.state, 'treasury'));
+      const m = ceoMessage(r.state, 'treasury');
+      notice.innerHTML = messageHtml(m);
+      publishContext(this, 'treasury', unavailablePart(m));
       return;
     }
     notice.innerHTML = '';
     content.hidden = false;
     this.render(r.data);
+    publishContext(this, 'treasury', treasuryPart(r.data));
   }
 
   private render(t: Treasury) {

@@ -1,5 +1,7 @@
 import type { RunwayHistory } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { runwayPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { ceoMessage } from '../../services/ceo-view.ts';
 import { escapeHtml as e } from '../../services/format.ts';
@@ -46,12 +48,15 @@ export class RunwayPage extends BaseComponent {
     const notice = this.querySelector('.notice')!;
     if (r.state !== 'ok') {
       content.hidden = true;
-      notice.innerHTML = messageHtml(ceoMessage(r.state, 'runway forecast'));
+      const m = ceoMessage(r.state, 'runway forecast');
+      notice.innerHTML = messageHtml(m);
+      publishContext(this, 'runway', unavailablePart(m));
       return;
     }
     notice.innerHTML = '';
     content.hidden = false;
     this.render(r.data);
+    publishContext(this, 'runway', runwayPart(r.data));
   }
 
   private render(h: RunwayHistory) {

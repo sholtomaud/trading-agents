@@ -1,5 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { store } from '../../app.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { seedTrialsPart } from '../../services/page-context.ts';
 import { formatLongDate } from '../../services/format.ts';
 import { kpis, markedToLine, positionRows, recentActivity } from '../../services/home-view.ts';
 import type { AppState } from '../../services/stream-client.ts';
@@ -68,6 +70,7 @@ export class HomePage extends BaseComponent {
     if (!loaded) return;
 
     this.querySelector<KpiRow>('kpi-row')!.items = kpis(s.trials, s.status);
+    publishContext(this, 'trials', seedTrialsPart(s.trials, s.status));
     this.renderCards(s);
     this.querySelector<PositionsTable>('positions-table')!.rows = positionRows(s.trials);
     this.querySelector<ActivityList>('activity-list')!.events = recentActivity(s.events, 8);

@@ -1,5 +1,7 @@
 import type { FloorSummary, Fund } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { fundPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e, money, trend } from '../../services/format.ts';
 import {
@@ -61,12 +63,15 @@ export class FundOverview extends BaseComponent {
     const message = this.querySelector('.fo-message')!;
     if (r.state !== 'ok') {
       body.hidden = true;
-      message.innerHTML = messageHtml(loadMessage(r.state === 'missing' ? 'starting' : r.state, 'fund'));
+      const m = loadMessage(r.state === 'missing' ? 'starting' : r.state, 'fund');
+      message.innerHTML = messageHtml(m);
+      publishContext(this, 'fund', unavailablePart(m));
       return;
     }
     message.innerHTML = '';
     body.hidden = false;
     this.render(r.data);
+    publishContext(this, 'fund', fundPart(r.data));
   }
 
   private render(f: Fund) {
