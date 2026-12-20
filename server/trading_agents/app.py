@@ -88,6 +88,8 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     ctx.fund = FundService(ctx)
     from .ceo.service import CeoService
     ctx.ceo = CeoService(ctx)
+    from .assistant.service import AssistantService
+    ctx.assistant = AssistantService(ctx)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
