@@ -517,3 +517,24 @@ export function findNode(root: MapNode, id: string): MapNode | null {
   }
   return null;
 }
+
+/** The heading above a level of the map. */
+export function levelTitle(parent: Pick<MapNode, 'label'> | null): string {
+  return parent ? `Inside ${parent.label}` : 'The five headline numbers';
+}
+
+export type PendingState = 'loading' | 'starting' | 'missing' | 'offline';
+
+/** What a lazy node's level shows while its floor is fetched, or when it cannot be. */
+export function pendingNote(label: string, state: PendingState): string {
+  if (state === 'loading') return `Loading ${label}…`;
+  if (state === 'starting') return `${label}: the strategy pool is not ready yet. This fills in by itself when it is.`;
+  if (state === 'missing') return `${label}: no such floor on this server (HTTP 404).`;
+  return `${label}: the server could not be reached. Retrying…`;
+}
+
+/** `As of 2026-12-15 06:30 UTC` from an ISO time, the date alone for a date. */
+export function asOfText(asOf: string | null): string {
+  if (!asOf) return 'As of: unknown (no complete day yet)';
+  return asOf.length > 10 ? `As of ${asOf.slice(0, 10)} ${asOf.slice(11, 16)} UTC` : `As of ${asOf}`;
+}
