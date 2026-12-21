@@ -112,13 +112,14 @@ def evaluate(family: str, universe: list[str], candidates: list[dict], windows: 
 
 def generation(family: str, universe: list[str], candidates: list[dict], train: list[str], validation: list[str],
                data: dict[str, Any], filled: list[str], bins: int, novelty_weight: float,
-               costs: dict[str, Any] | None = None, folds: list[list[str]] | None = None,
-               validation_equity: bool = False) -> dict[str, Any]:
+               costs: dict[str, Any] | None = None, complexity_cost: float = 0.0,
+               folds: list[list[str]] | None = None, validation_equity: bool = False) -> dict[str, Any]:
     """One generation of an agent's search: every candidate on the train window, then only the one
     with the best selection fitness (train Sharpe plus the novelty bonus against the room's archive
-    cells in `filled`) on the validation window, and on each of the validation `folds` when given.
-    Fitness never sees validation data. With `validation_equity` the validation window's daily
-    equity comes back too (for its deflated Sharpe ratio); the folds' does not."""
+    cells in `filled`, less `complexity_cost` per unit of the method's `size`) on the validation
+    window, and on each of the validation `folds` when given. Fitness never sees validation data.
+    With `validation_equity` the validation window's daily equity comes back too (for its deflated
+    Sharpe ratio); the folds' does not."""
     from .archive import cell, novelty, score
     out = evaluate(family, universe, candidates, [train], data, costs)
     taken = frozenset(filled)
@@ -130,6 +131,8 @@ def generation(family: str, universe: list[str], candidates: list[dict], train: 
         r['novel'] = novelty(ev['behaviour'], taken, bins)
         r['cell'] = cell(ev['behaviour'], bins)
         s = score(ev['metrics'].get('sharpe'), r['novel'], novelty_weight)
+        if complexity_cost and s != float('-inf'):
+            s -= complexity_cost * methods.get(family, tuple(universe)).size(candidates[i])
         r['score'] = s if s != float('-inf') else None
         if best is None or (s > best_score):
             best, best_score = i, s

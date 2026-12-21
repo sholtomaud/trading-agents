@@ -101,13 +101,24 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
 
-## 2026-12-21T07:45:54Z — `25481e5` (PASS)
+## 2026-12-21T03:54:40Z — `1acb030` (PASS)
 
-- **Commit:** `25481e5`
-- **Timestamp:** `2026-12-21T07:45:54Z`
+- **Commit:** `1acb030`
+- **Timestamp:** `2026-12-21T03:54:40Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `2258ed03f864d5f1ceadfced6379a4d1f2b2a62072b37ac7c464bf2555f357e8d3248d15172c46422ae4f889c9188d36`
+- **Proof Lock Root SHA-384:** `84582da2b6743db37c20dfc764c20eb81b37ef1529fc97d91d8554f07ed86a0494ac3f100c7c74c5adbd1dae3b670752`
 - **Verdict:** `PASS`
-- **Summary:** Adds new tests for validation folds and deflated-Sharpe promotion. No existing test was changed.
+- **Summary:** Adds new tests for the neuro (NEAT-style) method family, adaptive family selection and the neuro family label. No existing test was changed.
 - **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
-- **Attestation SHA-384:** `fc4e8044f0f6f1e4593d3f2f82ea8780c63f114d07787cc0b1f58211fef9bb8c332b226b73589a0235de82b573d13137`
+- **Attestation SHA-384:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+
+## 2026-12-21T07:50:53Z — `8e14b98` (PASS)
+
+- **Commit:** `8e14b98`
+- **Timestamp:** `2026-12-21T07:50:53Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a5cced23f209a5ef033ec2bebe13b24d385b34f067286326bba50b8bfb81cb14d0443bca9587eaf3ff118e9ba91e7258`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
+- **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+- **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`

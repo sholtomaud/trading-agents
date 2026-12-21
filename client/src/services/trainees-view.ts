@@ -36,6 +36,7 @@ export const FAMILY_LABELS: Record<string, string> = {
   carry: 'funding carry',
   mean_reversion: 'mean reversion',
   breakout: 'breakout',
+  neuro: 'neuroevolution (NEAT)',
 };
 export const familyLabel = (f: string) => FAMILY_LABELS[f] ?? f;
 
