@@ -122,3 +122,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
 - **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
 - **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+
+## 2026-12-21T07:56:32Z — `be37c11` (PASS)
+
+- **Commit:** `be37c11`
+- **Timestamp:** `2026-12-21T07:56:32Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `daaa33411e05f6f180b45e20d271f1d44c99afbd388f219787d2fc44ddbb2ced1d39d1ed086e04e267e7cb88955b10dd`
+- **Verdict:** `PASS`
+- **Summary:** Merge main (neuro family, complexity cost) into the assistant and map branch; re-seal adds this branch's new tests and the anthropic pin in server/requirements.txt (needs allow-harness-change). No existing test changed.
+- **Previous Attestation:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+- **Attestation SHA-384:** `8986bcf4ed9a0af631fd32013e2e164c2b9678c70c295f0731cf6cb560acf5949a77f12926db5397194534aa2e093317`
