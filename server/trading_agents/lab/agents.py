@@ -263,6 +263,16 @@ class AgentStore:
                             (agent_id, row['generation'], row['best_train'], row['median_train'], row['validation'],
                              row['best_validation'], row['evaluated'], row['novel'], row['created_at']))
 
+    def median_validation(self, room_id: str) -> dict[str, float]:
+        """{agent id: median of its generations' validation Sharpes} for the room's agents that have any."""
+        with self._lock:
+            rows = self.db.execute('SELECT g.agent_id, g.validation FROM generations g JOIN agents a ON a.id = g.agent_id'
+                                   ' WHERE a.room_id = ? AND g.validation IS NOT NULL', (room_id,)).fetchall()
+        by: dict[str, list[float]] = {}
+        for agent_id, v in rows:
+            by.setdefault(agent_id, []).append(float(v))
+        return {k: float(np.median(v)) for k, v in by.items()}
+
     def curve(self, agent_id: str) -> list[dict]:
         with self._lock:
             rows = self.db.execute('SELECT * FROM generations WHERE agent_id = ? ORDER BY generation',

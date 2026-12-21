@@ -29,8 +29,11 @@ PRIOR_AGENTS = 3
 
 
 def family_weights(families: Iterable[str], agents: Iterable, *, explore: float, temperature: float,
-                   barred: Iterable[str] = ()) -> dict[str, float]:
-    """{family: probability} over `families` minus `barred`; {} when every family is barred."""
+                   barred: Iterable[str] = (), scores: dict[str, float] | None = None) -> dict[str, float]:
+    """{family: probability} over `families` minus `barred`; {} when every family is barred.
+
+    `scores` ({agent id: validation score}) replaces an agent's best validation Sharpe where it has an
+    entry, e.g. the median of its generations' validation Sharpes (`[lab] family_evidence = median`)."""
     barred = set(barred)
     allowed = [f for f in dict.fromkeys(families) if f not in barred]
     if not allowed:
@@ -38,9 +41,10 @@ def family_weights(families: Iterable[str], agents: Iterable, *, explore: float,
     sums = {f: 0.0 for f in allowed}
     counts = {f: 0 for f in allowed}
     for a in agents:
-        if a.family not in sums or a.best_validation is None or not math.isfinite(a.best_validation):
+        v = scores.get(a.id, a.best_validation) if scores is not None else a.best_validation
+        if a.family not in sums or v is None or not math.isfinite(v):
             continue
-        x = max(-CLIP, min(CLIP, float(a.best_validation)))
+        x = max(-CLIP, min(CLIP, float(v)))
         sums[a.family] += x + (GRADUATE_BONUS if a.state == 'graduated' else 0.0)
         counts[a.family] += 1
     scores = np.array([sums[f] / (counts[f] + PRIOR_AGENTS) for f in allowed])

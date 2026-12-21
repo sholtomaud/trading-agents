@@ -184,9 +184,15 @@ class Lab:
     def family_weights(self, room: dict) -> dict[str, float]:
         """The chance each of the room's families has of being the next agent's (evolve.py)."""
         barred = {f for f in room['families'] if self._barred(room, f)}
+        scores = self.typical_validation(room) if self.lab.family_evidence == 'median' else None
         return evolve.family_weights(room['families'], self.store.agents(room_id=room['id']),
                                      explore=self.lab.family_explore, temperature=self.lab.family_temperature,
-                                     barred=barred)
+                                     barred=barred, scores=scores)
+
+    def typical_validation(self, room: dict) -> dict[str, float]:
+        """Each agent's median validation Sharpe over its generations: unlike its best, it does not grow
+        with the number of generations it has had."""
+        return self.store.median_validation(room['id'])
 
     def _adaptive_family(self, room: dict, serial: int) -> str:
         rng = np.random.default_rng([self.lab.seed, room['index'], serial, 1])
@@ -223,6 +229,8 @@ class Lab:
         kwargs = dict(family=a.family, universe=list(room['universe']), candidates=cands, train=w(self.train),
                       validation=w(self.validation), data=self.data, filled=filled, bins=self.lab.archive_bins,
                       novelty_weight=self.lab.novelty_weight)
+        if self.lab.complexity_cost:
+            kwargs['complexity_cost'] = self.lab.complexity_cost
         a.job_id = self.queue.submit(room['id'], a.id, 'generation', {'fn': f'{WORK}:generation', 'kwargs': kwargs})
         a.state = 'searching'
         a.last_activity = iso(now)

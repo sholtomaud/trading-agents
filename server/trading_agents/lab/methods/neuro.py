@@ -263,6 +263,10 @@ class Neuro(PerpMethod):
         super().check(self._scalars(params))
         check_net(params['net'])
 
+    def size(self, params):
+        """Hidden nodes plus links switched on: what `[lab] complexity_cost` charges per unit."""
+        return sum(complexity(params))
+
     def warmup(self, params):
         return max(WARMUP, params['vol_lookback'] + 1)
 
