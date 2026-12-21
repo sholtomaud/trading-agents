@@ -100,3 +100,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds new tests for the treasury, runway forecast, headline, alerts, directives, glossary, lock order and the CEO pages, and re-records screenshot baselines because the header gained a CEO tab. No sealed test was changed.
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+
+## 2026-12-21T03:54:40Z — `1acb030` (PASS)
+
+- **Commit:** `1acb030`
+- **Timestamp:** `2026-12-21T03:54:40Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `84582da2b6743db37c20dfc764c20eb81b37ef1529fc97d91d8554f07ed86a0494ac3f100c7c74c5adbd1dae3b670752`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the neuro (NEAT-style) method family, adaptive family selection and the neuro family label. No existing test was changed.
+- **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+- **Attestation SHA-384:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`

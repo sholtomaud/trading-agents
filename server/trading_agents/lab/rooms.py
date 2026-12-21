@@ -35,7 +35,7 @@ from typing import Any, Callable
 import numpy as np
 
 from ..config import Settings
-from . import methods
+from . import evolve, methods
 from .agents import ACTIVE, Agent, AgentStore, iso, propose
 from .gate import Gate, floor_of
 from .jobs import DEFAULT_ALLOWED, JobQueue, execute
@@ -59,10 +59,14 @@ def _parse(ts: str | None) -> dt.datetime | None:
 
 
 def params_summary(params: dict) -> str:
-    """A short line for a configuration: lists as their length, floats to 3 significant figures."""
+    """A short line for a configuration: lists as their length, floats to 3 significant figures, and an
+    evolved network (the neuro family) as its size."""
     out = []
     for k, v in params.items():
-        if isinstance(v, list) and v and all(isinstance(x, (int, float)) for x in v):
+        if isinstance(v, dict) and set(v) == {'nodes', 'conns'}:
+            links = sum(1 for c in v['conns'] if c[3])
+            out.append(f'{k}: {len(v["nodes"]) - 1} hidden, {links} links')
+        elif isinstance(v, list) and v and all(isinstance(x, (int, float)) for x in v):
             out.append(f'{k}: {len(v)} genes')
         elif isinstance(v, list):
             out.append(f'{k}: {", ".join(map(str, v))}')
@@ -163,16 +167,30 @@ class Lab:
         if self.barred is not None and all(self._barred(room, f) for f in fams):
             return None
         serial = self.store.next_serial(room['id'])
-        family = fams[(serial - 1) % len(fams)]
-        k = 0
-        while self.barred is not None and self._barred(room, family) and k < len(fams):
-            k += 1
-            family = fams[(serial - 1 + k) % len(fams)]
+        if self.lab.family_selection == 'adaptive' and len(fams) > 1:
+            family = self._adaptive_family(room, serial)
+        else:
+            family = fams[(serial - 1) % len(fams)]
+            k = 0
+            while self.barred is not None and self._barred(room, family) and k < len(fams):
+                k += 1
+                family = fams[(serial - 1 + k) % len(fams)]
         seed = int(np.random.SeedSequence([self.lab.seed, room['index'], serial]).generate_state(1)[0])
         a = Agent(id=f"r{room['index'] + 1}-{serial:04d}", room_id=room['id'], family=family,
                   seed=seed, created_at=now, last_activity=now, next_step_at=now)
         self.store.add(a)
         return a
+
+    def family_weights(self, room: dict) -> dict[str, float]:
+        """The chance each of the room's families has of being the next agent's (evolve.py)."""
+        barred = {f for f in room['families'] if self._barred(room, f)}
+        return evolve.family_weights(room['families'], self.store.agents(room_id=room['id']),
+                                     explore=self.lab.family_explore, temperature=self.lab.family_temperature,
+                                     barred=barred)
+
+    def _adaptive_family(self, room: dict, serial: int) -> str:
+        rng = np.random.default_rng([self.lab.seed, room['index'], serial, 1])
+        return evolve.choose(self.family_weights(room), rng)
 
     def method(self, family: str, universe) -> methods.Method:
         key = (family, tuple(universe))

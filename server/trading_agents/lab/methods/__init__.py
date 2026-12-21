@@ -11,10 +11,11 @@ from .base import BEHAVIOUR_LABELS, Evaluation, MarketData, Method, Needs
 from .breakout import Breakout
 from .carry import Carry
 from .mean_reversion import MeanReversion
+from .neuro import Neuro
 from .trend import Trend
 from .velez_gate import VelezGate
 
-REGISTRY: dict[str, type[Method]] = {cls.family: cls for cls in (VelezGate, Trend, Carry, MeanReversion, Breakout)}
+REGISTRY: dict[str, type[Method]] = {cls.family: cls for cls in (VelezGate, Trend, Carry, MeanReversion, Breakout, Neuro)}
 
 
 def get(family: str, universe=('BTCUSDT',)) -> Method:
