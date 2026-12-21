@@ -155,3 +155,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Merge the assistant and map branch (PR 11) into the page audit branch. The re-seal adds PR 11's tests; the menu test now expects PR 11's Map tab after CEO. No test on main was weakened.
 - **Previous Attestation:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
 - **Attestation SHA-384:** `62d6f47d1674950b110aa93fdc8c1ea407fb2f4c26c0dd4cbe7fc3f010ccdd061b518d3b2053ff727f93da8d8dca73a1`
+
+## 2026-12-21T12:30:18Z — `593d504` (PASS)
+
+- **Commit:** `593d504`
+- **Timestamp:** `2026-12-21T12:30:18Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `c50a0e6d3e58cb1acf9a660ec978b618b7cbf7f3e9561a6371b53b6c3cb5d1492717ff1fc6e56ad295b5896e399f1f23`
+- **Verdict:** `PASS`
+- **Summary:** Adds a new test for the assistant's glossary tool returning every entry. No existing test was changed.
+- **Previous Attestation:** `62d6f47d1674950b110aa93fdc8c1ea407fb2f4c26c0dd4cbe7fc3f010ccdd061b518d3b2053ff727f93da8d8dca73a1`
+- **Attestation SHA-384:** `98b3b3f5b903ab7f03977f57e24f4d0fca45ebb16d9d2ecf35c6a73244f34f0faa995fa8257f1b95c741231b1486d626`

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "d92c3592da3e68e814225d39ddf2d9434129ed161924b139a9f787d566cab2567610b62957e595f0575459dfe818fc40",
+  "rootDigest": "c50a0e6d3e58cb1acf9a660ec978b618b7cbf7f3e9561a6371b53b6c3cb5d1492717ff1fc6e56ad295b5896e399f1f23",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -478,6 +478,11 @@
       "path": "server/tests/test_assistant_e2e_configs.py",
       "zone": "tests",
       "digest": "d8504b5eeaf99c68bd26f129bfc483af699f819ef00aced9568b61fa6dc891df1047ef43b3348766f289d3c2c237ee00"
+    },
+    {
+      "path": "server/tests/test_assistant_glossary.py",
+      "zone": "tests",
+      "digest": "5588b83e7858c9e28627cdcf76a7025c8f48a84dab189764e242c13a52c99d0d93a08ca22e6a44a6484d85d470a3f113"
     },
     {
       "path": "server/tests/test_assistant_tools.py",
