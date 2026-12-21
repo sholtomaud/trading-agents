@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "a5cced23f209a5ef033ec2bebe13b24d385b34f067286326bba50b8bfb81cb14d0443bca9587eaf3ff118e9ba91e7258",
+  "rootDigest": "b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -563,6 +563,11 @@
       "path": "server/tests/test_lab_rooms.py",
       "zone": "tests",
       "digest": "8c427789ac73cc082bcb95b23a190c3c053c75207c6ca583870dc68ae7af230472543138b011632e034cab4c9a125798"
+    },
+    {
+      "path": "server/tests/test_lab_walkforward.py",
+      "zone": "tests",
+      "digest": "dabd3e6a43e0188ab380cc798bfccd0c1b73dd3b285dbb564fe4c03447bd288fe54289a41651203f3e70d677f41d7c7c"
     },
     {
       "path": "server/tests/test_lab_work.py",

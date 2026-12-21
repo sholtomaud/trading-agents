@@ -122,3 +122,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
 - **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
 - **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+
+## 2026-12-21T07:57:17Z — `df318ae` (PASS)
+
+- **Commit:** `df318ae`
+- **Timestamp:** `2026-12-21T07:57:17Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for validation folds and deflated-Sharpe promotion, after merging main (PR 14 and 17). No existing test was changed.
+- **Previous Attestation:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+- **Attestation SHA-384:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
