@@ -111,3 +111,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds new tests for the neuro (NEAT-style) method family, adaptive family selection and the neuro family label. No existing test was changed.
 - **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
 - **Attestation SHA-384:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+
+## 2026-12-21T07:50:53Z — `8e14b98` (PASS)
+
+- **Commit:** `8e14b98`
+- **Timestamp:** `2026-12-21T07:50:53Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a5cced23f209a5ef033ec2bebe13b24d385b34f067286326bba50b8bfb81cb14d0443bca9587eaf3ff118e9ba91e7258`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
+- **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+- **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
