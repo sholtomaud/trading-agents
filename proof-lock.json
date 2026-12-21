@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "c50a0e6d3e58cb1acf9a660ec978b618b7cbf7f3e9561a6371b53b6c3cb5d1492717ff1fc6e56ad295b5896e399f1f23",
+  "rootDigest": "7214514170fd1808774882fdf92cc3d92e9b1c00de99e08423af7b48175a52c74e68dcce57d6e4d5153759a58dd8ecf1",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -613,6 +613,11 @@
       "path": "server/tests/test_lab_api.py",
       "zone": "tests",
       "digest": "623c7f55e22de3f8833562ffc4df4d22defd1ba55998fe920d7403e350d3da29a8ec567875126d588ed5896f843c455c"
+    },
+    {
+      "path": "server/tests/test_lab_author.py",
+      "zone": "tests",
+      "digest": "833680f6be2c76e3911b29fdcce835a34552b3549f9eacb1fa8315d821460ff30b655a3a33889d3ae120f38be5014a80"
     },
     {
       "path": "server/tests/test_lab_cli.py",
