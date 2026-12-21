@@ -4,6 +4,7 @@ from __future__ import annotations
 import configparser
 import dataclasses
 import datetime as dt
+import math
 import os
 import re
 from dataclasses import dataclass, field
@@ -32,7 +33,10 @@ DEFAULTS = {
             'test_start': '2025-10-01', 'test_end': '2026-12-01', 'history_days': '300', 'children': '4',
             'generation_seconds': '120', 'cull_after': '25', 'novelty_weight': '0.25', 'archive_bins': '4',
             'min_validation_sharpe': '1.0', 'min_validation_trades': '10', 'gate_min_sharpe': '1.0',
-            'gate_min_trades': '30', 'tick_seconds': '2'},
+            'gate_min_trades': '30', 'tick_seconds': '2', 'family_selection': 'round_robin',
+            'family_explore': '0.2', 'family_temperature': '0.5',
+            'family_evidence': 'median', 'complexity_cost': '0.02', 'validation_folds': '1',
+            'validation_aggregate': 'min', 'min_validation_dsr': '0'},
     'fund': {'directional_capital': '10000', 'market_neutral_capital': '10000', 'traders_per_floor': '5',
              'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': '', 'events_backfill_days': '7'},
     'strategies': {'min_days': '14', 'trail_days': '30', 'probations_to_retire': '3', 'check_seconds': '600'},
@@ -46,6 +50,9 @@ DEFAULTS = {
             'close_reserve_months': '1', 'horizon_months': '24', 'paths': '2000', 'seed': '0', 'prior_days': '30',
             'prior_vol_annual': '0.6', 'prior_edge_annual': '0.5', 'innovation_df': '4', 'token_cost_uncertainty': '0.5',
             'check_seconds': '600'},
+    'assistant': {'enabled': 'false', 'model': 'claude-opus-5-5', 'effort': 'low', 'max_iterations': '8',
+                  'max_tokens': '16000', 'price_input_per_mtok': '4', 'price_output_per_mtok': '20',
+                  'price_cache_read_per_mtok': '0.2', 'price_cache_write_per_mtok': '5'},
 }
 
 
@@ -103,8 +110,12 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
     return c
 
 
-FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout')
+FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout', 'neuro')
+FAMILY_SELECTION = ('round_robin', 'adaptive')
+FAMILY_EVIDENCE = ('median', 'best')
+VALIDATION_AGGREGATES = ('min', 'median', 'mean')
 _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
+_MODEL = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._:@\-]{0,99}$')
 
 
 @dataclass(frozen=True)
@@ -138,6 +149,20 @@ class LabSettings:
     gate_min_sharpe: float = 1.0           # velez-agent's gate, on the test window after full costs
     gate_min_trades: int = 30
     tick_seconds: float = 2.0
+    # How a room picks the family of a new agent: in turn, or weighted by how each family's agents
+    # have done on validation (lab/evolve.py), so the room's mix of architectures evolves.
+    family_selection: str = 'round_robin'
+    family_explore: float = 0.2            # adaptive: share of draws spread evenly over the allowed families
+    family_temperature: float = 0.5        # adaptive: softmax temperature on the families' scores
+    family_evidence: str = 'median'        # adaptive: an agent's median validation over its generations, or its best
+    complexity_cost: float = 0.02          # selection fitness lost per unit of Method.size (neuro: nodes + links)
+    # Robust selection: the validation window in this many consecutive folds, a candidate's validation
+    # score being the folds' aggregate (min: it must hold up in every part of the period). 1: one window.
+    validation_folds: int = 1
+    validation_aggregate: str = 'min'
+    # Send a candidate to the test window only when the deflated Sharpe ratio of its validation equity,
+    # charged for every trial the room had run, is at least this (a probability; 0: no bar).
+    min_validation_dsr: float = 0.0
 
     @property
     def history_start(self) -> dt.date:
@@ -148,6 +173,16 @@ class LabSettings:
         return [Window('train', self.train_start, self.validation_start),
                 Window('validation', self.validation_start, self.test_start),
                 Window('test', self.test_start, self.test_end)]
+
+    def validation_windows(self):
+        """The validation folds, consecutive and covering [validation_start, test_start); [] with one fold."""
+        from .lab.types import Window
+        n = self.validation_folds
+        if n <= 1:
+            return []
+        days = (self.test_start - self.validation_start).days
+        cuts = [self.validation_start + dt.timedelta(days=round(days * k / n)) for k in range(n + 1)]
+        return [Window(f'validation-{k + 1}', cuts[k], cuts[k + 1]) for k in range(n)]
 
     def families_of(self, room_index: int) -> tuple[str, ...]:
         return self.room_families[room_index % len(self.room_families)]
@@ -197,7 +232,32 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         gate_min_sharpe=cp.getfloat(sec, 'gate_min_sharpe'),
         gate_min_trades=cp.getint(sec, 'gate_min_trades'),
         tick_seconds=cp.getfloat(sec, 'tick_seconds'),
+        family_selection=cp.get(sec, 'family_selection').strip(),
+        family_explore=cp.getfloat(sec, 'family_explore'),
+        family_temperature=cp.getfloat(sec, 'family_temperature'),
+        family_evidence=cp.get(sec, 'family_evidence').strip(),
+        complexity_cost=cp.getfloat(sec, 'complexity_cost'),
+        validation_folds=cp.getint(sec, 'validation_folds'),
+        validation_aggregate=cp.get(sec, 'validation_aggregate').strip(),
+        min_validation_dsr=cp.getfloat(sec, 'min_validation_dsr'),
     )
+    if lab.family_evidence not in FAMILY_EVIDENCE:
+        raise ValueError(f'[lab] family_evidence = {lab.family_evidence}: expected one of {", ".join(FAMILY_EVIDENCE)}')
+    if lab.complexity_cost < 0:
+        raise ValueError(f'[lab] complexity_cost = {lab.complexity_cost}: expected 0 or more')
+    if lab.family_selection not in FAMILY_SELECTION:
+        raise ValueError(f'[lab] family_selection = {lab.family_selection}: expected one of {", ".join(FAMILY_SELECTION)}')
+    if not 0.0 <= lab.family_explore <= 1.0:
+        raise ValueError(f'[lab] family_explore = {lab.family_explore}: expected 0 to 1')
+    if not lab.family_temperature > 0:
+        raise ValueError(f'[lab] family_temperature = {lab.family_temperature}: expected more than 0')
+    if lab.validation_folds < 1:
+        raise ValueError(f'[lab] validation_folds = {lab.validation_folds}: expected 1 or more')
+    if lab.validation_aggregate not in VALIDATION_AGGREGATES:
+        raise ValueError(f'[lab] validation_aggregate = {lab.validation_aggregate}: expected one of '
+                         f'{", ".join(VALIDATION_AGGREGATES)}')
+    if not 0.0 <= lab.min_validation_dsr < 1.0:
+        raise ValueError(f'[lab] min_validation_dsr = {lab.min_validation_dsr}: expected 0 up to (not including) 1')
     for name in ('rooms', 'agents_per_room', 'symbols_per_room', 'children', 'cull_after'):
         if getattr(lab, name) < 1:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 1 or more')
@@ -213,6 +273,9 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         raise ValueError(f'[lab] tick_seconds = {lab.tick_seconds}: expected more than 0')
     if not lab.train_start < lab.validation_start < lab.test_start < lab.test_end:
         raise ValueError('[lab] windows: expected train_start < validation_start < test_start < test_end')
+    if lab.validation_folds > 1 and (lab.test_start - lab.validation_start).days < 7 * lab.validation_folds:
+        raise ValueError(f'[lab] validation_folds = {lab.validation_folds}: each fold needs at least 7 days of the '
+                         'validation window')
     return lab
 
 
@@ -392,6 +455,47 @@ def _ceo(cp: configparser.ConfigParser, resolve) -> CeoSettings:
     return c
 
 
+EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
+PRICE_KEYS = ('price_input_per_mtok', 'price_output_per_mtok', 'price_cache_read_per_mtok',
+              'price_cache_write_per_mtok')
+
+
+@dataclass(frozen=True)
+class AssistantSettings:
+    """[assistant]: the assistant panel and its Claude model (docs/ceo-plan.md, work package 23). It is on only
+    when `enabled` is true AND the server has a Claude credential (`ant auth login`, or ANTHROPIC_API_KEY in
+    the environment). Credentials never go in the .ini. Prices are USD per million tokens, for the meter."""
+    enabled: bool = False
+    model: str = 'claude-opus-5-5'
+    effort: str = 'low'                   # output_config effort: low, medium, high, xhigh or max
+    max_iterations: int = 8               # model calls per question (tool rounds); at the cap the reply stops
+    max_tokens: int = 16000
+    price_input_per_mtok: float = 4.0
+    price_output_per_mtok: float = 20.0
+    price_cache_read_per_mtok: float = 0.2
+    price_cache_write_per_mtok: float = 5.0
+
+
+def _assistant(cp: configparser.ConfigParser) -> AssistantSettings:
+    sec = 'assistant'
+    a = AssistantSettings(enabled=cp.getboolean(sec, 'enabled'), model=cp.get(sec, 'model').strip(),
+                          effort=cp.get(sec, 'effort').strip().lower(), max_iterations=cp.getint(sec, 'max_iterations'),
+                          max_tokens=cp.getint(sec, 'max_tokens'), **{k: cp.getfloat(sec, k) for k in PRICE_KEYS})
+    if not a.model or not _MODEL.match(a.model):
+        raise ValueError(f'[assistant] model = {a.model!r}: expected a model id such as claude-opus-5-5')
+    if a.effort not in EFFORTS:
+        raise ValueError(f'[assistant] effort = {a.effort!r}: expected one of {", ".join(EFFORTS)}')
+    if not 1 <= a.max_iterations <= 50:
+        raise ValueError(f'[assistant] max_iterations = {a.max_iterations}: expected 1 to 50')
+    if not 1 <= a.max_tokens <= 128000:
+        raise ValueError(f'[assistant] max_tokens = {a.max_tokens}: expected 1 to 128000')
+    for k in PRICE_KEYS:
+        v = getattr(a, k)
+        if not (math.isfinite(v) and v >= 0):
+            raise ValueError(f'[assistant] {k} = {v}: expected a finite price of 0 or more')
+    return a
+
+
 @dataclass(frozen=True)
 class Settings:
     host: str = '127.0.0.1'
@@ -416,6 +520,7 @@ class Settings:
     fund: FundSettings = field(default_factory=FundSettings)
     costs: CostSettings = field(default_factory=CostSettings)
     ceo: CeoSettings = field(default_factory=CeoSettings)
+    assistant: AssistantSettings = field(default_factory=AssistantSettings)
     ticker_symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['feed']['ticker_symbols'].split(','))
     extra: dict = field(default_factory=dict)
 
@@ -486,6 +591,7 @@ def load(path: str | None = None) -> Settings:
     fund = _fund(cp, resolve, lab)
     costs = _costs(cp)
     ceo = _ceo(cp, resolve)
+    assistant = _assistant(cp)
     ticker = tuple(x.strip().upper() for x in cp.get('feed', 'ticker_symbols').split(',') if x.strip())
     for x in ticker:
         if not _SYMBOL.match(x):
@@ -514,6 +620,7 @@ def load(path: str | None = None) -> Settings:
         fund=fund,
         costs=costs,
         ceo=ceo,
+        assistant=assistant,
         ticker_symbols=ticker,
         extra=extra,
     )

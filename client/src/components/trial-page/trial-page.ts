@@ -1,6 +1,8 @@
 import type { Candidate, Trial } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { store } from '../../app.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { trialPart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import { engineLabel, hasResults, pnl } from '../../services/trial-metrics.ts';
@@ -81,6 +83,7 @@ export class TrialPage extends BaseComponent {
         notice.innerHTML = `<a href="/trials">All trials</a>`;
       }
       document.title = `${h1.textContent} · Trading Agents`;
+      publishContext(this, 'trial', loaded ? { title: 'Trial not found', notes: [`There is no trial called “${id}”.`] } : {});
       return;
     }
 
@@ -100,6 +103,7 @@ export class TrialPage extends BaseComponent {
     this.renderChart(trial);
     this.loadTrades(trial);
     this.renderCandidate(trial);
+    publishContext(this, 'trial', trialPart(trial));
   }
 
   private renderChart(t: Trial) {

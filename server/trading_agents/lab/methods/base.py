@@ -193,6 +193,10 @@ class Method:
     def check(self, params: dict) -> None:
         raise NotImplementedError
 
+    def size(self, params: dict) -> int:
+        """How big a configuration's structure is, for `[lab] complexity_cost`: 0 for a fixed family."""
+        return 0
+
     # evaluation
     def evaluate(self, params: dict, data: MarketData, window: Window, costs: Costs) -> Evaluation:
         raise NotImplementedError

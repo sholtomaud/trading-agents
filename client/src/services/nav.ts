@@ -1,5 +1,5 @@
 /**
- * The main menu, top down through the fund (docs/ui-audit.md): the CEO's headline, the fund, its
+ * The main menu, top down through the fund (docs/ui-audit.md): the CEO's headline and its drill-down map, the fund, its
  * floors, the strategy pool, the lab that feeds it, then the seed trials and the event log. The
  * seed trials' own pages (their live floor and risk) sit under one tab, so they no longer read as
  * the fund's trading floor.
@@ -15,6 +15,7 @@ export interface MenuItem {
 
 export const MENU: MenuItem[] = [
   { label: 'CEO', href: '/ceo', title: "The CEO's headline: five numbers, alerts and directives, each one a click from its detail" },
+  { label: 'Map', href: '/map', title: 'The fund as a drill-down map: open a headline number to see what drives it' },
   { label: 'Home', href: '/', title: 'The fund: both floors side by side, the top strategies, the lab and the gate settings' },
   { label: 'Directional', href: '/floors/directional', title: 'Directional floor: its strategy pool, its trader agents and their capital' },
   { label: 'Market-neutral', href: '/floors/market_neutral', title: 'Market-neutral floor: its strategy pool, its trader agents and their capital' },

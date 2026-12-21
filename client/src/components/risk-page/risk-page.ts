@@ -1,6 +1,8 @@
 import type { Trial } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { store } from '../../app.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { riskPart } from '../../services/page-context.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import { markedToLine } from '../../services/home-view.ts';
 import { drawdownSeries, exposure } from '../../services/risk.ts';
@@ -52,6 +54,7 @@ export class RiskPage extends BaseComponent {
     content.hidden = !loaded;
     if (!loaded) return;
     this.querySelector<KpiRow>('kpi-row')!.items = riskKpis(s.trials);
+    publishContext(this, 'risk', riskPart(s.trials));
     const box = this.querySelector('.trials')!;
     box.replaceChildren(...s.trials.map((t) => this.trialPanel(t)));
   }

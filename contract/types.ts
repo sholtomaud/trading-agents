@@ -44,6 +44,36 @@ export interface Alert {
   cleared_at: string | null;
 }
 
+export interface AssistantReply {
+  text: string;
+  tool_calls: ToolCallRecord[];
+  proposals: DirectiveProposal[];
+  usage: TokenUsage;
+  model: string;
+  stop: "answered" | "refused" | "budget" | "error" | "limit";
+}
+
+export interface AssistantRequest {
+  question: string;
+  page?: PageContext | null;
+  history?: AssistantTurn[];
+}
+
+export interface AssistantStatus {
+  enabled: boolean;
+  /** Why it is off, in words */
+  reason: string | null;
+  model: string | null;
+  budget_monthly_usd: number | null;
+  spent_30d_usd: number;
+  within_budget: boolean;
+}
+
+export interface AssistantTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
 /** The test-window result the strategy was frozen on. Never used to rank. */
 export interface BacktestStats {
   window_start: string | null;
@@ -127,7 +157,7 @@ export interface DirectiveBreach {
 }
 
 /** POST /api/directives: a new directive. It applies from the next decision point. */
-export interface DirectiveIn {
+export interface DirectiveIn_Input {
   type: "solvency" | "long_hold" | "max_gross_leverage" | "max_drawdown" | "symbol_ban" | "family_ban" | "cost_budget" | "note";
   scope_kind?: "fund" | "floor" | "trader" | "strategy" | "room";
   scope_id?: string | null;
@@ -135,6 +165,23 @@ export interface DirectiveIn {
   /** The CEO's own words */
   reason: string;
   expires_at?: string | null;
+}
+
+/** POST /api/directives: a new directive. It applies from the next decision point. */
+export interface DirectiveIn_Output {
+  type: "solvency" | "long_hold" | "max_gross_leverage" | "max_drawdown" | "symbol_ban" | "family_ban" | "cost_budget" | "note";
+  scope_kind: "fund" | "floor" | "trader" | "strategy" | "room";
+  scope_id: string | null;
+  params: Record<string, unknown>;
+  /** The CEO's own words */
+  reason: string;
+  expires_at: string | null;
+}
+
+/** A directive the assistant suggests. Nothing is issued until the CEO confirms it (POST /api/directives with `directive`). */
+export interface DirectiveProposal {
+  directive: DirectiveIn_Output;
+  explanation: string;
 }
 
 export interface DirectiveState {
@@ -765,6 +812,44 @@ export interface MarkMessage {
   data: MarkData;
 }
 
+/** What a page shows, for an LLM: published in the page as <script type="application/json" id="page-context"> and sent with each assistant question. */
+export interface PageContext {
+  path: string;
+  title: string;
+  purpose: string;
+  as_of: string | null;
+  numbers: PageNumber[];
+  entities: PageEntity[];
+  links: PageLink[];
+  /** Caveats the page states, e.g. paper vs real */
+  notes: string[];
+}
+
+export interface PageEntity {
+  /** floor, strategy, trader, agent, trial, directive, alert, room... */
+  kind: string;
+  id: string;
+  name: string;
+  link: string | null;
+}
+
+export interface PageLink {
+  label: string;
+  href: string;
+}
+
+export interface PageNumber {
+  label: string;
+  /** As the page shows it */
+  value_text: string;
+  value: number | null;
+  unit: string | null;
+  /** Where the number comes from: never mix paper and real */
+  kind: "forward_paper" | "backtest" | "estimate" | "real" | "config" | "count";
+  /** Key of its glossary entry */
+  glossary: string | null;
+}
+
 /** One reading of the machine (lab/resources.py): inside a container, the container's VM or cgroup. */
 export interface PoolLoad {
   source: "linux" | "cgroup" | "macos";
@@ -989,6 +1074,29 @@ export interface TickerItem {
   /** Price 24 hours ago, where the feed gives it */
   open_24h: number | null;
   t: string | null;
+}
+
+export interface TokenUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cost_usd: number;
+}
+
+export interface ToolCallRecord {
+  name: string;
+  /** What was looked up, in words */
+  summary: string;
+  ok: boolean;
+}
+
+/** One app function an LLM may call (also served over MCP). */
+export interface ToolSpec {
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+  /** True only for proposals that a person must confirm */
+  writes: boolean;
 }
 
 /** A velez-run/v1 trade plus where it came from. Open positions have exit_time, exit_price and pnl null. */

@@ -3,6 +3,8 @@ import { Router } from './core/router/router.ts';
 import { floorSync, stream } from './app.ts';
 import './components/app-header/app-header.ts';
 import './components/glossary-tip/glossary-tip.ts';
+import './components/assistant-panel/assistant-panel.ts';
+import { navigated } from './services/page-context-dom.ts';
 
 const router = Router.getInstance();
 router.notFound = 'not-found-page';
@@ -11,6 +13,7 @@ router.registerRoute({ path: '/ceo', component: 'ceo-page' });
 router.registerRoute({ path: '/ceo/treasury', component: 'treasury-page' });
 router.registerRoute({ path: '/ceo/runway', component: 'runway-page' });
 router.registerRoute({ path: '/ceo/directives', component: 'directives-page' });
+router.registerRoute({ path: '/map', component: 'map-page' });
 router.registerRoute({ path: '/floor', component: 'floor-page' });
 router.registerRoute({ path: '/floors/:id', component: 'floor-detail-page' });
 router.registerRoute({ path: '/strategies', component: 'strategies-page' });
@@ -26,6 +29,10 @@ router.registerRoute({ path: '/risk', component: 'risk-page' });
 router.registerRoute({ path: '/events', component: 'events-page' });
 // The definition bubble for every [data-glossary] element on any page.
 document.body.append(document.createElement('glossary-tip'));
+// The assistant side panel; the header's Ask button opens it.
+document.body.append(document.createElement('assistant-panel'));
+// Each page's context for an assistant (page-context-dom.ts): the route's base, then its data.
+router.addEventListener('navigate', () => navigated(router.currentPath));
 router.start();
 stream.start();
 floorSync.start();

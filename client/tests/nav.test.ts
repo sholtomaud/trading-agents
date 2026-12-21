@@ -5,7 +5,7 @@ import { MENU, SEED_TABS, currentTab, currentSeedTab } from '../src/services/nav
 test('the menu follows the fund from the top down, with no tab per older concept', () => {
   assert.deepStrictEqual(
     MENU.map((m) => m.label),
-    ['CEO', 'Home', 'Directional', 'Market-neutral', 'Strategies', 'Trainees', 'Seed trials', 'Events']
+    ['CEO', 'Map', 'Home', 'Directional', 'Market-neutral', 'Strategies', 'Trainees', 'Seed trials', 'Events']
   );
   // The seed trials' live floor and risk pages hang under Seed trials, not beside the real floors.
   for (const gone of ['/floor', '/risk']) assert.ok(!MENU.some((m) => m.href === gone), gone);

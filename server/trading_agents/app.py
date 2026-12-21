@@ -17,7 +17,7 @@ from . import floor as F
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
-from .models import (Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, Treasury,
+from .models import (AssistantReply, AssistantRequest, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
@@ -42,6 +42,7 @@ class Context:
     fund: Any = None   # the strategy pool, traders, floors and fund (docs/rooms-plan.md, "Strategy pool")
     ticker: Any = None # the header ticker's latest prices
     ceo: Any = None    # treasury, runway, headline, alerts, directives (docs/ceo-plan.md)
+    assistant: Any = None  # the assistant panel's server side (docs/ceo-plan.md, work package 23)
 
     def status(self) -> Status:
         return Status(version=__version__, started_at=self.started_at, data_as_of=self.source.data_as_of(),
@@ -87,6 +88,8 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     ctx.fund = FundService(ctx)
     from .ceo.service import CeoService
     ctx.ceo = CeoService(ctx)
+    from .assistant.service import AssistantService
+    ctx.assistant = AssistantService(ctx)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -331,6 +334,27 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     def get_glossary() -> list[GlossaryEntry]:
         """Every indicator and measure the app shows, defined once."""
         return [GlossaryEntry.model_validate(g) for g in ceo_or_503().glossary()]
+
+    def assistant_or_503() -> Any:
+        if ctx.assistant is None:
+            raise HTTPException(503, 'the assistant is not running')
+        return ctx.assistant
+
+    @app.get('/api/assistant', response_model=AssistantStatus, tags=['assistant'])
+    def get_assistant() -> AssistantStatus:
+        """Whether the assistant is on (it needs a Claude credential on the server), its model and its budget."""
+        return AssistantStatus.model_validate(assistant_or_503().status())
+
+    @app.post('/api/assistant', response_model=AssistantReply, tags=['assistant'])
+    def post_assistant(body: AssistantRequest) -> AssistantReply:
+        """Ask the assistant about the page you are on. It reads the app through its tools and can only
+        propose directives; nothing is issued until you confirm one."""
+        return AssistantReply.model_validate(assistant_or_503().ask(body))
+
+    @app.get('/api/tools', response_model=list[ToolSpec], tags=['assistant'])
+    def get_tools() -> list[ToolSpec]:
+        """The app functions an LLM may call: the same list the assistant and the MCP server use."""
+        return [ToolSpec.model_validate(t) for t in assistant_or_503().tools()]
 
     @app.get('/asyncapi.json', include_in_schema=False)
     def get_asyncapi() -> JSONResponse:

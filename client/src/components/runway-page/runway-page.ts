@@ -1,5 +1,7 @@
 import type { RunwayHistory } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { runwayPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { ceoMessage } from '../../services/ceo-view.ts';
 import { escapeHtml as e } from '../../services/format.ts';
@@ -8,6 +10,7 @@ import { bandSeries, historySeries, runwaySummary } from '../../services/runway-
 import '../line-chart/line-chart.ts';
 import type { LineChart } from '../line-chart/line-chart.ts';
 import { messageHtml } from '../pool-markup.ts';
+import { runwayTiles } from '../../services/page-views.ts';
 import pool from '../../styles/pool.css?raw';
 import ceo from '../../styles/ceo.css?raw';
 import template from './runway-page.html?raw';
@@ -45,12 +48,15 @@ export class RunwayPage extends BaseComponent {
     const notice = this.querySelector('.notice')!;
     if (r.state !== 'ok') {
       content.hidden = true;
-      notice.innerHTML = messageHtml(ceoMessage(r.state, 'runway forecast'));
+      const m = ceoMessage(r.state, 'runway forecast');
+      notice.innerHTML = messageHtml(m);
+      publishContext(this, 'runway', unavailablePart(m));
       return;
     }
     notice.innerHTML = '';
     content.hidden = false;
     this.render(r.data);
+    publishContext(this, 'runway', runwayPart(r.data));
   }
 
   private render(h: RunwayHistory) {
@@ -69,11 +75,7 @@ export class RunwayPage extends BaseComponent {
       const tile = (label: string, value: string, sub: string, key: string, i: number) =>
         `<div class="tile" role="group" aria-labelledby="rw-${i}"><div class="head-row"><span class="label" id="rw-${i}"${glossaryAttrs(key)}>${e(label)}</span><span class="badge paper">paper</span></div>
           <span class="value">${e(value)}</span><span class="sub">${e(sub)}</span></div>`;
-      this.querySelector('.rw-tiles')!.innerHTML = [
-        tile('Median runway', s.median, s.band, 'runway', 0),
-        tile('Chance of closing within 12 months', s.pClose, `share of ${f.paths.toLocaleString('en-US')} simulated paths`, 'p_close_12m', 1),
-        tile('Evidence', `${f.evidence_days} days`, 'forward paper days behind the forecast', 'forecast_evidence', 2),
-      ].join('');
+      this.querySelector('.rw-tiles')!.innerHTML = runwayTiles(f).map((x, i) => tile(x.label, x.value, x.sub, x.glossary ?? '', i)).join('');
       this.querySelector('[data-testid="note"]')!.textContent = s.note;
       this.querySelector('.rw-facts')!.innerHTML = [
         ['Prior', s.prior],

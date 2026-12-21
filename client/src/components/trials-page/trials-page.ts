@@ -1,5 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { store } from '../../app.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { trialsPart } from '../../services/page-context.ts';
 import { escapeHtml as e, formatLongDate } from '../../services/format.ts';
 import { kpis, markedToLine, positionRows, recentActivity } from '../../services/home-view.ts';
 import { trialListRow } from '../../services/trial-view.ts';
@@ -64,6 +66,7 @@ export class TrialsPage extends BaseComponent {
     );
     const body = this.querySelector('.trials-table')!;
     const rows = s.trials.map(trialListRow);
+    publishContext(this, 'trials', trialsPart(s.trials));
     const cell = (label: string, value: string, cls = '') =>
       `<td role="cell" data-label="${e(label)}" class="${cls}">${value}</td>`;
     body.innerHTML = `<div class="panel"><table role="table" aria-label="Paper trials" class="num">

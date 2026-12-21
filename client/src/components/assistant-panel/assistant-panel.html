@@ -1,0 +1,21 @@
+<aside id="assistant-panel" class="ap" aria-label="Assistant" hidden>
+  <div class="ap-head">
+    <h2>Assistant</h2>
+    <button type="button" class="ap-close" aria-label="Close the assistant">×</button>
+  </div>
+  <div class="ap-status" data-testid="assistant-status" aria-live="polite">Checking the assistant…</div>
+  <div class="ap-body" hidden>
+    <ol class="ap-log" aria-label="Conversation"></ol>
+    <p class="ap-busy" data-testid="assistant-busy" aria-live="polite" hidden>Thinking: the assistant is reading the app…</p>
+    <form class="ap-form" aria-label="Ask the assistant">
+      <button type="button" class="ap-page">What does this page tell me?</button>
+      <label class="sr" for="ap-question">Your question</label>
+      <textarea id="ap-question" name="question" rows="3" placeholder="Ask about this page, the fund or an agent"></textarea>
+      <div class="ap-actions">
+        <button type="button" class="ap-clear">Clear conversation</button>
+        <button type="submit" class="primary">Send</button>
+      </div>
+      <p class="ap-hint">It can read anything in the app. It can only propose directives; nothing is issued until you click Issue directive.</p>
+    </form>
+  </div>
+</aside>

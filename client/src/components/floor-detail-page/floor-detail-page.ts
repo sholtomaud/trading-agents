@@ -1,19 +1,19 @@
 import type { FloorDetail, TraderSummary } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { floorDetailPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e, money, trend } from '../../services/format.ts';
 import {
   MIN_DAYS_DEFAULT,
-  ddText,
   holdingsText,
   loadMessage,
   pctPoints,
-  ppText,
   shareText,
   sortStrategies,
   styleLabel,
 } from '../../services/pool-view.ts';
-import { sharpe } from '../../services/trainees-view.ts';
+import { floorTiles } from '../../services/page-views.ts';
 import '../line-chart/line-chart.ts';
 import '../leaderboard-table/leaderboard-table.ts';
 import type { LineChart } from '../line-chart/line-chart.ts';
@@ -61,12 +61,14 @@ export class FloorDetailPage extends BaseComponent {
       this.querySelector('h1')!.textContent = r.state === 'missing' ? m.title : 'Floor';
       this.querySelector('[data-testid="subtitle"]')!.textContent = '';
       this.querySelector('.notice')!.innerHTML = messageHtml(m);
+      publishContext(this, 'floor', unavailablePart(m));
       this.querySelector<HTMLElement>('.content')!.hidden = true;
       return;
     }
     this.querySelector('.notice')!.innerHTML = '';
     this.querySelector<HTMLElement>('.content')!.hidden = false;
     this.render(r.data);
+    publishContext(this, 'floor', floorDetailPart(r.data));
   }
 
   private render(f: FloorDetail) {
@@ -75,18 +77,7 @@ export class FloorDetailPage extends BaseComponent {
     this.querySelector('[data-testid="subtitle"]')!.textContent =
       `${f.rank === null ? 'Unranked' : `Rank ${f.rank} among floors`} · ${f.description}`;
     const ret = f.forward.return_pct;
-    this.querySelector('.floor-tiles')!.innerHTML = tilesHtml(
-      [
-        { label: 'Equity now', value: money(f.equity_now), sub: `on ${money(f.capital)} paper capital` },
-        { label: 'Forward return', value: pctPoints(ret), sub: `${f.forward.days} forward days`, tone: tone(ret) },
-        { label: 'Sharpe', value: sharpe(f.forward.sharpe), sub: 'forward, annualised' },
-        { label: 'Max drawdown', value: ddText(f.forward.max_drawdown), sub: 'largest fall from a peak' },
-        { label: 'vs buy & hold', value: ppText(f.forward.vs_benchmark_pct), sub: 'same days, same costs', tone: tone(f.forward.vs_benchmark_pct) },
-        { label: 'Strategies', value: `${f.active_strategies} / ${f.strategies}`, sub: 'active / in the pool' },
-        { label: 'Traders', value: String(f.traders), sub: 'sharing the floor capital' },
-      ],
-      'fd-tile'
-    );
+    this.querySelector('.floor-tiles')!.innerHTML = tilesHtml(floorTiles(f), 'fd-tile');
 
     const chart = this.querySelector<LineChart>('.fd-equity')!;
     const has = f.equity.length >= 2;

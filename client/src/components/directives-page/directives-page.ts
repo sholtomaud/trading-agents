@@ -1,5 +1,7 @@
 import type { DirectiveBreach, DirectiveState } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { directivesPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { ceoMessage } from '../../services/ceo-view.ts';
 import { DIRECTIVE_TYPES, SCOPE_KINDS, buildDirective, directiveRows, fieldsFor, type DirectiveForm } from '../../services/directive-form.ts';
@@ -74,7 +76,9 @@ export class DirectivesPage extends BaseComponent {
     const notice = this.querySelector('.notice')!;
     if (r.state !== 'ok') {
       content.hidden = true;
-      notice.innerHTML = messageHtml(ceoMessage(r.state, 'directives'));
+      const m = ceoMessage(r.state, 'directives');
+      notice.innerHTML = messageHtml(m);
+      publishContext(this, 'directives', unavailablePart(m));
       return;
     }
     notice.innerHTML = '';
@@ -82,6 +86,7 @@ export class DirectivesPage extends BaseComponent {
     this.state = r.data;
     this.renderList();
     this.renderBreaches(r.data.breaches);
+    publishContext(this, 'directives', directivesPart(r.data));
   }
 
   private renderList() {

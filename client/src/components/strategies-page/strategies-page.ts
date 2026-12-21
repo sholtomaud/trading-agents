@@ -1,5 +1,7 @@
 import type { Leaderboard } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { leaderboardPart, unavailablePart } from '../../services/page-context.ts';
 import { Api, strategiesQuery } from '../../services/api.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import {
@@ -102,11 +104,14 @@ export class StrategiesPage extends BaseComponent {
     this.last = key;
     if (r.state !== 'ok') {
       this.board = null;
-      this.querySelector('.notice')!.innerHTML = messageHtml(loadMessage(r.state === 'missing' ? 'starting' : r.state, 'strategy'));
+      const m = loadMessage(r.state === 'missing' ? 'starting' : r.state, 'strategy');
+      this.querySelector('.notice')!.innerHTML = messageHtml(m);
+      publishContext(this, 'strategies', unavailablePart(m));
       this.querySelector<HTMLElement>('.content')!.hidden = true;
       return;
     }
     this.board = r.data;
+    publishContext(this, 'strategies', leaderboardPart(r.data));
     this.querySelector('.notice')!.innerHTML = '';
     this.querySelector<HTMLElement>('.content')!.hidden = false;
     this.render();

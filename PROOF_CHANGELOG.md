@@ -101,13 +101,46 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
 
-## 2026-12-20T23:46:51Z — `89f0adf` (PASS)
+## 2026-12-21T03:54:40Z — `1acb030` (PASS)
 
-- **Commit:** `89f0adf`
-- **Timestamp:** `2026-12-20T23:46:51Z`
+- **Commit:** `1acb030`
+- **Timestamp:** `2026-12-21T03:54:40Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `09e0d53acab4d4dcab7fb81a7585ffd74128beea90df2bbef5724595afa185a9e26d694650fcd0535283551b39698ecb`
+- **Proof Lock Root SHA-384:** `84582da2b6743db37c20dfc764c20eb81b37ef1529fc97d91d8554f07ed86a0494ac3f100c7c74c5adbd1dae3b670752`
 - **Verdict:** `PASS`
-- **Summary:** Issue #10 moves the seed trials from Home and the Trading floor, Trials and Risk tabs to one Seed trials tab. Sealed browser tests follow them: home.spec, live.spec and floor.spec open /trials or the Live positions sub-tab instead of / or the Trading floor tab, and expect the new headings (Seed trials, Seed trials: live positions, Seed trials: risk) in home, trials, floor and risk specs; the Trials and Risk menu-tab tests become a Seed trials tab test, with the Risk and Live positions sub-tabs covered by the new seed-tabs.spec. fund.spec now expects Home to show recent activity instead of the seed trials' heading and cards. test_headline expects the drawdown indicator to drill down to the fund (/) instead of the seed trials' risk page. New tests cover the menu, glossary coverage, strategies paging, lab candidates and fund events. Screenshot baselines were re-recorded in the pinned Playwright image.
+- **Summary:** Adds new tests for the neuro (NEAT-style) method family, adaptive family selection and the neuro family label. No existing test was changed.
 - **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
-- **Attestation SHA-384:** `8b0df0b6074e3da6ac0f586b0311523976b4f041d887b5174c1ea2b293977f126881453d9f2846abc54591760888f20c`
+- **Attestation SHA-384:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+
+## 2026-12-21T07:50:53Z — `8e14b98` (PASS)
+
+- **Commit:** `8e14b98`
+- **Timestamp:** `2026-12-21T07:50:53Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a5cced23f209a5ef033ec2bebe13b24d385b34f067286326bba50b8bfb81cb14d0443bca9587eaf3ff118e9ba91e7258`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
+- **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+- **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+
+## 2026-12-21T07:57:17Z — `df318ae` (PASS)
+
+- **Commit:** `df318ae`
+- **Timestamp:** `2026-12-21T07:57:17Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for validation folds and deflated-Sharpe promotion, after merging main (PR 14 and 17). No existing test was changed.
+- **Previous Attestation:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+- **Attestation SHA-384:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
+
+## 2026-12-21T08:11:03Z — `1760064` (PASS)
+
+- **Commit:** `1760064`
+- **Timestamp:** `2026-12-21T08:11:03Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `957113eefd98537ea0853e36a59951ab7ac02a2c1b479b1a15c07171c68512fba415d0ffdc60fdff6428691948003209`
+- **Verdict:** `PASS`
+- **Summary:** Merge main (validation folds, PR 16) into the assistant and map branch. The re-seal adds PR 16's new tests, and covers this branch's own new tests adjusted so they also hold after PR 12: the leaderboard fixture carries the paging fields, and two navigation tests open Strategies rather than Risk. No test on main was changed; the requirements.txt change is this branch's anthropic pin, already flagged for allow-harness-change.
+- **Previous Attestation:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
+- **Attestation SHA-384:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
