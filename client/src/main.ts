@@ -17,6 +17,8 @@ router.registerRoute({ path: '/map', component: 'map-page' });
 router.registerRoute({ path: '/floor', component: 'floor-page' });
 router.registerRoute({ path: '/floors/:id', component: 'floor-detail-page' });
 router.registerRoute({ path: '/strategies', component: 'strategies-page' });
+router.registerRoute({ path: '/strategies/candidates', component: 'candidates-page' });
+router.registerRoute({ path: '/strategies/candidates/:id', component: 'candidate-page' });
 router.registerRoute({ path: '/strategies/:id', component: 'strategy-page' });
 router.registerRoute({ path: '/traders/:id', component: 'trader-page' });
 router.registerRoute({ path: '/trainees', component: 'trainees-page' });

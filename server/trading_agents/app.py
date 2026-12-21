@@ -19,7 +19,7 @@ from . import trials as T
 from .config import Settings
 from .models import (AssistantReply, AssistantRequest, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
-                     LabAgentPage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
+                     LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
 from .stream import Hub, utcnow
@@ -197,6 +197,29 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
             raise HTTPException(404, f'no agent {agent_id!r}')
         return LabAgentDetail.model_validate(d)
 
+    @app.get('/api/lab/candidates', response_model=LabCandidatePage, tags=['lab'])
+    def get_lab_candidates(room: str | None = None, family: str | None = None, agent: str | None = None,
+                           tested: bool | None = None, validated: bool | None = None,
+                           sort: Literal['validation', 'train', 'newest', 'oldest'] = 'validation',
+                           limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)) -> LabCandidatePage:
+        """Every configuration the trainees scored, a page at a time, with backtest scores only. Sorting by
+        a backtest score is a way to find candidates, never a rank: strategies rank on forward paper."""
+        if ctx.lab is None:
+            return LabCandidatePage(total=0, evaluations=0, offset=offset, limit=limit, note='The lab is off.',
+                                    candidates=[])
+        return LabCandidatePage.model_validate(ctx.lab.candidates_page(
+            room=room, family=family, agent=agent, tested=tested, validated=validated, sort=sort, limit=limit,
+            offset=offset))
+
+    @app.get('/api/lab/candidates/{trial_id}', response_model=LabCandidateDetail, tags=['lab'])
+    def get_lab_candidate(trial_id: int) -> LabCandidateDetail:
+        """One candidate: its full parameters, symbols and code hash, every evaluation, its gate verdict and
+        the windows and gate rules it was scored under."""
+        d = ctx.lab.candidate_detail(trial_id) if ctx.lab is not None else None
+        if d is None:
+            raise HTTPException(404, f'no candidate {trial_id}')
+        return LabCandidateDetail.model_validate(d)
+
     @app.get('/api/lab/graduates', response_model=list[LabGraduate], tags=['lab'])
     def get_lab_graduates() -> list[LabGraduate]:
         """Candidates that passed the gate, frozen. They join a floor as forward paper trials in floor v2."""
@@ -228,9 +251,14 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         return FloorDetail.model_validate(d)
 
     @app.get('/api/strategies', response_model=Leaderboard, tags=['fund'])
-    def get_strategies(floor: FloorName | None = None, status: StrategyStatus | None = None) -> Leaderboard:
-        """The strategy leaderboard: every strategy in the pool, ranked on forward paper results."""
-        return Leaderboard.model_validate(fund_or_503().leaderboard(floor=floor, status=status))
+    def get_strategies(floor: FloorName | None = None, status: StrategyStatus | None = None,
+                       ranked: bool | None = None, limit: int = Query(100, ge=1, le=1000),
+                       offset: int = Query(0, ge=0)) -> Leaderboard:
+        """The strategy leaderboard, ranked on forward paper results, a page at a time (the first page is the
+        top 100). `ranked=true` keeps ranked strategies only; `ranked=false` the rest (warming up, probation,
+        retired)."""
+        return Leaderboard.model_validate(fund_or_503().leaderboard(floor=floor, status=status, ranked=ranked,
+                                                                    limit=limit, offset=offset))
 
     @app.get('/api/strategies/{strategy_id}', response_model=Strategy, tags=['fund'])
     def get_strategy(strategy_id: str) -> Strategy:

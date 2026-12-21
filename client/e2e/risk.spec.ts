@@ -14,7 +14,7 @@ test.describe('risk (golden fixtures)', () => {
   });
 
   test('overall figures across the trials', async ({ page }) => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Risk');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Seed trials: risk');
     await expect(page.getByTestId('subtitle')).toHaveText(
       'From the daily marks and open positions · marked to the close of 2026-12-15'
     );

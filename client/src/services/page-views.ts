@@ -103,6 +103,6 @@ export function runwayTiles(f: RunwayForecast): TileView[] {
   return [
     { label: 'Median runway', value: s.median, sub: s.band, glossary: 'runway', num: f.median_months, unit: 'months', kind: 'estimate' },
     { label: 'Chance of closing within 12 months', value: s.pClose, sub: `share of ${f.paths.toLocaleString('en-US')} simulated paths`, glossary: 'p_close_12m', num: f.p_close_12m, unit: 'fraction', kind: 'estimate' },
-    { label: 'Evidence', value: `${f.evidence_days} days`, sub: 'forward paper days behind the forecast', glossary: 'evidence_days', num: f.evidence_days, unit: 'days', kind: 'count' },
+    { label: 'Evidence', value: `${f.evidence_days} days`, sub: 'forward paper days behind the forecast', glossary: 'forecast_evidence', num: f.evidence_days, unit: 'days', kind: 'count' },
   ];
 }

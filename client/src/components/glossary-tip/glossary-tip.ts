@@ -1,6 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { Api } from '../../services/api.ts';
 import { GlossaryCache, bubbleLines } from '../../services/glossary.ts';
+import { LABEL_SELECTOR, annotate } from '../../services/glossary-labels.ts';
 import template from './glossary-tip.html?raw';
 import style from './glossary-tip.css?raw';
 
@@ -11,7 +12,9 @@ const GAP = 8;
 
 /**
  * The definition bubble. One instance sits in the body (main.ts adds it); any element with
- * `data-glossary="<key>"` (see `glossaryAttrs`) shows its glossary entry on hover or focus.
+ * `data-glossary="<key>"` (see `glossaryAttrs`) shows its glossary entry on hover or focus. Column
+ * headers, tile labels and fact labels without a key get one from the label map
+ * (glossary-labels.ts) as pages render, so every indicator explains itself.
  */
 export class GlossaryTip extends BaseComponent {
   private current: HTMLElement | null = null;
@@ -28,6 +31,16 @@ export class GlossaryTip extends BaseComponent {
     if (e.key === 'Escape') this.hide();
   };
   private readonly onScroll = () => this.hide();
+  private observer: MutationObserver | null = null;
+  private pending = false;
+  private readonly onMutate = () => {
+    if (this.pending) return;
+    this.pending = true;
+    queueMicrotask(() => {
+      this.pending = false;
+      annotate(document.querySelectorAll<HTMLElement>(LABEL_SELECTOR));
+    });
+  };
 
   constructor() {
     super(template, style);
@@ -40,6 +53,9 @@ export class GlossaryTip extends BaseComponent {
     document.addEventListener('focusout', this.onOut);
     document.addEventListener('keydown', this.onKey);
     window.addEventListener('scroll', this.onScroll, { passive: true });
+    this.observer = new MutationObserver(this.onMutate);
+    this.observer.observe(document.body, { childList: true, subtree: true });
+    this.onMutate();
   }
 
   disconnectedCallback() {
@@ -49,6 +65,8 @@ export class GlossaryTip extends BaseComponent {
     document.removeEventListener('focusout', this.onOut);
     document.removeEventListener('keydown', this.onKey);
     window.removeEventListener('scroll', this.onScroll);
+    this.observer?.disconnect();
+    this.observer = null;
   }
 
   private async show(el: HTMLElement) {

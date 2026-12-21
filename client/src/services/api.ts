@@ -22,6 +22,8 @@ import type {
   Fund,
   LabAgentDetail,
   LabAgentPage,
+  LabCandidateDetail,
+  LabCandidatePage,
   LabGraduate,
   LabRooms,
   Leaderboard,
@@ -59,13 +61,18 @@ export function validationMessage(body: unknown): string {
 export interface StrategyFilter {
   floor?: string;
   status?: string;
+  /** Paging: the server's default page is the top 100. */
+  limit?: number;
+  offset?: number;
 }
 
 /** `?floor=…&status=…` with only the filters that are set; `''` for none. */
-export function strategiesQuery({ floor, status }: StrategyFilter): string {
+export function strategiesQuery({ floor, status, limit, offset }: StrategyFilter): string {
   const q = new URLSearchParams();
   if (floor) q.set('floor', floor);
   if (status) q.set('status', status);
+  if (limit !== undefined) q.set('limit', String(limit));
+  if (offset) q.set('offset', String(offset));
   const s = q.toString();
   return s ? `?${s}` : '';
 }
@@ -133,6 +140,16 @@ export class Api {
   /** One trainee's training view, or null for an unknown agent. */
   labAgent(id: string): Promise<LabAgentDetail | null> {
     return this.get<LabAgentDetail>(`api/lab/agents/${encodeURIComponent(id)}`);
+  }
+
+  /** Every configuration the trainees scored, a page at a time (query from candidatesQuery). */
+  labCandidates(query: string): Promise<Loaded<LabCandidatePage>> {
+    return this.load<LabCandidatePage>(`api/lab/candidates?${query}`);
+  }
+
+  /** One candidate: full parameters, every evaluation, its gate verdict and the settings. */
+  labCandidate(id: string): Promise<Loaded<LabCandidateDetail>> {
+    return this.load<LabCandidateDetail>(`api/lab/candidates/${encodeURIComponent(id)}`);
   }
 
   async labGraduates(): Promise<LabGraduate[]> {

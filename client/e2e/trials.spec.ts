@@ -10,7 +10,7 @@ test.describe('trials list (golden fixtures)', () => {
   });
 
   test('a row per trial, linking to its page', async ({ page }) => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trials');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Seed trials');
     const table = page.getByRole('table', { name: 'Paper trials' });
     await expect(table.getByRole('row')).toHaveCount(4);
     const hourly = table.getByRole('row', { name: /velez-agent hourly 5x/ });

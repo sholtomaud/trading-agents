@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  margin: -8px 0 20px;
+}
+
+:host .tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+:host .tabs a {
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+:host .tabs a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+:host .tabs a[aria-current='page'] {
+  color: var(--text);
+  background: var(--panel-raised);
+}
+
+:host .why {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--faint);
+}

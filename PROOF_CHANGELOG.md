@@ -101,24 +101,68 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
 
-## 2026-12-20T23:23:38Z — `f1be6a3` (PASS)
+## 2026-12-21T03:54:40Z — `1acb030` (PASS)
 
-- **Commit:** `f1be6a3`
-- **Timestamp:** `2026-12-20T23:23:38Z`
+- **Commit:** `1acb030`
+- **Timestamp:** `2026-12-21T03:54:40Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `c2144bd46c0e06ff899557b8a42f0964641edc4df313a9d6a213ec38dfcf436cde013916b5822fede2531accd6dfe5c5`
+- **Proof Lock Root SHA-384:** `84582da2b6743db37c20dfc764c20eb81b37ef1529fc97d91d8554f07ed86a0494ac3f100c7c74c5adbd1dae3b670752`
 - **Verdict:** `PASS`
-- **Summary:** Adds new tests for the assistant, its tools, the MCP server, page context and the drill-down map, and re-records screenshot baselines because the header gained the Map tab and the Ask button. No sealed test was changed.
+- **Summary:** Adds new tests for the neuro (NEAT-style) method family, adaptive family selection and the neuro family label. No existing test was changed.
 - **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
-- **Attestation SHA-384:** `bd7dc102877f63fd47f590abd0dc915d103a0f14cd4fd01dcabd6a79f00bfd36296645c9826d62c329c075b92a5fd293`
+- **Attestation SHA-384:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
 
-## 2026-12-21T08:01:05Z — `fcedf8e` (PASS)
+## 2026-12-21T07:50:53Z — `8e14b98` (PASS)
 
-- **Commit:** `fcedf8e`
-- **Timestamp:** `2026-12-21T08:01:05Z`
+- **Commit:** `8e14b98`
+- **Timestamp:** `2026-12-21T07:50:53Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `fe4356183a84e71daabb3dafe37db87b6671952bbf7ffb1c96882362ab1e505af142638474451708b3ae85a6e282cadb`
+- **Proof Lock Root SHA-384:** `a5cced23f209a5ef033ec2bebe13b24d385b34f067286326bba50b8bfb81cb14d0443bca9587eaf3ff118e9ba91e7258`
 - **Verdict:** `PASS`
-- **Summary:** Adds new tests for the strategy author. No existing test was changed.
-- **Previous Attestation:** `bd7dc102877f63fd47f590abd0dc915d103a0f14cd4fd01dcabd6a79f00bfd36296645c9826d62c329c075b92a5fd293`
-- **Attestation SHA-384:** `daba9d02126b316597eae1e190a08f93e442bdcf6957c2f097f8709ab3fe5e8092dea7976cadc201a570cd2bcafe0807`
+- **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
+- **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+- **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+
+## 2026-12-21T07:57:17Z — `df318ae` (PASS)
+
+- **Commit:** `df318ae`
+- **Timestamp:** `2026-12-21T07:57:17Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for validation folds and deflated-Sharpe promotion, after merging main (PR 14 and 17). No existing test was changed.
+- **Previous Attestation:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+- **Attestation SHA-384:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
+
+## 2026-12-21T08:11:03Z — `1760064` (PASS)
+
+- **Commit:** `1760064`
+- **Timestamp:** `2026-12-21T08:11:03Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `957113eefd98537ea0853e36a59951ab7ac02a2c1b479b1a15c07171c68512fba415d0ffdc60fdff6428691948003209`
+- **Verdict:** `PASS`
+- **Summary:** Merge main (validation folds, PR 16) into the assistant and map branch. The re-seal adds PR 16's new tests, and covers this branch's own new tests adjusted so they also hold after PR 12: the leaderboard fixture carries the paging fields, and two navigation tests open Strategies rather than Risk. No test on main was changed; the requirements.txt change is this branch's anthropic pin, already flagged for allow-harness-change.
+- **Previous Attestation:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
+- **Attestation SHA-384:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
+
+## 2026-12-21T08:17:24Z — `966c8ad` (PASS)
+
+- **Commit:** `966c8ad`
+- **Timestamp:** `2026-12-21T08:17:24Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `d92c3592da3e68e814225d39ddf2d9434129ed161924b139a9f787d566cab2567610b62957e595f0575459dfe818fc40`
+- **Verdict:** `PASS`
+- **Summary:** Merge the assistant and map branch (PR 11) into the page audit branch. The re-seal adds PR 11's tests; the menu test now expects PR 11's Map tab after CEO. No test on main was weakened.
+- **Previous Attestation:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
+- **Attestation SHA-384:** `62d6f47d1674950b110aa93fdc8c1ea407fb2f4c26c0dd4cbe7fc3f010ccdd061b518d3b2053ff727f93da8d8dca73a1`
+
+## 2026-12-21T12:30:18Z — `593d504` (PASS)
+
+- **Commit:** `593d504`
+- **Timestamp:** `2026-12-21T12:30:18Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `c50a0e6d3e58cb1acf9a660ec978b618b7cbf7f3e9561a6371b53b6c3cb5d1492717ff1fc6e56ad295b5896e399f1f23`
+- **Verdict:** `PASS`
+- **Summary:** Adds a new test for the assistant's glossary tool returning every entry. No existing test was changed.
+- **Previous Attestation:** `62d6f47d1674950b110aa93fdc8c1ea407fb2f4c26c0dd4cbe7fc3f010ccdd061b518d3b2053ff727f93da8d8dca73a1`
+- **Attestation SHA-384:** `98b3b3f5b903ab7f03977f57e24f4d0fca45ebb16d9d2ecf35c6a73244f34f0faa995fa8257f1b95c741231b1486d626`

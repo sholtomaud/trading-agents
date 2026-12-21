@@ -33,9 +33,12 @@ DEFAULTS = {
             'test_start': '2025-10-01', 'test_end': '2026-12-01', 'history_days': '300', 'children': '4',
             'generation_seconds': '120', 'cull_after': '25', 'novelty_weight': '0.25', 'archive_bins': '4',
             'min_validation_sharpe': '1.0', 'min_validation_trades': '10', 'gate_min_sharpe': '1.0',
-            'gate_min_trades': '30', 'tick_seconds': '2'},
+            'gate_min_trades': '30', 'tick_seconds': '2', 'family_selection': 'round_robin',
+            'family_explore': '0.2', 'family_temperature': '0.5',
+            'family_evidence': 'median', 'complexity_cost': '0.02', 'validation_folds': '1',
+            'validation_aggregate': 'min', 'min_validation_dsr': '0'},
     'fund': {'directional_capital': '10000', 'market_neutral_capital': '10000', 'traders_per_floor': '5',
-             'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': ''},
+             'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': '', 'events_backfill_days': '7'},
     'strategies': {'min_days': '14', 'trail_days': '30', 'probations_to_retire': '3', 'check_seconds': '600'},
     'tuning': {'min_validation_sharpe_lo': '0.5', 'min_validation_sharpe_hi': '2.0', 'gate_min_sharpe_lo': '1.0',
                'gate_min_sharpe_hi': '2.0', 'tests_per_room_per_day': '5', 'drought_days': '14', 'step': '0.1'},
@@ -107,7 +110,10 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
     return c
 
 
-FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout')
+FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout', 'neuro')
+FAMILY_SELECTION = ('round_robin', 'adaptive')
+FAMILY_EVIDENCE = ('median', 'best')
+VALIDATION_AGGREGATES = ('min', 'median', 'mean')
 AUTHORED_DIR = os.path.join(SERVER_DIR, 'trading_agents', 'lab', 'methods', 'authored')
 
 
@@ -117,6 +123,8 @@ def known_families() -> tuple[str, ...]:
     extra = sorted(f[:-3] for f in os.listdir(AUTHORED_DIR) if f.endswith('.py') and not f.startswith('_')) \
         if os.path.isdir(AUTHORED_DIR) else []
     return FAMILIES + tuple(x for x in extra if x not in FAMILIES)
+
+
 _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
 _MODEL = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._:@\-]{0,99}$')
 
@@ -152,6 +160,20 @@ class LabSettings:
     gate_min_sharpe: float = 1.0           # velez-agent's gate, on the test window after full costs
     gate_min_trades: int = 30
     tick_seconds: float = 2.0
+    # How a room picks the family of a new agent: in turn, or weighted by how each family's agents
+    # have done on validation (lab/evolve.py), so the room's mix of architectures evolves.
+    family_selection: str = 'round_robin'
+    family_explore: float = 0.2            # adaptive: share of draws spread evenly over the allowed families
+    family_temperature: float = 0.5        # adaptive: softmax temperature on the families' scores
+    family_evidence: str = 'median'        # adaptive: an agent's median validation over its generations, or its best
+    complexity_cost: float = 0.02          # selection fitness lost per unit of Method.size (neuro: nodes + links)
+    # Robust selection: the validation window in this many consecutive folds, a candidate's validation
+    # score being the folds' aggregate (min: it must hold up in every part of the period). 1: one window.
+    validation_folds: int = 1
+    validation_aggregate: str = 'min'
+    # Send a candidate to the test window only when the deflated Sharpe ratio of its validation equity,
+    # charged for every trial the room had run, is at least this (a probability; 0: no bar).
+    min_validation_dsr: float = 0.0
 
     @property
     def history_start(self) -> dt.date:
@@ -162,6 +184,16 @@ class LabSettings:
         return [Window('train', self.train_start, self.validation_start),
                 Window('validation', self.validation_start, self.test_start),
                 Window('test', self.test_start, self.test_end)]
+
+    def validation_windows(self):
+        """The validation folds, consecutive and covering [validation_start, test_start); [] with one fold."""
+        from .lab.types import Window
+        n = self.validation_folds
+        if n <= 1:
+            return []
+        days = (self.test_start - self.validation_start).days
+        cuts = [self.validation_start + dt.timedelta(days=round(days * k / n)) for k in range(n + 1)]
+        return [Window(f'validation-{k + 1}', cuts[k], cuts[k + 1]) for k in range(n)]
 
     def families_of(self, room_index: int) -> tuple[str, ...]:
         return self.room_families[room_index % len(self.room_families)]
@@ -211,7 +243,32 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         gate_min_sharpe=cp.getfloat(sec, 'gate_min_sharpe'),
         gate_min_trades=cp.getint(sec, 'gate_min_trades'),
         tick_seconds=cp.getfloat(sec, 'tick_seconds'),
+        family_selection=cp.get(sec, 'family_selection').strip(),
+        family_explore=cp.getfloat(sec, 'family_explore'),
+        family_temperature=cp.getfloat(sec, 'family_temperature'),
+        family_evidence=cp.get(sec, 'family_evidence').strip(),
+        complexity_cost=cp.getfloat(sec, 'complexity_cost'),
+        validation_folds=cp.getint(sec, 'validation_folds'),
+        validation_aggregate=cp.get(sec, 'validation_aggregate').strip(),
+        min_validation_dsr=cp.getfloat(sec, 'min_validation_dsr'),
     )
+    if lab.family_evidence not in FAMILY_EVIDENCE:
+        raise ValueError(f'[lab] family_evidence = {lab.family_evidence}: expected one of {", ".join(FAMILY_EVIDENCE)}')
+    if lab.complexity_cost < 0:
+        raise ValueError(f'[lab] complexity_cost = {lab.complexity_cost}: expected 0 or more')
+    if lab.family_selection not in FAMILY_SELECTION:
+        raise ValueError(f'[lab] family_selection = {lab.family_selection}: expected one of {", ".join(FAMILY_SELECTION)}')
+    if not 0.0 <= lab.family_explore <= 1.0:
+        raise ValueError(f'[lab] family_explore = {lab.family_explore}: expected 0 to 1')
+    if not lab.family_temperature > 0:
+        raise ValueError(f'[lab] family_temperature = {lab.family_temperature}: expected more than 0')
+    if lab.validation_folds < 1:
+        raise ValueError(f'[lab] validation_folds = {lab.validation_folds}: expected 1 or more')
+    if lab.validation_aggregate not in VALIDATION_AGGREGATES:
+        raise ValueError(f'[lab] validation_aggregate = {lab.validation_aggregate}: expected one of '
+                         f'{", ".join(VALIDATION_AGGREGATES)}')
+    if not 0.0 <= lab.min_validation_dsr < 1.0:
+        raise ValueError(f'[lab] min_validation_dsr = {lab.min_validation_dsr}: expected 0 up to (not including) 1')
     for name in ('rooms', 'agents_per_room', 'symbols_per_room', 'children', 'cull_after'):
         if getattr(lab, name) < 1:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 1 or more')
@@ -227,6 +284,9 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         raise ValueError(f'[lab] tick_seconds = {lab.tick_seconds}: expected more than 0')
     if not lab.train_start < lab.validation_start < lab.test_start < lab.test_end:
         raise ValueError('[lab] windows: expected train_start < validation_start < test_start < test_end')
+    if lab.validation_folds > 1 and (lab.test_start - lab.validation_start).days < 7 * lab.validation_folds:
+        raise ValueError(f'[lab] validation_folds = {lab.validation_folds}: each fold needs at least 7 days of the '
+                         'validation window')
     return lab
 
 
@@ -240,6 +300,7 @@ class FundSettings:
     supervisor_every_days: int = 7         # the floor supervisor re-splits capital this often
     min_trader_share: float = 0.05         # ... giving each trader at least this share
     db: str = ''                           # empty: <data dir>/fund.sqlite3
+    events_backfill_days: int = 7          # on first start, log the pool's decisions from this many days back
     min_days: int = 14                     # [strategies]: forward days before a strategy is ranked
     trail_days: int = 30                   # probation after trailing buy-and-hold this many days running
     probations_to_retire: int = 3
@@ -265,6 +326,7 @@ def _fund(cp: configparser.ConfigParser, resolve, lab: LabSettings) -> FundSetti
         supervisor_every_days=cp.getint('fund', 'supervisor_every_days'),
         min_trader_share=cp.getfloat('fund', 'min_trader_share'),
         db=resolve(db) if db else '',
+        events_backfill_days=cp.getint('fund', 'events_backfill_days'),
         min_days=cp.getint('strategies', 'min_days'),
         trail_days=cp.getint('strategies', 'trail_days'),
         probations_to_retire=cp.getint('strategies', 'probations_to_retire'),
@@ -284,6 +346,8 @@ def _fund(cp: configparser.ConfigParser, resolve, lab: LabSettings) -> FundSetti
                  'tests_per_room_per_day', 'drought_days'):
         if getattr(f, name) < 1:
             raise ValueError(f'{name} = {getattr(f, name)}: expected 1 or more')
+    if f.events_backfill_days < 0:
+        raise ValueError(f'[fund] events_backfill_days = {f.events_backfill_days}: expected 0 or more')
     if f.min_days < 2:
         raise ValueError(f'[strategies] min_days = {f.min_days}: expected 2 or more (a Sharpe needs returns)')
     if not 0 <= f.min_trader_share * f.traders_per_floor <= 1:

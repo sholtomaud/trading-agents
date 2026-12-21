@@ -241,7 +241,7 @@ describe('more page parts', () => {
   test('leaderboardPart: each strategy return as the table shows it', async () => {
     const { leaderboardPart } = await import('../src/services/page-context.ts');
     const s = { id: 's1', name: 'S one', floor: 'directional', family: 'trend', source: 'seed', discovered_by: null, symbols: [], params_summary: '', frozen_on: '', forward_start: '', status: 'active', rank: 1, forward, backtest: { sharpe: null, return_pct: null, trades: null, deflated_sharpe: null, n_trials: null, window_start: null, window_end: null }, traders: 1, spark: [] };
-    const p = leaderboardPart({ floor: null, ranked_on: 'forward Sharpe', min_days: 14, strategies: [s as never] });
+    const p = leaderboardPart({ floor: null, ranked_on: 'forward Sharpe', min_days: 14, total: 1, ranked_total: 1, offset: 0, limit: 100, strategies: [s as never] } as Parameters<typeof leaderboardPart>[0]);
     assert.deepStrictEqual(p.numbers!.map((n) => [n.label, n.value_text]), [['S one forward return', '+3.20%']]);
     assert.deepStrictEqual(p.entities!.map((e) => e.link), ['/strategies/s1']);
   });

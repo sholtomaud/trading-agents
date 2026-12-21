@@ -26,6 +26,26 @@ export function kindOptions(): { value: string; label: string }[] {
   return EVENT_KINDS.map((value) => ({ value, label: kindLabel(value) }));
 }
 
+type Kind = Event['kind'];
+
+/**
+ * Every kind the server logs, grouped by who decided it, for the kind filter. The seed trials'
+ * kinds come last: they were the whole log before the fund wrote its own decisions (issue #10).
+ */
+export const KIND_GROUPS: { label: string; kinds: { value: Kind; label: string }[] }[] = [
+  {
+    label: 'Fund and floors',
+    kinds: (['strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
+      'capital_split', 'gate_tuned'] as Kind[]).map((value) => ({ value, label: kindLabel(value) })),
+  },
+  {
+    label: 'CEO: alerts, directives and risk',
+    kinds: (['alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared', 'risk_breach',
+      'risk_cleared'] as Kind[]).map((value) => ({ value, label: kindLabel(value) })),
+  },
+  { label: 'Seed trials', kinds: kindOptions() as { value: Kind; label: string }[] },
+];
+
 /** One event per seq, newest first. */
 export function mergeEvents(...lists: Event[][]): Event[] {
   const bySeq = new Map<number, Event>();
