@@ -144,3 +144,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Merge main (validation folds, PR 16) into the assistant and map branch. The re-seal adds PR 16's new tests, and covers this branch's own new tests adjusted so they also hold after PR 12: the leaderboard fixture carries the paging fields, and two navigation tests open Strategies rather than Risk. No test on main was changed; the requirements.txt change is this branch's anthropic pin, already flagged for allow-harness-change.
 - **Previous Attestation:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
 - **Attestation SHA-384:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
+
+## 2026-12-21T08:17:24Z — `966c8ad` (PASS)
+
+- **Commit:** `966c8ad`
+- **Timestamp:** `2026-12-21T08:17:24Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `d92c3592da3e68e814225d39ddf2d9434129ed161924b139a9f787d566cab2567610b62957e595f0575459dfe818fc40`
+- **Verdict:** `PASS`
+- **Summary:** Merge the assistant and map branch (PR 11) into the page audit branch. The re-seal adds PR 11's tests; the menu test now expects PR 11's Map tab after CEO. No test on main was weakened.
+- **Previous Attestation:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
+- **Attestation SHA-384:** `62d6f47d1674950b110aa93fdc8c1ea407fb2f4c26c0dd4cbe7fc3f010ccdd061b518d3b2053ff727f93da8d8dca73a1`
