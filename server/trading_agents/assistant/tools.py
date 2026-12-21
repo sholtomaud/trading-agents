@@ -25,6 +25,7 @@ from ..models import (Alert, DirectiveIn, DirectiveState, FloorDetail, FloorName
 
 MAX_POINTS = 60      # an equity series longer than this is downsampled to it
 MAX_ITEMS = 50       # any other list longer than this is cut to it
+GLOSSARY_ITEMS = 500  # the glossary is reference: the model gets all of it, within MAX_CHARS
 MAX_CHARS = 60_000   # the serialised result is cut past this
 EVENTS_MAX = 200
 LAB_AGENTS_MAX = 100
@@ -54,6 +55,7 @@ class Tool:
     run: Callable[[Any, dict, dt.datetime], Any]
     summary: Callable[[dict], str]
     writes: bool = False
+    max_items: int = MAX_ITEMS  # lists in the result longer than this are cut
 
     def schema(self) -> dict:
         return {'type': 'object', 'properties': self.properties, 'required': list(self.required),
@@ -82,13 +84,14 @@ def _downsample(xs: list, n: int) -> list:
     return [xs[round(i * step)] for i in range(n)]
 
 
-def shrink(obj: Any, path: str = '') -> tuple[Any, list[str]]:
-    """Downsample long [date, value] series and cut long lists. Returns the result and notes on what changed."""
+def shrink(obj: Any, path: str = '', max_items: int = MAX_ITEMS) -> tuple[Any, list[str]]:
+    """Downsample long [date, value] series and cut lists longer than max_items. Returns the result and notes on
+    what changed."""
     notes: list[str] = []
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
-            out[k], n = shrink(v, f'{path}.{k}' if path else str(k))
+            out[k], n = shrink(v, f'{path}.{k}' if path else str(k), max_items)
             notes += n
         return out, notes
     if isinstance(obj, list):
@@ -97,21 +100,21 @@ def shrink(obj: Any, path: str = '') -> tuple[Any, list[str]]:
             notes.append(f'{where}: series downsampled from {len(obj)} to {MAX_POINTS} points (first and last kept)')
             return [list(p) for p in _downsample(obj, MAX_POINTS)], notes
         items = obj
-        if len(obj) > MAX_ITEMS:
-            notes.append(f'{where}: list cut to the first {MAX_ITEMS} of {len(obj)} items')
-            items = obj[:MAX_ITEMS]
+        if len(obj) > max_items:
+            notes.append(f'{where}: list cut to the first {max_items} of {len(obj)} items')
+            items = obj[:max_items]
         out_list = []
         for i, v in enumerate(items):
-            x, n = shrink(v, f'{where}[{i}]')
+            x, n = shrink(v, f'{where}[{i}]', max_items)
             out_list.append(x)
             notes += n
         return out_list, notes
     return obj, notes
 
 
-def render(data: Any) -> str:
+def render(data: Any, max_items: int = MAX_ITEMS) -> str:
     """JSON for the model: the data, or {"data", "truncated"} when anything was cut, within MAX_CHARS."""
-    data, notes = shrink(data)
+    data, notes = shrink(data, max_items=max_items)
     doc = {'data': data, 'truncated': notes} if notes else data
     text = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     if len(text) > MAX_CHARS:
@@ -243,7 +246,8 @@ TOOLS: tuple[Tool, ...] = (
          lambda c, a, n: _dump(DirectiveState, _ceo(c).directives()), lambda a: 'Read the directives'),
     Tool('get_glossary', 'Definitions and formulas of every indicator and measure the app shows.',
          {'term': _str('Only entries whose key or term contains this text')}, (), _glossary,
-         lambda a: f'Looked up {a["term"]!r} in the glossary' if a.get('term') else 'Read the glossary'),
+         lambda a: f'Looked up {a["term"]!r} in the glossary' if a.get('term') else 'Read the glossary',
+         max_items=GLOSSARY_ITEMS),
     Tool('get_fund', 'The fund overview: every floor side by side, ranked on forward paper results, the best '
          'strategies, the lab at a glance and the gate settings.', {}, (),
          lambda c, a, n: _dump(Fund, _fund(c).fund()), lambda a: 'Read the fund overview'),
@@ -364,4 +368,4 @@ def call(ctx: Any, name: str, args: Any, now: dt.datetime) -> Result:
         return Result(False, f'{name} failed: {type(e).__name__}', summary)
     if tool.writes:
         return Result(True, json.dumps({'status': PROPOSED, 'proposal': data}, ensure_ascii=False), summary, data)
-    return Result(True, render(data), summary)
+    return Result(True, render(data, tool.max_items), summary)
