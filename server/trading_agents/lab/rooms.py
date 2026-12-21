@@ -36,6 +36,7 @@ import numpy as np
 
 from ..config import Settings
 from . import evolve, methods
+from . import metrics as _metrics
 from .agents import ACTIVE, Agent, AgentStore, iso, propose
 from .gate import Gate, floor_of
 from .jobs import DEFAULT_ALLOWED, JobQueue, execute
@@ -77,6 +78,19 @@ def params_summary(params: dict) -> str:
     return ' · '.join(out)
 
 
+def robust_score(full, folds, how: str = 'min'):
+    """A validation score from the folds' Sharpe ratios (`how`: min, median or mean), or the whole window's
+    with no folds. None when any fold, or the window, has no finite Sharpe."""
+    xs = list(folds) if folds else [full]
+    if any(x is None or not math.isfinite(x) for x in xs):
+        return None
+    if how == 'min':
+        return min(xs)
+    if how == 'median':
+        return statistics.median(xs)
+    return statistics.fmean(xs)
+
+
 def _finite(x):
     return float(x) if isinstance(x, (int, float)) and math.isfinite(x) else None
 
@@ -101,6 +115,7 @@ class Lab:
         self._universe = universe
         train, validation, test = self.lab.windows()
         self.train, self.validation, self.test = train, validation, test
+        self.folds = self.lab.validation_windows()
         self.data = dict(root=settings.data_dir, market=settings.market, history_start=self.lab.history_start.isoformat(),
                          end=self.lab.test_end.isoformat(), max_bytes=int(settings.cache_max_gb * 10 ** 9))
         self._methods: dict[tuple, methods.Method] = {}
@@ -231,6 +246,10 @@ class Lab:
                       novelty_weight=self.lab.novelty_weight)
         if self.lab.complexity_cost:
             kwargs['complexity_cost'] = self.lab.complexity_cost
+        if self.folds:
+            kwargs['folds'] = [w(x) for x in self.folds]
+        if self.lab.min_validation_dsr > 0:
+            kwargs['validation_equity'] = True
         a.job_id = self.queue.submit(room['id'], a.id, 'generation', {'fn': f'{WORK}:generation', 'kwargs': kwargs})
         a.state = 'searching'
         a.last_activity = iso(now)
@@ -285,9 +304,10 @@ class Lab:
         v = res.get('validation')
         if selected is not None and v and 'evals' in v:
             ev = v['evals']['validation']
-            vtrial = self._trial(a, method, kwargs['candidates'][selected], self.validation, ev, code_hash, now)
+            extra = self._robustness(room, v['evals'], kwargs)
+            vtrial = self._trial(a, method, kwargs['candidates'][selected], self.validation, ev, code_hash, now, extra)
             evaluated += 1
-            vs = _finite(ev['metrics'].get('sharpe'))
+            vs = _finite(extra['score']) if 'score' in extra else _finite(ev['metrics'].get('sharpe'))
         elif v:
             problems.append(v.get('error') or 'missing data: ' + ', '.join(v.get('missing') or []))
         if selected is not None:
@@ -321,17 +341,37 @@ class Lab:
         elif self._qualifies(a):
             self._send_to_test(room, a, now)
 
-    def _trial(self, a: Agent, method, params, window: Window, ev: dict, code_hash: str, now) -> Trial:
+    def _robustness(self, room: dict, evals: dict, kwargs: dict) -> dict:
+        """A validation trial's extra: its folds' Sharpe ratios and their aggregate (`score`), and the deflated
+        Sharpe ratio of its validation equity charged for the room's trials so far (`dsr`, `n_trials`)."""
+        extra: dict = {}
+        full = evals['validation']
+        if kwargs.get('folds'):
+            folds = [(evals.get(k) or {}).get('metrics', {}).get('sharpe') for k, _, _ in kwargs['folds']]
+            extra['folds'] = folds
+            extra['score'] = robust_score(full['metrics'].get('sharpe'), folds, self.lab.validation_aggregate)
+        if 'equity' in full:
+            n = self.ledger.count(room_id=room['id']) + 1
+            dsr, _ = _metrics.deflated_sharpe(full['equity'], n, self.ledger.sharpe_variance(room['id']))
+            extra['dsr'], extra['n_trials'] = float(dsr), n
+        return extra
+
+    def _trial(self, a: Agent, method, params, window: Window, ev: dict, code_hash: str, now,
+               extra: dict | None = None) -> Trial:
         t = Trial(agent_id=a.id, room_id=a.room_id, family=a.family, params=params,
                   symbols=method.needs(params).symbols, window=window, metrics=ev['metrics'],
-                  behaviour=tuple(ev['behaviour']), code_hash=code_hash, created_at=now)
+                  behaviour=tuple(ev['behaviour']), code_hash=code_hash, created_at=now, extra=extra or {})
         self.ledger.append(t)
         return t
 
     def _qualifies(self, a: Agent) -> bool:
-        return (a.best_validation_trial is not None and a.best_validation_trial != a.tested_trial
-                and a.best_validation is not None and a.best_validation >= self.min_validation_sharpe
-                and (a.best_validation_trades or 0) >= self.lab.min_validation_trades)
+        ok = (a.best_validation_trial is not None and a.best_validation_trial != a.tested_trial
+              and a.best_validation is not None and a.best_validation >= self.min_validation_sharpe
+              and (a.best_validation_trades or 0) >= self.lab.min_validation_trades)
+        if ok and self.lab.min_validation_dsr > 0:
+            dsr = self.ledger.get(a.best_validation_trial).extra.get('dsr')
+            ok = dsr is not None and dsr >= self.lab.min_validation_dsr
+        return ok
 
     def _send_to_test(self, room: dict, a: Agent, now: dt.datetime) -> None:
         trial = self.ledger.get(a.best_validation_trial)

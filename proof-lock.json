@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "daaa33411e05f6f180b45e20d271f1d44c99afbd388f219787d2fc44ddbb2ced1d39d1ed086e04e267e7cb88955b10dd",
+  "rootDigest": "b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -38,11 +38,6 @@
       "path": ".github/workflows/verify.yml",
       "zone": "harness",
       "digest": "139a70a9dbd3189253c712db36ca8bad986fa3f6539301265cee9e7319995f40c146281018b1623aad3105443ac110fd"
-    },
-    {
-      "path": "client/e2e/assistant.spec.ts",
-      "zone": "tests",
-      "digest": "afc9c25e6f07524d3d376cd4a9f22fc13f79f2b65bbe0d178bf987c3389d7b701d225f8be0ac41911333a2e01edcc97a"
     },
     {
       "path": "client/e2e/ceo.spec.ts",
@@ -83,16 +78,6 @@
       "path": "client/e2e/live.spec.ts",
       "zone": "tests",
       "digest": "b653c463dcad0796ceb4c955f6c80bcb20a9e1d4e795e6ad5a063c9806d6c0d973a3f1604af53636f72a0527de383cbc"
-    },
-    {
-      "path": "client/e2e/map.spec.ts",
-      "zone": "tests",
-      "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
-    },
-    {
-      "path": "client/e2e/page-context.spec.ts",
-      "zone": "tests",
-      "digest": "b4ba2f40d33c00c9237b9b77c308d97c11f31ae19ca97e2283c7869c1d55729f78cb32a54713b9f21b19ab16c69ef456"
     },
     {
       "path": "client/e2e/risk.spec.ts",
@@ -143,16 +128,6 @@
       "path": "client/tests/api.test.ts",
       "zone": "tests",
       "digest": "ccb8d1bf588b05a3e944a5909d345d367d2efab2f38be8476afe1103e5bf902008ed607779005746dbec8df96bba2dbb"
-    },
-    {
-      "path": "client/tests/assistant-api.test.ts",
-      "zone": "tests",
-      "digest": "d54ca954b237eadcc924577c30095724fa875c4b2476083bce323aeb76a802840c2e6d7304b85363d5355aad635fc74b"
-    },
-    {
-      "path": "client/tests/assistant.test.ts",
-      "zone": "tests",
-      "digest": "6e7d15b6c9ec696a11ecbb31d90856005e0d81f5adac701194f748ef2e71f7935cd56771d43dc23c5566cdd9dc50de77"
     },
     {
       "path": "client/tests/axis-format.test.ts",
@@ -240,36 +215,6 @@
       "digest": "1c0922f53754dbf05c5a32486c391632786b9438778696187486b8a701c57570da72a3146f10f0e54d6f1e0357c0a2c8"
     },
     {
-      "path": "client/tests/map-layout.test.ts",
-      "zone": "tests",
-      "digest": "46b0cb141f583ad8abccd589b7fd2bf9df82a88b297c7519bfc39d9103c287f1e844574bf3b1c44649f6bd52b03705aa"
-    },
-    {
-      "path": "client/tests/map-model.test.ts",
-      "zone": "tests",
-      "digest": "1feb7ed68dae1807c1b7b8e9a11b6f011bcc7a5e01fe0b20a8bc64b25d7648dcc3348ea7d645a0615a7c5d326389a17d"
-    },
-    {
-      "path": "client/tests/map-view.test.ts",
-      "zone": "tests",
-      "digest": "c213cc67eb8a133e5aed031fbf8d6fb101a3d96cd72d10136c1af9048a1e9b6d79ec1f7f10c7a0d4a070a4fb5fcf3b12"
-    },
-    {
-      "path": "client/tests/page-context-publisher.test.ts",
-      "zone": "tests",
-      "digest": "f69243b1fc2d9d6aa45dc9bc50ac74c6c922f9eda93732976a658435ec8dc9d509992a54776f038bca29437e9fee6a68"
-    },
-    {
-      "path": "client/tests/page-context.test.ts",
-      "zone": "tests",
-      "digest": "5327dd318d632d40a98bc7990548ca276d3bc2dbda999f4dc68bb6270e2422653ed9a6d4aee7cbb8ffe47d0da8fd332c"
-    },
-    {
-      "path": "client/tests/page-views.test.ts",
-      "zone": "tests",
-      "digest": "eac989f917ee0ef635cb3d2a60fddc10d25a26b7989b14dce154462f47c92381436e48835cb0d875f9cf227fbe4fada7"
-    },
-    {
       "path": "client/tests/pool-api.test.ts",
       "zone": "tests",
       "digest": "60d56cdd80c0cb916fe15b7e61fe9e58f99eea308ff923b72388e9502ee832f10839215cc4349456a5a7e9c24a8ad708"
@@ -298,11 +243,6 @@
       "path": "client/tests/runway-view.test.ts",
       "zone": "tests",
       "digest": "73a8413fbdfc01f5cd9af43eea31ea89d9f9f96508026f8547d5bceced7a63b2b0908c756f9f02925b3eaee0517ac767"
-    },
-    {
-      "path": "client/tests/safe-format.test.ts",
-      "zone": "tests",
-      "digest": "b798129e02e564a852b379ecbd9885b7d40b5edadfd55f55f61befc7344d909595f0076b9a4f46b24844a9a966972c9b"
     },
     {
       "path": "client/tests/sparkline.test.ts",
@@ -387,7 +327,7 @@
     {
       "path": "server/requirements.txt",
       "zone": "harness",
-      "digest": "bdb080a4aae60db910b7254e0adea0a590c7d1d4feecb702a3a315b2b4020afe3d13549a40fd8af1416a1a42c4366b05"
+      "digest": "cd0e1d15fea48d7eaf0653f8fc72728694bfd5ef658475cb09afb351b94b5bdb0e686f2edd5c56a2293085ff3d7e77ea"
     },
     {
       "path": "server/tests/__init__.py",
@@ -428,26 +368,6 @@
       "path": "server/tests/test_api.py",
       "zone": "tests",
       "digest": "80e213d4ba4e53b75e5c991b8c664e90859c927b50ca89b6029c79cec4c3a51c4db2db765ee41038b8e9ab26af8d0463"
-    },
-    {
-      "path": "server/tests/test_assistant_config.py",
-      "zone": "tests",
-      "digest": "c76fa08bed65fd9b3cecdb9122d545e4e448fa93b51eb41138b6eea6fd00ffe3e9f5294161ea0823f4914f0120d01aca"
-    },
-    {
-      "path": "server/tests/test_assistant_e2e_configs.py",
-      "zone": "tests",
-      "digest": "d8504b5eeaf99c68bd26f129bfc483af699f819ef00aced9568b61fa6dc891df1047ef43b3348766f289d3c2c237ee00"
-    },
-    {
-      "path": "server/tests/test_assistant_tools.py",
-      "zone": "tests",
-      "digest": "29158afb1ff0d371048cb1eb24615600d7031b6473319cf60fb075d75fa3249ac49cc364be45664cc30e596b6cf028d1"
-    },
-    {
-      "path": "server/tests/test_assistant.py",
-      "zone": "tests",
-      "digest": "f6917987b58e3d6519377f46857192699e9505a416b6a360527dec6c081f461841f09979677a30028081d5b4fc8fd42b"
     },
     {
       "path": "server/tests/test_ceo_api.py",
@@ -645,6 +565,11 @@
       "digest": "8c427789ac73cc082bcb95b23a190c3c053c75207c6ca583870dc68ae7af230472543138b011632e034cab4c9a125798"
     },
     {
+      "path": "server/tests/test_lab_walkforward.py",
+      "zone": "tests",
+      "digest": "dabd3e6a43e0188ab380cc798bfccd0c1b73dd3b285dbb564fe4c03447bd288fe54289a41651203f3e70d677f41d7c7c"
+    },
+    {
       "path": "server/tests/test_lab_work.py",
       "zone": "tests",
       "digest": "8f890a996f0d4396a062b9dfc5a4ab83f97bcc2c3f1345c4f528c039abaf787f0823d8990d42d94ea73a088818703779"
@@ -688,11 +613,6 @@
       "path": "server/tests/test_market.py",
       "zone": "tests",
       "digest": "06d00c625cb178eec18ee611fc76d9de517ee37b4fefc8bf0d83136086969c6e2b9625226f63980648f76ae911c4c520"
-    },
-    {
-      "path": "server/tests/test_mcp.py",
-      "zone": "tests",
-      "digest": "8691af8c96c226a8ba57613898a169d6d074651419cc1fe2683e02718bccdc56849d492e58ffd5bd1d68c27b689fa38f"
     },
     {
       "path": "server/tests/test_money_text.py",

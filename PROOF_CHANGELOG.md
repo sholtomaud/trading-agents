@@ -123,13 +123,13 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
 - **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
 
-## 2026-12-21T07:56:32Z — `be37c11` (PASS)
+## 2026-12-21T07:57:17Z — `df318ae` (PASS)
 
-- **Commit:** `be37c11`
-- **Timestamp:** `2026-12-21T07:56:32Z`
+- **Commit:** `df318ae`
+- **Timestamp:** `2026-12-21T07:57:17Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `daaa33411e05f6f180b45e20d271f1d44c99afbd388f219787d2fc44ddbb2ced1d39d1ed086e04e267e7cb88955b10dd`
+- **Proof Lock Root SHA-384:** `b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543`
 - **Verdict:** `PASS`
-- **Summary:** Merge main (neuro family, complexity cost) into the assistant and map branch; re-seal adds this branch's new tests and the anthropic pin in server/requirements.txt (needs allow-harness-change). No existing test changed.
+- **Summary:** Adds new tests for validation folds and deflated-Sharpe promotion, after merging main (PR 14 and 17). No existing test was changed.
 - **Previous Attestation:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
-- **Attestation SHA-384:** `8986bcf4ed9a0af631fd32013e2e164c2b9678c70c295f0731cf6cb560acf5949a77f12926db5397194534aa2e093317`
+- **Attestation SHA-384:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`

@@ -112,11 +112,14 @@ def evaluate(family: str, universe: list[str], candidates: list[dict], windows: 
 
 def generation(family: str, universe: list[str], candidates: list[dict], train: list[str], validation: list[str],
                data: dict[str, Any], filled: list[str], bins: int, novelty_weight: float,
-               costs: dict[str, Any] | None = None, complexity_cost: float = 0.0) -> dict[str, Any]:
+               costs: dict[str, Any] | None = None, complexity_cost: float = 0.0,
+               folds: list[list[str]] | None = None, validation_equity: bool = False) -> dict[str, Any]:
     """One generation of an agent's search: every candidate on the train window, then only the one
     with the best selection fitness (train Sharpe plus the novelty bonus against the room's archive
     cells in `filled`, less `complexity_cost` per unit of the method's `size`) on the validation
-    window. Fitness never sees validation data."""
+    window, and on each of the validation `folds` when given. Fitness never sees validation data.
+    With `validation_equity` the validation window's daily equity comes back too (for its deflated
+    Sharpe ratio); the folds' does not."""
     from .archive import cell, novelty, score
     out = evaluate(family, universe, candidates, [train], data, costs)
     taken = frozenset(filled)
@@ -136,5 +139,10 @@ def generation(family: str, universe: list[str], candidates: list[dict], train: 
     out['selected'] = best
     out['validation'] = None
     if best is not None:
-        out['validation'] = evaluate(family, universe, [candidates[best]], [validation], data, costs)['results'][0]
+        v = evaluate(family, universe, [candidates[best]], [validation] + list(folds or []), data, costs,
+                     equity=validation_equity)['results'][0]
+        for kind, ev in v.get('evals', {}).items():
+            if kind != 'validation':
+                ev.pop('equity', None)
+        out['validation'] = v
     return out
