@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "a9276d8619282ad305a14a748a2f091416e6f40ca9fe639e027baa2822274273c7023f97bd2eb15f2aeebe4e60d72210",
+  "rootDigest": "84582da2b6743db37c20dfc764c20eb81b37ef1529fc97d91d8554f07ed86a0494ac3f100c7c74c5adbd1dae3b670752",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -178,6 +178,11 @@
       "path": "client/tests/events-view.test.ts",
       "zone": "tests",
       "digest": "ed84f294c735966f53fc2f8506ef63b5f60399174cd5ceecf55fef82d64f71fc3b955fa364ed4140b2b87a24a55841a8"
+    },
+    {
+      "path": "client/tests/family-labels.test.ts",
+      "zone": "tests",
+      "digest": "4afa7b0e8d23038fa435283c2a90ccb80d1083273258fa0c8cc25dab076b2d0b797095b928a97404c9debc5c9b24525f"
     },
     {
       "path": "client/tests/floor-stream.test.ts",
@@ -485,6 +490,11 @@
       "digest": "61f2dc697bea70c4b59df74f6ab0337d63552abe65e7147840f781385a127ed2e5cf60c377ec36199b17410132d2f5c6"
     },
     {
+      "path": "server/tests/test_lab_evolve.py",
+      "zone": "tests",
+      "digest": "1cb59ca2ff94df415ef97d3c419076969275a51a00bd2f28f5fb8786b61557e16703adec9ba80082bb8d82cc34c7b65e"
+    },
+    {
       "path": "server/tests/test_lab_gate.py",
       "zone": "tests",
       "digest": "cb80e26d8aec653ca13eb276473184b00af51d5fc17d519f34baa7af08f80df67c94992913370e9d5a353cecad4e56e5"
@@ -503,6 +513,11 @@
       "path": "server/tests/test_lab_methods_api.py",
       "zone": "tests",
       "digest": "74e9e79e104598228a2eccf08bb14eab2c3bf360cbda38c044935f8fea77cd9457725103936f2c63da6d6daed973d02b"
+    },
+    {
+      "path": "server/tests/test_lab_methods_neuro.py",
+      "zone": "tests",
+      "digest": "0ede0d46a1891da5f6dfc10cd52ce88e68035748599643fbaca8333236af4688a1c72222245a6c946fe349dd97df11e3"
     },
     {
       "path": "server/tests/test_lab_methods_new.py",
