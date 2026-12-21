@@ -32,7 +32,8 @@ DEFAULTS = {
             'test_start': '2025-10-01', 'test_end': '2026-12-01', 'history_days': '300', 'children': '4',
             'generation_seconds': '120', 'cull_after': '25', 'novelty_weight': '0.25', 'archive_bins': '4',
             'min_validation_sharpe': '1.0', 'min_validation_trades': '10', 'gate_min_sharpe': '1.0',
-            'gate_min_trades': '30', 'tick_seconds': '2'},
+            'gate_min_trades': '30', 'tick_seconds': '2', 'validation_folds': '1',
+            'validation_aggregate': 'min', 'min_validation_dsr': '0'},
     'fund': {'directional_capital': '10000', 'market_neutral_capital': '10000', 'traders_per_floor': '5',
              'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': ''},
     'strategies': {'min_days': '14', 'trail_days': '30', 'probations_to_retire': '3', 'check_seconds': '600'},
@@ -104,6 +105,7 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
 
 
 FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout')
+VALIDATION_AGGREGATES = ('min', 'median', 'mean')
 _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
 
 
@@ -138,6 +140,13 @@ class LabSettings:
     gate_min_sharpe: float = 1.0           # velez-agent's gate, on the test window after full costs
     gate_min_trades: int = 30
     tick_seconds: float = 2.0
+    # Robust selection: the validation window in this many consecutive folds, a candidate's validation
+    # score being the folds' aggregate (min: it must hold up in every part of the period). 1: one window.
+    validation_folds: int = 1
+    validation_aggregate: str = 'min'
+    # Send a candidate to the test window only when the deflated Sharpe ratio of its validation equity,
+    # charged for every trial the room had run, is at least this (a probability; 0: no bar).
+    min_validation_dsr: float = 0.0
 
     @property
     def history_start(self) -> dt.date:
@@ -148,6 +157,16 @@ class LabSettings:
         return [Window('train', self.train_start, self.validation_start),
                 Window('validation', self.validation_start, self.test_start),
                 Window('test', self.test_start, self.test_end)]
+
+    def validation_windows(self):
+        """The validation folds, consecutive and covering [validation_start, test_start); [] with one fold."""
+        from .lab.types import Window
+        n = self.validation_folds
+        if n <= 1:
+            return []
+        days = (self.test_start - self.validation_start).days
+        cuts = [self.validation_start + dt.timedelta(days=round(days * k / n)) for k in range(n + 1)]
+        return [Window(f'validation-{k + 1}', cuts[k], cuts[k + 1]) for k in range(n)]
 
     def families_of(self, room_index: int) -> tuple[str, ...]:
         return self.room_families[room_index % len(self.room_families)]
@@ -197,7 +216,17 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         gate_min_sharpe=cp.getfloat(sec, 'gate_min_sharpe'),
         gate_min_trades=cp.getint(sec, 'gate_min_trades'),
         tick_seconds=cp.getfloat(sec, 'tick_seconds'),
+        validation_folds=cp.getint(sec, 'validation_folds'),
+        validation_aggregate=cp.get(sec, 'validation_aggregate').strip(),
+        min_validation_dsr=cp.getfloat(sec, 'min_validation_dsr'),
     )
+    if lab.validation_folds < 1:
+        raise ValueError(f'[lab] validation_folds = {lab.validation_folds}: expected 1 or more')
+    if lab.validation_aggregate not in VALIDATION_AGGREGATES:
+        raise ValueError(f'[lab] validation_aggregate = {lab.validation_aggregate}: expected one of '
+                         f'{", ".join(VALIDATION_AGGREGATES)}')
+    if not 0.0 <= lab.min_validation_dsr < 1.0:
+        raise ValueError(f'[lab] min_validation_dsr = {lab.min_validation_dsr}: expected 0 up to (not including) 1')
     for name in ('rooms', 'agents_per_room', 'symbols_per_room', 'children', 'cull_after'):
         if getattr(lab, name) < 1:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 1 or more')
@@ -213,6 +242,9 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         raise ValueError(f'[lab] tick_seconds = {lab.tick_seconds}: expected more than 0')
     if not lab.train_start < lab.validation_start < lab.test_start < lab.test_end:
         raise ValueError('[lab] windows: expected train_start < validation_start < test_start < test_end')
+    if lab.validation_folds > 1 and (lab.test_start - lab.validation_start).days < 7 * lab.validation_folds:
+        raise ValueError(f'[lab] validation_folds = {lab.validation_folds}: each fold needs at least 7 days of the '
+                         'validation window')
     return lab
 
 
