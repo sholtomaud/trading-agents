@@ -131,13 +131,13 @@ test.describe('enabled (mocked)', () => {
     await panel(page).getByRole('button', { name: 'Send' }).click();
     await expect(panel(page).getByText('First.')).toBeVisible();
 
-    await page.getByRole('navigation').getByRole('link', { name: 'Risk' }).click();
-    await expect(page.locator('risk-page')).toBeVisible();
-    await box.fill('And the risk?');
+    await page.getByRole('navigation').getByRole('link', { name: 'Strategies' }).click();
+    await expect(page.locator('strategies-page')).toBeVisible();
+    await box.fill('And the strategies?');
     await box.press('Enter');
     await expect(panel(page).getByText('Second.')).toBeVisible();
 
-    expect(asked[1].page?.path).toBe('/risk');
+    expect(asked[1].page?.path).toBe('/strategies');
     expect(asked[1].history).toEqual([
       { role: 'user', text: 'How is the fund?' },
       { role: 'assistant', text: 'First.' },

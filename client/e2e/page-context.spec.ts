@@ -54,8 +54,8 @@ test.describe('every route', () => {
   test('navigating replaces the context', async ({ page }) => {
     await open(page, '/ceo');
     await contextFor(page, '/ceo');
-    await page.getByRole('navigation').getByRole('link', { name: 'Risk' }).click();
-    await contextFor(page, '/risk');
+    await page.getByRole('navigation').getByRole('link', { name: 'Strategies' }).click();
+    await contextFor(page, '/strategies');
     await expect(page.locator('script#page-context')).toHaveCount(1);
   });
 });
