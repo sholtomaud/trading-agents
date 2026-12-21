@@ -100,3 +100,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds new tests for the treasury, runway forecast, headline, alerts, directives, glossary, lock order and the CEO pages, and re-records screenshot baselines because the header gained a CEO tab. No sealed test was changed.
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+
+## 2026-12-21T07:45:54Z — `25481e5` (PASS)
+
+- **Commit:** `25481e5`
+- **Timestamp:** `2026-12-21T07:45:54Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `2258ed03f864d5f1ceadfced6379a4d1f2b2a62072b37ac7c464bf2555f357e8d3248d15172c46422ae4f889c9188d36`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for validation folds and deflated-Sharpe promotion. No existing test was changed.
+- **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+- **Attestation SHA-384:** `fc4e8044f0f6f1e4593d3f2f82ea8780c63f114d07787cc0b1f58211fef9bb8c332b226b73589a0235de82b573d13137`
