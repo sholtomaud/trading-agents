@@ -101,13 +101,24 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
 - **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
 
-## 2026-12-20T23:23:38Z — `f1be6a3` (PASS)
+## 2026-12-21T03:54:40Z — `1acb030` (PASS)
 
-- **Commit:** `f1be6a3`
-- **Timestamp:** `2026-12-20T23:23:38Z`
+- **Commit:** `1acb030`
+- **Timestamp:** `2026-12-21T03:54:40Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `c2144bd46c0e06ff899557b8a42f0964641edc4df313a9d6a213ec38dfcf436cde013916b5822fede2531accd6dfe5c5`
+- **Proof Lock Root SHA-384:** `84582da2b6743db37c20dfc764c20eb81b37ef1529fc97d91d8554f07ed86a0494ac3f100c7c74c5adbd1dae3b670752`
 - **Verdict:** `PASS`
-- **Summary:** Adds new tests for the assistant, its tools, the MCP server, page context and the drill-down map, and re-records screenshot baselines because the header gained the Map tab and the Ask button. No sealed test was changed.
+- **Summary:** Adds new tests for the neuro (NEAT-style) method family, adaptive family selection and the neuro family label. No existing test was changed.
 - **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
-- **Attestation SHA-384:** `bd7dc102877f63fd47f590abd0dc915d103a0f14cd4fd01dcabd6a79f00bfd36296645c9826d62c329c075b92a5fd293`
+- **Attestation SHA-384:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+
+## 2026-12-21T07:50:53Z — `8e14b98` (PASS)
+
+- **Commit:** `8e14b98`
+- **Timestamp:** `2026-12-21T07:50:53Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a5cced23f209a5ef033ec2bebe13b24d385b34f067286326bba50b8bfb81cb14d0443bca9587eaf3ff118e9ba91e7258`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
+- **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+- **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`

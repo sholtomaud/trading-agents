@@ -33,7 +33,9 @@ DEFAULTS = {
             'test_start': '2025-10-01', 'test_end': '2026-12-01', 'history_days': '300', 'children': '4',
             'generation_seconds': '120', 'cull_after': '25', 'novelty_weight': '0.25', 'archive_bins': '4',
             'min_validation_sharpe': '1.0', 'min_validation_trades': '10', 'gate_min_sharpe': '1.0',
-            'gate_min_trades': '30', 'tick_seconds': '2'},
+            'gate_min_trades': '30', 'tick_seconds': '2', 'family_selection': 'round_robin',
+            'family_explore': '0.2', 'family_temperature': '0.5',
+            'family_evidence': 'median', 'complexity_cost': '0.02'},
     'fund': {'directional_capital': '10000', 'market_neutral_capital': '10000', 'traders_per_floor': '5',
              'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': ''},
     'strategies': {'min_days': '14', 'trail_days': '30', 'probations_to_retire': '3', 'check_seconds': '600'},
@@ -107,7 +109,9 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
     return c
 
 
-FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout')
+FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout', 'neuro')
+FAMILY_SELECTION = ('round_robin', 'adaptive')
+FAMILY_EVIDENCE = ('median', 'best')
 _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
 _MODEL = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._:@\-]{0,99}$')
 
@@ -143,6 +147,13 @@ class LabSettings:
     gate_min_sharpe: float = 1.0           # velez-agent's gate, on the test window after full costs
     gate_min_trades: int = 30
     tick_seconds: float = 2.0
+    # How a room picks the family of a new agent: in turn, or weighted by how each family's agents
+    # have done on validation (lab/evolve.py), so the room's mix of architectures evolves.
+    family_selection: str = 'round_robin'
+    family_explore: float = 0.2            # adaptive: share of draws spread evenly over the allowed families
+    family_temperature: float = 0.5        # adaptive: softmax temperature on the families' scores
+    family_evidence: str = 'median'        # adaptive: an agent's median validation over its generations, or its best
+    complexity_cost: float = 0.02          # selection fitness lost per unit of Method.size (neuro: nodes + links)
 
     @property
     def history_start(self) -> dt.date:
@@ -202,7 +213,22 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         gate_min_sharpe=cp.getfloat(sec, 'gate_min_sharpe'),
         gate_min_trades=cp.getint(sec, 'gate_min_trades'),
         tick_seconds=cp.getfloat(sec, 'tick_seconds'),
+        family_selection=cp.get(sec, 'family_selection').strip(),
+        family_explore=cp.getfloat(sec, 'family_explore'),
+        family_temperature=cp.getfloat(sec, 'family_temperature'),
+        family_evidence=cp.get(sec, 'family_evidence').strip(),
+        complexity_cost=cp.getfloat(sec, 'complexity_cost'),
     )
+    if lab.family_evidence not in FAMILY_EVIDENCE:
+        raise ValueError(f'[lab] family_evidence = {lab.family_evidence}: expected one of {", ".join(FAMILY_EVIDENCE)}')
+    if lab.complexity_cost < 0:
+        raise ValueError(f'[lab] complexity_cost = {lab.complexity_cost}: expected 0 or more')
+    if lab.family_selection not in FAMILY_SELECTION:
+        raise ValueError(f'[lab] family_selection = {lab.family_selection}: expected one of {", ".join(FAMILY_SELECTION)}')
+    if not 0.0 <= lab.family_explore <= 1.0:
+        raise ValueError(f'[lab] family_explore = {lab.family_explore}: expected 0 to 1')
+    if not lab.family_temperature > 0:
+        raise ValueError(f'[lab] family_temperature = {lab.family_temperature}: expected more than 0')
     for name in ('rooms', 'agents_per_room', 'symbols_per_room', 'children', 'cull_after'):
         if getattr(lab, name) < 1:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 1 or more')
