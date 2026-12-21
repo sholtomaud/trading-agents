@@ -2,6 +2,8 @@ import { BaseComponent } from '../../core/base-component.ts';
 import { Router } from '../../core/router/router.ts';
 import { store } from '../../app.ts';
 import { connectionLabel, tickerPrice } from '../../services/home-view.ts';
+import { MENU, currentTab } from '../../services/nav.ts';
+import { escapeHtml as e } from '../../services/format.ts';
 import type { AppState } from '../../services/stream-client.ts';
 import '../price-ticker/price-ticker.ts';
 import '../world-clock/world-clock.ts';
@@ -21,6 +23,9 @@ export class AppHeader extends BaseComponent {
   }
 
   connected() {
+    this.querySelector('nav')!.innerHTML = MENU.map(
+      (m) => `<a href="${e(m.href)}" title="${e(m.title)}">${e(m.label)}</a>`
+    ).join('');
     store.addEventListener('change', this.onChange);
     Router.getInstance().addEventListener('navigate', this.onNavigate);
     this.render(store.getState());
@@ -44,13 +49,11 @@ export class AppHeader extends BaseComponent {
     );
   }
 
-  /** `aria-current="page"` on the tab for the current path (a trial page is under Trials). */
+  /** `aria-current="page"` on the tab for the current path (the seed trials' pages under Seed trials). */
   private markCurrent() {
-    const path = Router.getInstance().currentPath.split('?')[0] || '/';
+    const tab = currentTab(Router.getInstance().currentPath);
     for (const a of this.querySelectorAll('nav a')) {
-      const href = a.getAttribute('href')!;
-      const current = href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
-      if (current) a.setAttribute('aria-current', 'page');
+      if (a.getAttribute('href') === tab) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
   }

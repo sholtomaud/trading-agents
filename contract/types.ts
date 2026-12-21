@@ -44,6 +44,36 @@ export interface Alert {
   cleared_at: string | null;
 }
 
+export interface AssistantReply {
+  text: string;
+  tool_calls: ToolCallRecord[];
+  proposals: DirectiveProposal[];
+  usage: TokenUsage;
+  model: string;
+  stop: "answered" | "refused" | "budget" | "error" | "limit";
+}
+
+export interface AssistantRequest {
+  question: string;
+  page?: PageContext | null;
+  history?: AssistantTurn[];
+}
+
+export interface AssistantStatus {
+  enabled: boolean;
+  /** Why it is off, in words */
+  reason: string | null;
+  model: string | null;
+  budget_monthly_usd: number | null;
+  spent_30d_usd: number;
+  within_budget: boolean;
+}
+
+export interface AssistantTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
 /** The test-window result the strategy was frozen on. Never used to rank. */
 export interface BacktestStats {
   window_start: string | null;
@@ -127,7 +157,7 @@ export interface DirectiveBreach {
 }
 
 /** POST /api/directives: a new directive. It applies from the next decision point. */
-export interface DirectiveIn {
+export interface DirectiveIn_Input {
   type: "solvency" | "long_hold" | "max_gross_leverage" | "max_drawdown" | "symbol_ban" | "family_ban" | "cost_budget" | "note";
   scope_kind?: "fund" | "floor" | "trader" | "strategy" | "room";
   scope_id?: string | null;
@@ -135,6 +165,23 @@ export interface DirectiveIn {
   /** The CEO's own words */
   reason: string;
   expires_at?: string | null;
+}
+
+/** POST /api/directives: a new directive. It applies from the next decision point. */
+export interface DirectiveIn_Output {
+  type: "solvency" | "long_hold" | "max_gross_leverage" | "max_drawdown" | "symbol_ban" | "family_ban" | "cost_budget" | "note";
+  scope_kind: "fund" | "floor" | "trader" | "strategy" | "room";
+  scope_id: string | null;
+  params: Record<string, unknown>;
+  /** The CEO's own words */
+  reason: string;
+  expires_at: string | null;
+}
+
+/** A directive the assistant suggests. Nothing is issued until the CEO confirms it (POST /api/directives with `directive`). */
+export interface DirectiveProposal {
+  directive: DirectiveIn_Output;
+  explanation: string;
 }
 
 export interface DirectiveState {
@@ -147,7 +194,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned";
   trial_id: string | null;
   message: string;
 }
@@ -464,6 +511,78 @@ export interface LabCandidate {
   created_at: string;
 }
 
+/** GET /api/lab/candidates/{id}: the full configuration and the settings it was scored under. */
+export interface LabCandidateDetail {
+  /** Its first trial id in the ledger */
+  id: number;
+  agent_id: string;
+  room_id: string;
+  family: string;
+  params_summary: string;
+  symbols: string[];
+  /** Train-window Sharpe after full costs (backtest) */
+  train_sharpe: number | null;
+  /** Validation-window Sharpe (backtest); null if never validated */
+  validation_sharpe: number | null;
+  /** Times it was evaluated (train, validation) */
+  evaluations: number;
+  /** Its one test-window score has been spent */
+  tested: boolean;
+  /** It passed the gate and is a strategy */
+  graduated: boolean;
+  /** Its strategy, when it graduated */
+  strategy_id: string | null;
+  created_at: string;
+  params: Record<string, unknown>;
+  code_hash: string;
+  room: LabRoomRef | null;
+  windows: LabWindows;
+  gate_rules: LabGateRules;
+  /** Every evaluation of it, oldest first */
+  history: LabEvaluation[];
+  /** Its test-window verdict, if it reached the gate */
+  gate: LabGateVerdict | null;
+  /** Trials run in its room: the count the deflated Sharpe allows for */
+  room_trials: number;
+}
+
+/** GET /api/lab/candidates. */
+export interface LabCandidatePage {
+  /** Candidates matching the filters */
+  total: number;
+  /** Every evaluation in the ledger (train and validation rows) */
+  evaluations: number;
+  offset: number;
+  limit: number;
+  /** What these numbers are, in words */
+  note: string;
+  candidates: LabCandidateRow[];
+}
+
+/** One configuration a trainee scored: backtest numbers only, never a rank (issue #10). */
+export interface LabCandidateRow {
+  /** Its first trial id in the ledger */
+  id: number;
+  agent_id: string;
+  room_id: string;
+  family: string;
+  params_summary: string;
+  symbols: string[];
+  /** Train-window Sharpe after full costs (backtest) */
+  train_sharpe: number | null;
+  /** Validation-window Sharpe (backtest); null if never validated */
+  validation_sharpe: number | null;
+  /** Times it was evaluated (train, validation) */
+  evaluations: number;
+  /** Its one test-window score has been spent */
+  tested: boolean;
+  /** It passed the gate and is a strategy */
+  graduated: boolean;
+  /** Its strategy, when it graduated */
+  strategy_id: string | null;
+  created_at: string;
+}
+
 export interface LabCurvePoint {
   generation: number;
   best_train: number | null;
@@ -474,6 +593,15 @@ export interface LabCurvePoint {
   evaluated: number;
   /** Candidates that landed in an empty cell of the room's archive */
   novel: number;
+  created_at: string;
+}
+
+export interface LabEvaluation {
+  trial_id: number;
+  window: string;
+  start: string;
+  end: string;
+  metrics: LabMetrics;
   created_at: string;
 }
 
@@ -638,6 +766,12 @@ export interface Leaderboard {
   ranked_on: string;
   /** Forward days before a strategy is ranked */
   min_days: number;
+  /** Strategies matching the filters, on every page */
+  total: number;
+  /** Of all strategies on these floors, how many are ranked */
+  ranked_total: number;
+  offset: number;
+  limit: number;
   strategies: StrategySummary[];
 }
 
@@ -676,6 +810,44 @@ export interface MarkMessage {
   ts: string;
   type: "mark";
   data: MarkData;
+}
+
+/** What a page shows, for an LLM: published in the page as <script type="application/json" id="page-context"> and sent with each assistant question. */
+export interface PageContext {
+  path: string;
+  title: string;
+  purpose: string;
+  as_of: string | null;
+  numbers: PageNumber[];
+  entities: PageEntity[];
+  links: PageLink[];
+  /** Caveats the page states, e.g. paper vs real */
+  notes: string[];
+}
+
+export interface PageEntity {
+  /** floor, strategy, trader, agent, trial, directive, alert, room... */
+  kind: string;
+  id: string;
+  name: string;
+  link: string | null;
+}
+
+export interface PageLink {
+  label: string;
+  href: string;
+}
+
+export interface PageNumber {
+  label: string;
+  /** As the page shows it */
+  value_text: string;
+  value: number | null;
+  unit: string | null;
+  /** Where the number comes from: never mix paper and real */
+  kind: "forward_paper" | "backtest" | "estimate" | "real" | "config" | "count";
+  /** Key of its glossary entry */
+  glossary: string | null;
 }
 
 /** One reading of the machine (lab/resources.py): inside a container, the container's VM or cgroup. */
@@ -902,6 +1074,29 @@ export interface TickerItem {
   /** Price 24 hours ago, where the feed gives it */
   open_24h: number | null;
   t: string | null;
+}
+
+export interface TokenUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cost_usd: number;
+}
+
+export interface ToolCallRecord {
+  name: string;
+  /** What was looked up, in words */
+  summary: string;
+  ok: boolean;
+}
+
+/** One app function an LLM may call (also served over MCP). */
+export interface ToolSpec {
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+  /** True only for proposals that a person must confirm */
+  writes: boolean;
 }
 
 /** A velez-run/v1 trade plus where it came from. Open positions have exit_time, exit_price and pnl null. */

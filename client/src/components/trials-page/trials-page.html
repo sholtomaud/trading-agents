@@ -1,5 +1,21 @@
 <div class="page-head">
-  <h1>Trials</h1>
-  <p>Frozen candidates on forward paper trial, marked daily on real Binance data with fees and funding.</p>
+  <h1>Seed trials</h1>
+  <p data-testid="subtitle"></p>
 </div>
-<div class="body"></div>
+<seed-tabs></seed-tabs>
+<div class="notice"></div>
+<div class="content" hidden>
+  <kpi-row></kpi-row>
+  <section class="trials" aria-labelledby="trials-title">
+    <h2 class="section-title"><span id="trials-title">Paper trials</span> <small>frozen strategies replayed on real market data, fees included</small></h2>
+    <div class="cards"></div>
+  </section>
+  <div class="lower">
+    <positions-table></positions-table>
+    <activity-list></activity-list>
+  </div>
+  <section aria-labelledby="table-title">
+    <h2 class="section-title" id="table-title">Side by side</h2>
+    <div class="trials-table"></div>
+  </section>
+</div>

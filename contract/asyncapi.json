@@ -507,7 +507,14 @@
               "alert_raised",
               "alert_cleared",
               "directive_breach",
-              "directive_cleared"
+              "directive_cleared",
+              "strategy_joined",
+              "strategy_ranked",
+              "strategy_probation",
+              "strategy_retired",
+              "rebalanced",
+              "capital_split",
+              "gate_tuned"
             ],
             "title": "Kind",
             "type": "string"

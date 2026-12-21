@@ -4,9 +4,12 @@
  */
 import type {
   Alert,
+  AssistantReply,
+  AssistantRequest,
+  AssistantStatus,
   Candidate,
   Directive,
-  DirectiveIn,
+  DirectiveIn_Input as DirectiveIn,
   DirectiveState,
   GlossaryEntry,
   Headline,
@@ -19,11 +22,14 @@ import type {
   Fund,
   LabAgentDetail,
   LabAgentPage,
+  LabCandidateDetail,
+  LabCandidatePage,
   LabGraduate,
   LabRooms,
   Leaderboard,
   Strategy,
   Ticker,
+  ToolSpec,
   Trade,
   Trader,
   TuningState,
@@ -55,13 +61,18 @@ export function validationMessage(body: unknown): string {
 export interface StrategyFilter {
   floor?: string;
   status?: string;
+  /** Paging: the server's default page is the top 100. */
+  limit?: number;
+  offset?: number;
 }
 
 /** `?floor=…&status=…` with only the filters that are set; `''` for none. */
-export function strategiesQuery({ floor, status }: StrategyFilter): string {
+export function strategiesQuery({ floor, status, limit, offset }: StrategyFilter): string {
   const q = new URLSearchParams();
   if (floor) q.set('floor', floor);
   if (status) q.set('status', status);
+  if (limit !== undefined) q.set('limit', String(limit));
+  if (offset) q.set('offset', String(offset));
   const s = q.toString();
   return s ? `?${s}` : '';
 }
@@ -129,6 +140,16 @@ export class Api {
   /** One trainee's training view, or null for an unknown agent. */
   labAgent(id: string): Promise<LabAgentDetail | null> {
     return this.get<LabAgentDetail>(`api/lab/agents/${encodeURIComponent(id)}`);
+  }
+
+  /** Every configuration the trainees scored, a page at a time (query from candidatesQuery). */
+  labCandidates(query: string): Promise<Loaded<LabCandidatePage>> {
+    return this.load<LabCandidatePage>(`api/lab/candidates?${query}`);
+  }
+
+  /** One candidate: full parameters, every evaluation, its gate verdict and the settings. */
+  labCandidate(id: string): Promise<Loaded<LabCandidateDetail>> {
+    return this.load<LabCandidateDetail>(`api/lab/candidates/${encodeURIComponent(id)}`);
   }
 
   async labGraduates(): Promise<LabGraduate[]> {
@@ -244,5 +265,20 @@ export class Api {
   /** Every indicator and measure the app shows, defined once. */
   glossary(): Promise<Loaded<GlossaryEntry[]>> {
     return this.load<GlossaryEntry[]>('api/glossary');
+  }
+
+  /** Whether the assistant is on, its model and its budget. */
+  assistantStatus(): Promise<Loaded<AssistantStatus>> {
+    return this.load<AssistantStatus>('api/assistant');
+  }
+
+  /** Asks the assistant about the page; it can only propose directives. */
+  ask(body: AssistantRequest): Promise<Sent<AssistantReply>> {
+    return this.send<AssistantReply>('api/assistant', body);
+  }
+
+  /** The app functions an LLM may call. */
+  tools(): Promise<Loaded<ToolSpec[]>> {
+    return this.load<ToolSpec[]>('api/tools');
   }
 }

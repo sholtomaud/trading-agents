@@ -1,5 +1,7 @@
 import type { Alert, DirectiveState, Fund, Headline } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { ceoPart, unavailablePart } from '../../services/page-context.ts';
 import { Api, type Loaded } from '../../services/api.ts';
 import {
   activeDirectiveCount,
@@ -61,7 +63,9 @@ export class CeoPage extends BaseComponent {
     const notice = this.querySelector('.notice')!;
     if (headline.state !== 'ok') {
       content.hidden = true;
-      notice.innerHTML = messageHtml(ceoMessage(headline.state, 'headline'));
+      const m = ceoMessage(headline.state, 'headline');
+      notice.innerHTML = messageHtml(m);
+      publishContext(this, 'ceo', unavailablePart(m));
       return;
     }
     notice.innerHTML = '';
@@ -69,6 +73,7 @@ export class CeoPage extends BaseComponent {
     this.renderHeadline(headline.data);
     this.renderFloors(fund);
     this.renderDirectives(directives);
+    publishContext(this, 'ceo', ceoPart(headline.data, fund, directives));
   }
 
   private renderHeadline(h: Headline) {

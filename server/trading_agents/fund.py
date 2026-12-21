@@ -492,16 +492,21 @@ class Book:
         return (f'Forward paper Sharpe (annualised, daily, after full costs) among strategies with at least '
                 f'{self.fs.min_days} forward days; the rest are warming up. Backtest numbers never decide a rank.')
 
-    def leaderboard(self, floor: str | None = None, status: str | None = None) -> dict:
-        xs = [x for x in self._strategies.values() if (floor is None or x['floor'] == floor)
-              and (status is None or x['status'] == status)]
+    def leaderboard(self, floor: str | None = None, status: str | None = None, ranked: bool | None = None,
+                    limit: int | None = None, offset: int = 0) -> dict:
+        on_floor = [x for x in self._strategies.values() if floor is None or x['floor'] == floor]
+        ranked_total = sum(1 for x in on_floor if x['rank'] is not None)
+        xs = [x for x in on_floor if (status is None or x['status'] == status)
+              and (ranked is None or (x['rank'] is not None) == ranked)]
         if floor is None:
             xs = sorted(xs, key=lambda x: (STATUS_ORDER[x['status']], -(x['forward']['sharpe'] or 0.0)
                                            if x['rank'] is not None else 0, -x['forward']['days'], x['id']))
         else:
             xs = self._order(xs)
-        return dict(floor=floor, ranked_on=self.ranked_on(), min_days=self.fs.min_days,
-                    strategies=[self._summary(x) for x in xs])
+        page = xs[offset:offset + limit] if limit is not None else xs[offset:]
+        return dict(floor=floor, ranked_on=self.ranked_on(), min_days=self.fs.min_days, total=len(xs),
+                    ranked_total=ranked_total, offset=offset, limit=limit if limit is not None else len(xs),
+                    strategies=[self._summary(x) for x in page])
 
     def status_history(self, sid: str) -> list[str | None]:
         for fl in self.floors.values():
@@ -534,6 +539,48 @@ class Book:
                     style_description=STYLE_DESCRIPTIONS[tr['style']], capital=capital, capital_share=share,
                     equity_now=equity_now, forward=stats, holdings=holdings, spark=spark(units),
                     equity=[(d, v) for d, v in zip(fl.dates, tr['sleeve'])], rebalances=rebal)
+
+    def happenings(self) -> list[dict]:
+        """What the floors decided, day by day, for the event log: strategies ranking, going on probation or
+        retiring, traders rebalancing and supervisors re-splitting capital. Each has a stable key."""
+        out = []
+        for fl in self.floors.values():
+            floor = FLOOR_NAMES.get(fl.id, fl.id)
+            for s, r in enumerate(fl.records):
+                hist = fl.status[s] if s < len(fl.status) else []
+                prev = None
+                for t, cur in enumerate(hist):
+                    if cur != prev and cur in ('active', 'probation', 'retired') and t < len(fl.dates):
+                        d = fl.dates[t]
+                        sh = float(fl.sharpe[s, t]) if fl.sharpe is not None and np.isfinite(fl.sharpe[s, t]) else None
+                        if cur == 'active':
+                            again = ' again, off probation' if prev == 'probation' else ''
+                            msg = (f'{r.name} ranks on the {floor} floor{again}'
+                                   + (f', forward Sharpe {sh:.2f}.' if sh is not None else '.'))
+                            kind = 'strategy_ranked'
+                        elif cur == 'probation':
+                            msg = (f'{r.name} is on probation on the {floor} floor: its forward drawdown passed the '
+                                   'limit or it trailed buy-and-hold too long. Traders drop it.')
+                            kind = 'strategy_probation'
+                        else:
+                            msg = f'{r.name} is retired after its third probation. It stays listed; no trader holds it.'
+                            kind = 'strategy_retired'
+                        out.append(dict(date=d, kind=kind, key=f'status:{r.id}:{d}:{cur}', message=msg))
+                    prev = cur
+            names = {i: tr['name'] for i, tr in enumerate(fl.traders)}
+            for tr in fl.traders:
+                for d, w, why in tr['rebalances']:
+                    ws = sorted(w.items(), key=lambda kv: -kv[1])
+                    held = ', '.join(f'{x:.0%} {fl.records[k].name}' for k, x in ws if x >= 0.005)
+                    what = f'now holds {held}' if held else 'moved to cash'
+                    reason = f' {why}' if why else ''
+                    out.append(dict(date=d, kind='rebalanced', key=f"rebalance:{tr['id']}:{d}",
+                                    message=f"{tr['name']} {what}.{reason}"))
+            for d, shares in fl.supervision:
+                split = ', '.join(f'{names[i]} {x:.0%}' for i, x in enumerate(shares) if i in names)
+                out.append(dict(date=d, kind='capital_split', key=f'split:{fl.id}:{d}',
+                                message=f"The {floor} supervisor split the floor's capital: {split}."))
+        return out
 
     def trader(self, tid: str) -> dict | None:
         return self._traders.get(tid)

@@ -16,7 +16,9 @@ Engine = Literal['velez_gate', 'trend', 'carry']
 TrialStatus = Literal['waiting', 'running', 'finished', 'halted']
 EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_closed', 'data_late',
                     'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
-                    'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared']
+                    'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared',
+                    'strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
+                    'capital_split', 'gate_tuned']
 FeedState = Literal['ok', 'lagging', 'down']
 
 
@@ -572,6 +574,54 @@ class LabAgentDetail(LabAgentSummary):
     room_trials: int
 
 
+
+class LabCandidateRow(Model):
+    """One configuration a trainee scored: backtest numbers only, never a rank (issue #10)."""
+    id: int = Field(description='Its first trial id in the ledger')
+    agent_id: str
+    room_id: str
+    family: str
+    params_summary: str
+    symbols: list[str]
+    train_sharpe: float | None = Field(description='Train-window Sharpe after full costs (backtest)')
+    validation_sharpe: float | None = Field(description='Validation-window Sharpe (backtest); null if never validated')
+    evaluations: int = Field(description='Times it was evaluated (train, validation)')
+    tested: bool = Field(description='Its one test-window score has been spent')
+    graduated: bool = Field(description='It passed the gate and is a strategy')
+    strategy_id: str | None = Field(description='Its strategy, when it graduated')
+    created_at: str
+
+
+class LabCandidatePage(Model):
+    """GET /api/lab/candidates."""
+    total: int = Field(description='Candidates matching the filters')
+    evaluations: int = Field(description='Every evaluation in the ledger (train and validation rows)')
+    offset: int
+    limit: int
+    note: str = Field(description='What these numbers are, in words')
+    candidates: list[LabCandidateRow]
+
+
+class LabEvaluation(Model):
+    trial_id: int
+    window: str
+    start: dt.date
+    end: dt.date
+    metrics: LabMetrics
+    created_at: str
+
+
+class LabCandidateDetail(LabCandidateRow):
+    """GET /api/lab/candidates/{id}: the full configuration and the settings it was scored under."""
+    params: dict[str, Any]
+    code_hash: str
+    room: LabRoomRef | None
+    windows: LabWindows
+    gate_rules: LabGateRules
+    history: list[LabEvaluation] = Field(description='Every evaluation of it, oldest first')
+    gate: LabGateVerdict | None = Field(description='Its test-window verdict, if it reached the gate')
+    room_trials: int = Field(description='Trials run in its room: the count the deflated Sharpe allows for')
+
 STREAM_MESSAGES: tuple[type[_Envelope], ...] = (
     SnapshotMessage, MarkMessage, TradeMessage, TrialMessage, EventMessage, PriceMessage, StatusMessage,
     HeartbeatMessage)
@@ -660,6 +710,10 @@ class Leaderboard(Model):
     floor: FloorName | None
     ranked_on: str = Field(description='What the rank uses, in words')
     min_days: int = Field(description='Forward days before a strategy is ranked')
+    total: int = Field(0, description='Strategies matching the filters, on every page')
+    ranked_total: int = Field(0, description='Of all strategies on these floors, how many are ranked')
+    offset: int = 0
+    limit: int = 100
     strategies: list[StrategySummary]
 
 
@@ -940,3 +994,99 @@ class GlossaryEntry(Model):
     definition: str
     formula: str | None
     unit: str | None
+
+
+# -- page context and the assistant (docs/ceo-plan.md, work packages 22 and 23) ---------------------
+
+NumberKind = Literal['forward_paper', 'backtest', 'estimate', 'real', 'config', 'count']
+
+
+class PageNumber(Model):
+    label: str
+    value_text: str = Field(description='As the page shows it')
+    value: float | None
+    unit: str | None
+    kind: NumberKind = Field(description='Where the number comes from: never mix paper and real')
+    glossary: str | None = Field(description='Key of its glossary entry')
+
+
+class PageEntity(Model):
+    kind: str = Field(description='floor, strategy, trader, agent, trial, directive, alert, room...')
+    id: str
+    name: str
+    link: str | None
+
+
+class PageLink(Model):
+    label: str
+    href: str
+
+
+class PageContext(Model):
+    """What a page shows, for an LLM: published in the page as
+    <script type="application/json" id="page-context"> and sent with each assistant question."""
+    path: str
+    title: str
+    purpose: str
+    as_of: str | None
+    numbers: list[PageNumber]
+    entities: list[PageEntity]
+    links: list[PageLink]
+    notes: list[str] = Field(description='Caveats the page states, e.g. paper vs real')
+
+
+class AssistantTurn(Model):
+    role: Literal['user', 'assistant']
+    text: str
+
+
+class AssistantRequest(Model):
+    question: str = Field(min_length=1, max_length=4000)
+    page: PageContext | None = None
+    history: list[AssistantTurn] = Field([], max_length=20)
+
+
+class ToolCallRecord(Model):
+    name: str
+    summary: str = Field(description='What was looked up, in words')
+    ok: bool
+
+
+class DirectiveProposal(Model):
+    """A directive the assistant suggests. Nothing is issued until the CEO confirms it
+    (POST /api/directives with `directive`)."""
+    directive: DirectiveIn
+    explanation: str
+
+
+class TokenUsage(Model):
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cost_usd: float
+
+
+class AssistantReply(Model):
+    text: str
+    tool_calls: list[ToolCallRecord]
+    proposals: list[DirectiveProposal]
+    usage: TokenUsage
+    model: str
+    stop: Literal['answered', 'refused', 'budget', 'error', 'limit']
+
+
+class AssistantStatus(Model):
+    enabled: bool
+    reason: str | None = Field(description='Why it is off, in words')
+    model: str | None
+    budget_monthly_usd: float | None
+    spent_30d_usd: float
+    within_budget: bool
+
+
+class ToolSpec(Model):
+    """One app function an LLM may call (also served over MCP)."""
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+    writes: bool = Field(description='True only for proposals that a person must confirm')

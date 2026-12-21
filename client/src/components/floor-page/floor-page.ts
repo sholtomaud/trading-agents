@@ -3,6 +3,7 @@ import { store } from '../../app.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import { floorView, latestPrices, type FloorView } from '../../services/floor-view.ts';
 import type { AppState } from '../../services/stream-client.ts';
+import '../seed-tabs/seed-tabs.ts';
 import template from './floor-page.html?raw';
 import style from './floor-page.css?raw';
 
@@ -20,7 +21,7 @@ export class FloorPage extends BaseComponent {
   }
 
   connected() {
-    document.title = 'Trading floor · Trading Agents';
+    document.title = 'Seed trials: live positions · Trading Agents';
     store.addEventListener('change', this.onChange);
     this.timer = setInterval(() => this.render(), 1000);
     this.render();

@@ -167,6 +167,62 @@ class TrialLedger:
         return dict(id=r['id'], trial_id=r['trial_id'], metrics=json.loads(r['metrics']), created_at=r['created_at'])
 
 
+    # ------------------------------------------------------------------ candidates (issue #10)
+
+    CANDIDATE_SORTS = {
+        # Unvalidated candidates last; a backtest order for finding candidates, never a rank.
+        'validation': 'c.validation_sharpe IS NULL, c.validation_sharpe DESC, c.train_sharpe IS NULL, '
+                      'c.train_sharpe DESC, c.id',
+        'train': 'c.train_sharpe IS NULL, c.train_sharpe DESC, c.id',
+        'newest': 'c.last_at DESC, c.id DESC',
+        'oldest': 'c.id',
+    }
+
+    def candidates_page(self, *, room_id=None, family=None, agent_id=None, tested: bool | None = None,
+                        validated: bool | None = None, sort: str = 'validation', limit: int = 50,
+                        offset: int = 0) -> tuple[int, list[dict]]:
+        """Every distinct configuration scored (a candidate), one row each, a page at a time.
+
+        A candidate's id is its first trial's id. It carries its train and validation Sharpe (null if
+        it never reached validation), how many evaluations it had, and whether its test window was
+        spent. Filters on room, family and agent apply to its evaluations.
+        """
+        if sort not in self.CANDIDATE_SORTS:
+            raise ValueError(f'unknown sort {sort!r}')
+        where, args = _where(room_id=room_id, family=family, agent_id=agent_id)
+        outer = []
+        if tested is not None:
+            outer.append('tr.id IS NOT NULL' if tested else 'tr.id IS NULL')
+        if validated is not None:
+            outer.append('c.validation_sharpe IS NOT NULL' if validated else 'c.validation_sharpe IS NULL')
+        outer_sql = (' WHERE ' + ' AND '.join(outer)) if outer else ''
+        base = (
+            'WITH c AS (SELECT candidate, MIN(id) AS id,'
+            " MAX(CASE WHEN window_kind = 'train' THEN sharpe END) AS train_sharpe,"
+            " MAX(CASE WHEN window_kind = 'validation' THEN sharpe END) AS validation_sharpe,"
+            ' COUNT(*) AS evaluations, MAX(created_at) AS last_at'
+            f' FROM trials{where} GROUP BY candidate)'
+            ' SELECT c.*, t.agent_id, t.room_id, t.family, t.params, t.symbols, t.created_at,'
+            ' tr.id AS test_id FROM c JOIN trials t ON t.id = c.id'
+            f' LEFT JOIN test_results tr ON tr.candidate = c.candidate{outer_sql}')
+        total = int(self.db.execute(f'SELECT COUNT(*) FROM ({base})', args).fetchone()[0])
+        q = f'{base} ORDER BY {self.CANDIDATE_SORTS[sort]} LIMIT ? OFFSET ?'
+        rows = [dict(id=int(r['id']), candidate=r['candidate'], agent_id=r['agent_id'], room_id=r['room_id'],
+                     family=r['family'], params=json.loads(r['params']), symbols=json.loads(r['symbols']),
+                     train_sharpe=_num(r['train_sharpe']), validation_sharpe=_num(r['validation_sharpe']),
+                     evaluations=int(r['evaluations']), tested=r['test_id'] is not None,
+                     created_at=r['created_at'], last_at=r['last_at'])
+                for r in self.db.execute(q, args + [int(limit), int(offset)])]
+        return total, rows
+
+    def evaluations(self, trial_id: int) -> list[Trial]:
+        """Every evaluation of the candidate behind `trial_id`, oldest first."""
+        r = self.db.execute('SELECT candidate FROM trials WHERE id = ?', (trial_id,)).fetchone()
+        if r is None:
+            raise KeyError(trial_id)
+        return [_trial(x) for x in self.db.execute('SELECT * FROM trials WHERE candidate = ? ORDER BY id',
+                                                   (r['candidate'],))]
+
 def _num(x):
     return float(x) if x is not None and np.isfinite(x) else None
 

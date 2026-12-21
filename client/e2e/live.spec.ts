@@ -17,7 +17,7 @@ test.describe('live updates from the server', () => {
   test('a refresh for a new day updates a trial card without reloading the page', async ({ page, request }) => {
     test.setTimeout(120_000);
     await freeze(page);
-    await page.goto('/');
+    await page.goto('/trials');
     await expect(page.getByTestId('connection')).toHaveText('Live');
 
     // The server's first refresh (market cut off at 2026-12-14) may land after the page loads.

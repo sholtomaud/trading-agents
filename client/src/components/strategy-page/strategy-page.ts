@@ -1,21 +1,22 @@
 import type { Strategy } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
+import { publishContext } from '../../services/page-context-dom.ts';
+import { strategyPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e, trend } from '../../services/format.ts';
 import {
   MIN_DAYS_DEFAULT,
   STATUS_LABELS,
-  ddText,
   discoveredBy,
   floorLabel,
   forwardDaysText,
   loadMessage,
   normalise,
   pctPoints,
-  ppText,
   shareText,
 } from '../../services/pool-view.ts';
 import { familyLabel, sharpe } from '../../services/trainees-view.ts';
+import { strategyTiles } from '../../services/page-views.ts';
 import '../line-chart/line-chart.ts';
 import type { LineChart, LineSeries } from '../line-chart/line-chart.ts';
 import { link } from '../leaderboard-table/leaderboard-table.ts';
@@ -63,12 +64,14 @@ export class StrategyPage extends BaseComponent {
       this.querySelector('h1')!.textContent = r.state === 'missing' ? m.title : id;
       this.querySelector('[data-testid="subtitle"]')!.textContent = '';
       this.querySelector('.notice')!.innerHTML = messageHtml(m);
+      publishContext(this, 'strategy', unavailablePart(m));
       this.querySelector<HTMLElement>('.content')!.hidden = true;
       return;
     }
     this.querySelector('.notice')!.innerHTML = '';
     this.querySelector<HTMLElement>('.content')!.hidden = false;
     this.render(r.data);
+    publishContext(this, 'strategy', strategyPart(r.data));
   }
 
   private render(s: Strategy) {
@@ -90,17 +93,7 @@ export class StrategyPage extends BaseComponent {
             : `Rank ${s.rank ?? '—'} on the ${floorLabel(s.floor)} floor, on forward results.`;
 
     const f = s.forward;
-    this.querySelector('.sg-tiles')!.innerHTML = tilesHtml(
-      [
-        { label: 'Rank', value: s.rank === null ? '—' : `#${s.rank}`, sub: s.rank === null ? 'unranked' : `on the ${floorLabel(s.floor)} floor` },
-        { label: 'Forward return', value: pctPoints(f.return_pct), sub: `since ${s.forward_start}`, tone: tone(f.return_pct) },
-        { label: 'Sharpe', value: sharpe(f.sharpe), sub: f.sharpe === null ? 'needs more forward days' : 'annualised daily' },
-        { label: 'Max drawdown', value: ddText(f.max_drawdown), sub: 'largest fall from a peak' },
-        { label: 'vs buy & hold', value: ppText(f.vs_benchmark_pct), sub: 'same days, same costs', tone: tone(f.vs_benchmark_pct) },
-        { label: 'Forward days', value: forwardDaysText(s, MIN_DAYS_DEFAULT), sub: `${f.trades} trades` },
-      ],
-      'sg-tile'
-    );
+    this.querySelector('.sg-tiles')!.innerHTML = tilesHtml(strategyTiles(s), 'sg-tile');
 
     const series: LineSeries[] = [];
     if (s.benchmark && s.benchmark.equity.length >= 2) {

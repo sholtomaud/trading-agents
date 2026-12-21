@@ -7,7 +7,7 @@ import {
   filterEvents,
   hasOlder,
   kindLabel,
-  kindOptions,
+  KIND_GROUPS,
   liveSince,
   mergeEvents,
   NO_TRIAL,
@@ -47,9 +47,12 @@ export class EventsPage extends BaseComponent {
     const kind = this.querySelector<HTMLSelectElement>('select[name="kind"]')!;
     kind.innerHTML =
       '<option value="">All kinds</option>' +
-      kindOptions()
-        .map((o) => `<option value="${e(o.value)}">${e(o.label)}</option>`)
-        .join('');
+      KIND_GROUPS.map(
+        (g) =>
+          `<optgroup label="${e(g.label)}">` +
+          g.kinds.map((o) => `<option value="${e(o.value)}">${e(o.label)}</option>`).join('') +
+          '</optgroup>'
+      ).join('');
     this.delegate('change', 'select', () => this.render(store.getState()));
     this.delegate('click', 'button.older', () => this.load());
   }

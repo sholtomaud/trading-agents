@@ -19,7 +19,7 @@ const eth = (close: number) => ({ symbol: 'ETHUSDT', t: '2026-12-16T09:29:00Z', 
 test.describe('trading floor (golden fixtures)', () => {
   test('agents, the risk manager and the cash ledger without live prices', async ({ page }) => {
     await open(page, '/floor');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trading floor');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Seed trials: live positions');
     await expect(page.getByTestId('intraday')).toHaveText(
       'No live prices: intraday numbers are hidden; official marks are daily.'
     );
@@ -178,12 +178,12 @@ test.describe('trading floor (golden fixtures)', () => {
     await expect(page).toHaveScreenshot('floor-390.png', { fullPage: true });
   });
 
-  test('the Trading floor tab', async ({ page }) => {
-    await open(page, '/');
-    await page.getByRole('navigation').getByRole('link', { name: 'Trading floor' }).click();
+  test('the Live positions tab under Seed trials', async ({ page }) => {
+    await open(page, '/trials');
+    await page.getByRole('group', { name: 'Seed trials' }).getByRole('link', { name: 'Live positions' }).click();
     await expect(page).toHaveURL('/floor');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trading floor');
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'Trading floor' })).toHaveAttribute(
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Seed trials: live positions');
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Seed trials' })).toHaveAttribute(
       'aria-current',
       'page'
     );

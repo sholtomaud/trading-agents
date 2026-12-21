@@ -132,6 +132,151 @@ ENTRIES = [
     # -- operations and governance
     _e('data_freshness', 'Data freshness', 'Age of the latest complete market day the server has marked.',
        'today - latest marked day', 'days'),
+    # -- the fund's structure: what a newcomer meets first (issue #10)
+    _e('floor', 'Floor', 'A group of trader agents sharing one pool of strategies and one paper capital. Directional '
+       'holds strategies that take market risk; Market-neutral holds hedged ones such as carry. Floors are ranked '
+       'against each other on forward paper results.', None, None),
+    _e('strategy', 'Strategy', 'A frozen recipe: a method family, its parameters, the symbols it trades, the code '
+       'hash and the data cut-off. It belongs to one floor\'s pool and never changes once frozen. Seeds came from '
+       'velez-agent; every other strategy is a lab graduate.', None, None),
+    _e('seed', 'Seed trial', 'One of the three velez-agent candidates the fund started from (hourly 5x, trend 1d and '
+       'BTC+ETH carry). Each runs as its own 90-day paper trial on $10,000 and also sits in a floor\'s pool as a '
+       'seed strategy.', None, None),
+    _e('source', 'Source', 'Where a strategy came from: seed (a velez-agent candidate) or lab (a candidate a trainee '
+       'agent found that passed the gate).', None, None),
+    _e('family', 'Method family', 'The kind of rule a strategy uses: velez_gate (the evolved genome), trend (trend '
+       'and volatility targeting), carry (funding carry), mean_reversion or breakout. The lab searches each family\'s '
+       'parameters.', None, None),
+    _e('discovered_by', 'Discovered by', 'The trainee agent whose search found the strategy, or velez-agent for a '
+       'seed.', None, None),
+    _e('trader', 'Trader', 'An agent on a floor that picks strategies from the floor\'s pool and splits its capital '
+       'between them by its style, rebalancing at a day\'s close. Several traders can hold the same strategy.',
+       None, None),
+    _e('trader_style', 'Trader style', 'How a trader picks and weights strategies: Top 1 (all in the best-ranked), '
+       'Top 3 (equal weights in the three best), Inverse volatility (the five best, weighted by 1 / volatility), '
+       'Momentum (up to three with the best recent return) or Diversifier (the best plus up to two that move least '
+       'with it).', None, None),
+    _e('traders_holding', 'Traders holding it', 'How many of the floor\'s traders have capital in the strategy now.',
+       None, 'count'),
+    _e('holdings', 'Holdings', 'The strategies a trader holds and the share of its capital in each.', None, 'share'),
+    _e('capital', 'Capital', 'The paper capital the floor supervisor gives a trader now. It is re-split between traders '
+       'on their forward results.', None, 'USD'),
+    _e('capital_share', 'Share of the floor', 'A trader\'s capital as a share of its floor\'s capital.',
+       'capital_trader / capital_floor', 'share'),
+    _e('rebalance', 'Rebalance', 'A trader re-picking its strategies and weights at a day\'s close, using only forward '
+       'results up to that close. New weights apply from the next day, so there is no lookahead.', None, None),
+    _e('supervisor_rule', 'Supervisor rule', 'How the floor supervisor splits capital between its traders: every '
+       '[fund] supervisor_every_days days, in proportion to their positive Sharpe over the last 30 forward days, with '
+       'at least [fund] min_trader_share each.', None, None),
+    _e('room', 'Room', 'A team of trainee agents in the lab searching for strategies, sharing a compute budget and a '
+       'diversity archive. Each room feeds one floor.', None, None),
+    _e('trainee', 'Trainee agent', 'One learner in the lab: a method family, its search state and its candidates. It '
+       'searches on the train window, is picked on validation, and sends its best candidate to the gate.', None, None),
+    _e('agent_state', 'State', 'What an agent is doing. A trainee: searching, evaluating, graduated, struck or retired. '
+       'A seed trial: waiting (no complete day yet), flat (no position) or in position.', None, None),
+    _e('generation', 'Generation', 'One round of a trainee\'s search: it tries [lab] children variants of its current '
+       'best and keeps the best on the train window.', None, 'count'),
+    _e('candidate', 'Candidate', 'One configuration (family, parameters, symbols) a trainee scored. Thousands are '
+       'scored each hour; each is a row in the trial ledger. Its scores are backtests and never rank it on a floor; '
+       'only a candidate that passes the gate becomes a strategy.', None, None),
+    _e('train_sharpe', 'Train Sharpe', 'Sharpe ratio on the train window, after full costs. The search optimises it, '
+       'so it is the most overfit number here.', None, None),
+    _e('validation_sharpe', 'Validation Sharpe', 'Sharpe ratio on the validation window, which the search never sees. '
+       'It picks which candidates go on to the test window (the room manager tunes the threshold).', None, None),
+    _e('test_window', 'Test window', 'The last stretch of history before the data cut-off. Each candidate is scored on '
+       'it once, whatever it says, and that score goes to the gate.', None, None),
+    _e('window', 'Window', 'The span of history a number was computed on: train, validation, test, or forward paper '
+       '(after the data cut-off).', None, None),
+    _e('gate', 'Graduation gate', 'What a candidate must pass to become a strategy, all on the test window after full '
+       'costs: Sharpe at least gate_min_sharpe, at least gate_min_trades trades, and beating buy-and-hold. The bots '
+       'tune the Sharpe thresholds inside the [tuning] bounds; the trade count and the buy-and-hold rule never move.',
+       None, None),
+    _e('tuning_bounds', 'Tuning bounds', 'The hard limits the bots may move a gate setting between, set in [tuning]. '
+       'Every change is logged with who made it and why.', None, None),
+    _e('compute_share', 'Compute share', 'The room\'s share of the job pool\'s worker slots. The room manager moves '
+       'share toward rooms whose graduates do well forward.', None, 'share'),
+    _e('diversity_archive', 'Diversity archive', 'A grid of behaviours (holding time, turnover, net exposure, long '
+       'share) per room. A candidate in an empty cell gets a novelty bonus, so the room keeps exploring.', None,
+       'cells filled / cells'),
+    _e('last_activity', 'Last activity', 'When the agent last finished a generation or a test.', None, None),
+    _e('leaderboard', 'Leaderboard', 'Strategies ranked on forward paper Sharpe. Only strategies with at least '
+       '[strategies] min_days forward days rank; backtests never decide a rank. The top 100 are shown first.',
+       None, None),
+    _e('rank', 'Rank', 'Position on the leaderboard by forward paper Sharpe among strategies with at least '
+       '[strategies] min_days forward days. A dash means not ranked yet (warming up) or out (probation, retired).',
+       None, None),
+    _e('strategy_status', 'Status', 'Where a strategy stands: warming up (fewer than min_days forward days, unranked), '
+       'active (ranked, tradable), probation (traders drop it) or retired (after its third probation).', None, None),
+    _e('warming_up', 'Warming up', 'A strategy with fewer than [strategies] min_days forward paper days. It is shown '
+       'but not ranked, because a few days say almost nothing.', None, None),
+    _e('probation', 'Probation', 'A ranked strategy whose forward drawdown passes [risk] max_trial_drawdown, or that has '
+       'trailed buy-and-hold for [strategies] trail_days days running. Traders drop it; it can recover.', None, None),
+    _e('retired', 'Retired', 'A strategy put on probation [strategies] probations_to_retire times. It stays listed, '
+       'with its record, but no trader may hold it.', None, None),
+    _e('forward_paper', 'Forward paper', 'Results replayed on real prices after the data cut-off, day by day, with full '
+       'fees and funding: what the frozen strategy would have earned live. This is the only evidence that ranks.',
+       None, None),
+    _e('backtest', 'Backtest', 'Results on history the strategy was chosen on (train, validation, test windows). Shown '
+       'greyed for context; a backtest can be overfit, so it never decides a rank.', None, None),
+    _e('forward_days', 'Forward days', 'Complete days of forward paper results so far.', None, 'days'),
+    _e('forward_start', 'Forward start', 'The first day of forward paper results: the day after the data cut-off.',
+       None, 'date'),
+    _e('frozen_on', 'Frozen on', 'When the strategy\'s definition was fixed. It has seen no data after its cut-off.',
+       None, 'date'),
+    _e('code_hash', 'Code hash', 'A fingerprint of the engine code that trades the strategy, so a later code change '
+       'cannot silently alter a frozen result.', None, None),
+    _e('parameters', 'Parameters', 'The settings of the strategy\'s method family, exactly as frozen (for example '
+       'lookbacks, thresholds, leverage).', None, None),
+    _e('symbols', 'Symbols', 'The markets the strategy trades, as Binance symbols.', None, None),
+    _e('sparkline', 'Last 60 days', 'The forward equity curve over the last 60 days, drawn small. Green ends up, red '
+       'ends down.', None, None),
+    _e('equity', 'Equity', 'Paper capital plus realised and unrealised P&L, after fees and funding, at the latest mark.',
+       'capital + realised + unrealised - fees - funding', 'USD'),
+    _e('forward_return', 'Forward return', 'The change in equity since the forward start, after full costs.',
+       'equity_now / equity_start - 1', '%'),
+    _e('vs_benchmark', 'vs buy & hold', 'Forward return minus the buy-and-hold return on the same days and capital, '
+       'in percentage points. Above zero means it beat simply holding.', 'return - benchmark return', 'pp'),
+    _e('current_drawdown', 'Current drawdown', 'How far equity is now below its highest mark so far.',
+       '1 - equity_now / max(equity)', '%'),
+    _e('trading_income', 'Trading income', 'What the strategies would have earned (paper): the change in fund equity '
+       'from trading. It pays no real bills until there is real capital.', None, 'USD'),
+    _e('costs', 'Costs', 'Operating costs: hosting, salary, LLM tokens, compute and other fixed costs from [costs], '
+       'plus metered fees and funding. These are real (or configured) money.', None, 'USD'),
+    _e('reserve', 'Reserve required', 'The liquid capital the fund must keep to pay its next months of operating costs '
+       '(the solvency directive, or [ceo] reserve months).', 'months x monthly operating costs', 'USD'),
+    _e('reserve_coverage', 'Reserve coverage', 'Liquid capital as a multiple of the reserve required. Below 1x the '
+       'solvency directive is breached.', 'liquid / reserve required', 'x'),
+    _e('forecast_horizon', 'Forecast horizon', 'How far ahead the runway simulation runs. A path that survives the '
+       'whole horizon reads "beyond".', None, 'months'),
+    _e('forecast_prior', 'Prior', 'The sceptical starting belief about each strategy\'s edge before forward days: '
+       'centred on zero edge, Student-t for fat tails ([ceo] prior_edge_annual sets its width).', None, None),
+    _e('forecast_evidence', 'Evidence', 'How many forward paper days the forecast learnt from. Few days mean a wide band.',
+       None, 'days'),
+    _e('forecast_seed', 'Seed', 'The random seed of the Monte Carlo run, so the same inputs give the same forecast.',
+       None, None),
+    _e('forecast_run', 'Run at', 'When the forecast ran. It runs nightly after the daily marks, and every run is kept.',
+       None, None),
+    _e('pnl', 'P&L', 'Profit and loss after fees and funding, in dollars of paper capital.', None, 'USD'),
+    _e('unrealised_pnl', 'Unrealised P&L', 'Profit or loss on positions still open, marked to the latest price.',
+       None, 'USD'),
+    _e('realised_pnl', 'Realised P&L', 'Profit or loss locked in by closed trades, after fees.', None, 'USD'),
+    _e('fees', 'Fees', 'Exchange fees and slippage charged on every trade, as the vendored engines charge them.',
+       None, 'USD'),
+    _e('funding', 'Funding', 'Perpetual-futures funding paid or received while a perp position is open.', None, 'USD'),
+    _e('cash', 'Cash', 'Paper money not tied up in a position, after fees and funding paid so far.', None, 'USD'),
+    _e('cash_in', 'Cash in', 'Paper capital put into the trial at its start.', None, 'USD'),
+    _e('deployed', 'Deployed', 'Paper capital in open positions now, at entry.', None, 'USD'),
+    _e('notional', 'Notional', 'The dollar size of a position: units times price.', 'units x price', 'USD'),
+    _e('position', 'Position', 'An open trade: what is held, which side, its size and entry.', None, None),
+    _e('worst_day', 'Worst day', 'The largest one-day loss in the daily marks so far.', None, '%'),
+    _e('price_age', 'Price age', 'How long ago the live price used for the intraday estimate arrived. Old prices make '
+       'the estimate stale; official marks are daily.', None, 'seconds'),
+    _e('next_decision', 'Next decision', 'When the agent next decides: the next bar close for an hourly strategy, the '
+       'next daily close for the others. It is replayed once Binance publishes that day\'s data.', None, None),
+    _e('engine', 'Engine', 'The vendored velez-agent code that turns prices into the trial\'s trades and P&L.', None,
+       None),
+    _e('planned_days', 'Planned days', 'How long the paper trial is meant to run before a verdict.', None, 'days'),
+    _e('trades', 'Trades', 'Closed round trips, each an entry and its exit, counted after the trade closes.', None, 'count'),
     _e('directive', 'Directive', 'A typed instruction from the CEO with a scope, parameters and a reason. It applies '
        'from the next decision point (the next close) and never changes a past result. Only typed directives are '
        'enforced; notes are not.', None, None),

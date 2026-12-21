@@ -6,6 +6,7 @@
     forward      each lab strategy's forward equity and benchmark, replayed from its data cut-off
     tuning       the gate settings the bots tuned (current value and who set it)
     tuning_log   every change, with its reason
+    announced    every pool decision already written to the event log (so it is written once)
     meta         key/value
 
 `FundService` is `ctx.fund`. It
@@ -54,6 +55,7 @@ CREATE TABLE IF NOT EXISTS tuning_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, name TEXT NOT NULL, old REAL NOT NULL, new REAL NOT NULL,
     by TEXT NOT NULL, reason TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS announced (key TEXT PRIMARY KEY, ts TEXT NOT NULL);
 """
 
 FORWARD_FN = 'trading_agents.lab.forward:replay'
@@ -162,6 +164,20 @@ class PoolStore:
             rows = self.db.execute('SELECT * FROM tuning_log ORDER BY id DESC LIMIT ?', (limit,)).fetchall()
         return [dict(ts=_parse_ts(r['ts']), name=r['name'], old=r['old'], new=r['new'], by=r['by'], reason=r['reason'])
                 for r in rows]
+
+    def announced(self) -> set[str]:
+        with self._lock:
+            return {r[0] for r in self.db.execute('SELECT key FROM announced')}
+
+    def mark_announced(self, keys: list[str], now: dt.datetime) -> None:
+        """Record keys as written to the event log. Not a pool change: the book is not rebuilt."""
+        with self._lock, self.db:
+            self.db.executemany('INSERT OR IGNORE INTO announced (key, ts) VALUES (?, ?)',
+                                [(k, now.isoformat()) for k in keys])
+
+    def tuning_log(self) -> list[dict]:
+        with self._lock:
+            return [dict(r) for r in self.db.execute('SELECT * FROM tuning_log ORDER BY id')]
 
     def meta(self, key: str) -> str | None:
         with self._lock:
@@ -425,8 +441,9 @@ class FundService:
     def floor(self, fid: str) -> dict | None:
         return self.book().floor(fid)
 
-    def leaderboard(self, floor: str | None = None, status: str | None = None) -> dict:
-        return self.book().leaderboard(floor, status)
+    def leaderboard(self, floor: str | None = None, status: str | None = None, ranked: bool | None = None,
+                    limit: int = 100, offset: int = 0) -> dict:
+        return self.book().leaderboard(floor, status, ranked=ranked, limit=limit, offset=offset)
 
     def strategy(self, sid: str) -> dict | None:
         return self.book().strategy(sid)
@@ -543,6 +560,74 @@ class FundService:
         self.tune_gate(now)
         self.store.set_meta('tuned_on', day)
 
+    # -- the event log (issue #10): what the pool decided, written once
+
+    def pending_events(self) -> list[dict]:
+        """Pool decisions not yet in the event log, oldest first: graduates joining, strategies ranking,
+        going on probation or retiring, traders rebalancing, supervisors re-splitting capital and the bots
+        tuning the gate. On the first call, from [fund] events_backfill_days before the latest complete day (the
+        data's date, not the clock's, so the same data always gives the same log); then everything new."""
+        now = self.clock()
+        book = self.book()
+        start = self.store.meta('announce_from')
+        if start is None:
+            days = [fl.dates[-1] for fl in book.floors.values() if fl.dates]
+            back = dt.timedelta(days=self.settings.fund.events_backfill_days)
+            anchor = (dt.datetime.combine(max(days) + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+                      if days else now)
+            start = (anchor - back).isoformat()
+            self.store.set_meta('announce_from', start)
+        since = _parse_ts(start)
+        items = []
+        for h in book.happenings():
+            ts = dt.datetime.combine(h['date'] + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+            items.append(dict(key=h['key'], kind=h['kind'], ts=ts, message=h['message']))
+        for st in self.store.strategies('lab'):
+            bt = st['backtest'] or {}
+            sh = bt.get('sharpe')
+            ev = [f'test Sharpe {sh:.2f}' if sh is not None else None,
+                  f"{bt['trades']} test trades" if bt.get('trades') is not None else None,
+                  f"deflated Sharpe {bt['deflated_sharpe']:.2f}" if bt.get('deflated_sharpe') is not None else None,
+                  f"after {bt['n_trials']:,} trials" if bt.get('n_trials') is not None else None]
+            evidence = ', '.join(x for x in ev if x)
+            items.append(dict(key=f"joined:{st['id']}", kind='strategy_joined', ts=_parse_ts(st['created_at']),
+                              message=f"{st['name']} passed the gate and joins the {B.FLOOR_NAMES.get(st['floor'], st['floor'])} "
+                                      f"pool, warming up until it has forward days" + (f' ({evidence})' if evidence else '')
+                                      + '.'))
+        for t in self.store.tuning_log():
+            who = t['by'].replace('_', ' ')
+            items.append(dict(key=f"tuned:{t['id']}", kind='gate_tuned', ts=_parse_ts(t['ts']),
+                              message=f"The {who} moved {LABELS.get(t['name'], t['name']).lower()} from "
+                                      f"{t['old']:.2f} to {t['new']:.2f}. {t['reason']}"))
+        done = self.store.announced()
+        out = [i for i in items if i['key'] not in done and i['ts'] is not None and since < i['ts'] <= now]
+        return sorted(out, key=lambda i: (i['ts'], i['key']))
+
+    def announce(self, items: list[dict] | None = None) -> list:
+        """Write pending pool decisions to the event log and the stream. Call on the event loop (the hub's
+        counter is the loop's), with `items` from pending_events computed in a thread if it may be slow."""
+        from .models import Event
+        items = self.pending_events() if items is None else items
+        done = self.store.announced()
+        hub, src = self.ctx.hub, self.ctx.source
+        out = []
+        for i in items:
+            if i['key'] in done:
+                continue
+            e = Event(seq=hub.next_seq(), ts=i['ts'], kind=i['kind'], trial_id=None, message=i['message'])
+            try:
+                if hasattr(src, 'transaction'):
+                    with src.transaction():
+                        src.add_event(e)
+                else:
+                    src.add_event(e)
+            except Exception:  # noqa: BLE001 - an event that can't be stored is still broadcast and logged
+                log.exception('strategy pool: could not store an event')
+            hub.publish('event', e, seq=e.seq)
+            self.store.mark_announced([i['key']], self.clock())
+            out.append(e)
+        return out
+
     # -- the background task
 
     async def run(self, ctx: Any = None) -> None:
@@ -552,6 +637,7 @@ class FundService:
                 await asyncio.to_thread(self.sync)
                 await self.replay(await asyncio.to_thread(self.due))
                 await asyncio.to_thread(self.maybe_tune, self.clock())
+                self.announce(await asyncio.to_thread(self.pending_events))
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - keep the pool running; the error is logged

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543",
+  "rootDigest": "d92c3592da3e68e814225d39ddf2d9434129ed161924b139a9f787d566cab2567610b62957e595f0575459dfe818fc40",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -40,6 +40,16 @@
       "digest": "139a70a9dbd3189253c712db36ca8bad986fa3f6539301265cee9e7319995f40c146281018b1623aad3105443ac110fd"
     },
     {
+      "path": "client/e2e/assistant.spec.ts",
+      "zone": "tests",
+      "digest": "c992b97dd907cfc46956618f9080937f007fc3d7609b9be3e6f803bf2560f87a36e740832b88ded844a27eceba79df99"
+    },
+    {
+      "path": "client/e2e/candidates.spec.ts",
+      "zone": "tests",
+      "digest": "e5427d5a05a525e421511c2a068ff8bac49eacb4e91934511d659ba0f242b718aac484d827dbe4c2d67f15b07ee09d24"
+    },
+    {
       "path": "client/e2e/ceo.spec.ts",
       "zone": "tests",
       "digest": "df7e4a2bc63f3d623cd7840c32b57b5cff0b462d604c5625f278817fcd5e87ffae1ccee60458501c62e8018449fe8dd4"
@@ -48,6 +58,11 @@
       "path": "client/e2e/directives.spec.ts",
       "zone": "tests",
       "digest": "4904726eeaf5638e2d766c8ed260c73ef58bf2f0471dc7658e97e6978d763c110ec69e49d63a4b4cbe78f1fc7917b440"
+    },
+    {
+      "path": "client/e2e/events-fund.spec.ts",
+      "zone": "tests",
+      "digest": "34bf4e38af0a68721ac440228a971e9fb4cdcb84462f413463c9417c6582d3652c51f4dc59040c3b7368e3c11e6cafea"
     },
     {
       "path": "client/e2e/events.spec.ts",
@@ -62,32 +77,52 @@
     {
       "path": "client/e2e/floor.spec.ts",
       "zone": "tests",
-      "digest": "9450e39e7a651775077090005ecda644b0d95f0e9f2e1bc6be21a3f87b8b83ef72f447cf83c023ded12a94d5b1490117"
+      "digest": "2121910bf88b7d05abddac9dad5d0199baa316f0f0a727b5d7540c13953bd2b9e1a0231e97ca12a79674436abfaa92fc"
     },
     {
       "path": "client/e2e/fund.spec.ts",
       "zone": "tests",
-      "digest": "38cee8a2451bcf2c74d50c390f0041d69fb74749021e653c1264b76bc16d1cf4c9eb37385cbace6c7ff3e915f7788dde"
+      "digest": "226d45a5cc16b1b1a4b5a05d167924b757b4e2fb1005e05f17bdd18314259a830ccc2f63a45c41b1b72441f84d5935ca"
+    },
+    {
+      "path": "client/e2e/glossary-coverage.spec.ts",
+      "zone": "tests",
+      "digest": "2667d1a362f06726b61c87d9ddbac9fc08147199802893e71de5c18cf17ca096b3273ac5103d60a575bcff202bd5e76d"
     },
     {
       "path": "client/e2e/home.spec.ts",
       "zone": "tests",
-      "digest": "95fa78642db49a23292e464ed5885d1fceff8d7131ece40fcaf655c1528c9ddf2239c6ac840fd3056add09ad5e45d8d4"
+      "digest": "53abb06336c1f14e37f875761d85baff561ca94a3805a22f45fe60902e9cc4e00abfdff346c0422a7c5bd6c9a510dc0b"
     },
     {
       "path": "client/e2e/live.spec.ts",
       "zone": "tests",
-      "digest": "b653c463dcad0796ceb4c955f6c80bcb20a9e1d4e795e6ad5a063c9806d6c0d973a3f1604af53636f72a0527de383cbc"
+      "digest": "90be41e54f4a29fd89e65f8de17f1b6bcb83cea46b713e55789b4836c94091825158a02a285eb9a10cfb3113895ea097"
+    },
+    {
+      "path": "client/e2e/map.spec.ts",
+      "zone": "tests",
+      "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
+    },
+    {
+      "path": "client/e2e/page-context.spec.ts",
+      "zone": "tests",
+      "digest": "085851aaf6e5c60b48656766672799991b6445ef9728d6df9d31d1c4ed784f19c125d0b5f88438e03cd3c15f8b10b044"
     },
     {
       "path": "client/e2e/risk.spec.ts",
       "zone": "tests",
-      "digest": "cd25cfe6dd486598a72cb702548764df8d9b6af8ac837a83614e70a5c803d937ad9af1fde566d4dacb32cad08119d9db"
+      "digest": "c5e18e59ac00cc05fdf425378b07c5e57360bd6bdad4e11e03140a404e793fca08764bdf4954d2a9fdaf027c6123ff2e"
     },
     {
       "path": "client/e2e/runway.spec.ts",
       "zone": "tests",
       "digest": "084c7e1584dc33d7f3ef47191f03875de1ab5525b1a77ee02f6f5df8bf0a03c3af74c8c4b8f27c49283b270e6885851f"
+    },
+    {
+      "path": "client/e2e/seed-tabs.spec.ts",
+      "zone": "tests",
+      "digest": "b49d6f1179b637321fed7eb637670d03bd4009c65688f6a902829a1528562be2209c83459ab87838a112080c7db4177d"
     },
     {
       "path": "client/e2e/strategies.spec.ts",
@@ -117,7 +152,7 @@
     {
       "path": "client/e2e/trials.spec.ts",
       "zone": "tests",
-      "digest": "96b30c571d5b311b5e677378a1c30828ea292c2ffe5e74eb3b00e4fa849461dba91ec00b6a0e521675f46afafc61e20c"
+      "digest": "06cdd81c35a35e4d8307d90ddd088cefe2ebe0b6849379c0206c5bd47209a3574013090e224a8ff7c77484194757cfa5"
     },
     {
       "path": "client/package.json",
@@ -130,6 +165,16 @@
       "digest": "ccb8d1bf588b05a3e944a5909d345d367d2efab2f38be8476afe1103e5bf902008ed607779005746dbec8df96bba2dbb"
     },
     {
+      "path": "client/tests/assistant-api.test.ts",
+      "zone": "tests",
+      "digest": "d54ca954b237eadcc924577c30095724fa875c4b2476083bce323aeb76a802840c2e6d7304b85363d5355aad635fc74b"
+    },
+    {
+      "path": "client/tests/assistant.test.ts",
+      "zone": "tests",
+      "digest": "6e7d15b6c9ec696a11ecbb31d90856005e0d81f5adac701194f748ef2e71f7935cd56771d43dc23c5566cdd9dc50de77"
+    },
+    {
       "path": "client/tests/axis-format.test.ts",
       "zone": "tests",
       "digest": "ce97ddd40a8fe4abba705473e0876ef9a679aba0e2963f41138f1c040cf4b8f786a5a2e7c8aa139f48ae2f3c7f7ec5b4"
@@ -138,6 +183,11 @@
       "path": "client/tests/axis-share.test.ts",
       "zone": "tests",
       "digest": "b3baad4084cf476f2b46113b8e3278f100e508793b5758da5ed4e7c5f34b0d297c9af5c33bc1df99fdfcb0f65d11150e"
+    },
+    {
+      "path": "client/tests/candidates-view.test.ts",
+      "zone": "tests",
+      "digest": "32e6785aaff10e961f9fe2d97505394426064f9aed4e55ea936eeba41ebcfbcc7d6bda7c144e81d2ec520317eb91317c"
     },
     {
       "path": "client/tests/ceo-api.test.ts",
@@ -175,6 +225,11 @@
       "digest": "c332cfcb3bcb98a41f5e629dfb7c0056376fff08a242d0eef7e9f3b5acf107b47c00f239ca6d8bb7f5e7145afcfbd74c"
     },
     {
+      "path": "client/tests/events-kinds.test.ts",
+      "zone": "tests",
+      "digest": "8744911dbc8e083c3dd83222c7d6099054319d2876f439843fc949b126cf895b40393d082db9db644ed9ebc2a49d865f"
+    },
+    {
       "path": "client/tests/events-view.test.ts",
       "zone": "tests",
       "digest": "ed84f294c735966f53fc2f8506ef63b5f60399174cd5ceecf55fef82d64f71fc3b955fa364ed4140b2b87a24a55841a8"
@@ -200,6 +255,11 @@
       "digest": "4cc2fd78baf72b2bf30117ec5b225a0b7ebe26e1428c72ee1b6481c5785c3e6aba33083291a735fd013e50f3655796ad"
     },
     {
+      "path": "client/tests/glossary-labels.test.ts",
+      "zone": "tests",
+      "digest": "c1a0ccc12f825fe62ed943eb942bd1b5a24c773fd7ef285c347a3b246533593dd8b1ed4366198b2b6f27778aaf9f4f4a"
+    },
+    {
       "path": "client/tests/glossary.test.ts",
       "zone": "tests",
       "digest": "6193b7c9b77fb1f2267cd04b442471f2e44596d4e922a5171229c087374b0a296b3627785b0c1f1e128967c1cdb53843"
@@ -213,6 +273,41 @@
       "path": "client/tests/lab-api.test.ts",
       "zone": "tests",
       "digest": "1c0922f53754dbf05c5a32486c391632786b9438778696187486b8a701c57570da72a3146f10f0e54d6f1e0357c0a2c8"
+    },
+    {
+      "path": "client/tests/map-layout.test.ts",
+      "zone": "tests",
+      "digest": "46b0cb141f583ad8abccd589b7fd2bf9df82a88b297c7519bfc39d9103c287f1e844574bf3b1c44649f6bd52b03705aa"
+    },
+    {
+      "path": "client/tests/map-model.test.ts",
+      "zone": "tests",
+      "digest": "1feb7ed68dae1807c1b7b8e9a11b6f011bcc7a5e01fe0b20a8bc64b25d7648dcc3348ea7d645a0615a7c5d326389a17d"
+    },
+    {
+      "path": "client/tests/map-view.test.ts",
+      "zone": "tests",
+      "digest": "c213cc67eb8a133e5aed031fbf8d6fb101a3d96cd72d10136c1af9048a1e9b6d79ec1f7f10c7a0d4a070a4fb5fcf3b12"
+    },
+    {
+      "path": "client/tests/nav.test.ts",
+      "zone": "tests",
+      "digest": "08a2caf2814f0eecc633f8a2e2dfa78c171994f21a7e18c0811b4dd64f217f20268d797e823e6d1d184f933507e5ba12"
+    },
+    {
+      "path": "client/tests/page-context-publisher.test.ts",
+      "zone": "tests",
+      "digest": "f69243b1fc2d9d6aa45dc9bc50ac74c6c922f9eda93732976a658435ec8dc9d509992a54776f038bca29437e9fee6a68"
+    },
+    {
+      "path": "client/tests/page-context.test.ts",
+      "zone": "tests",
+      "digest": "47178700da8cbfd7f3b6174775a9e7e16008c03ef7adfba1728846d06a95f0008579593662c8b158d3ff3ddea859cc78"
+    },
+    {
+      "path": "client/tests/page-views.test.ts",
+      "zone": "tests",
+      "digest": "eac989f917ee0ef635cb3d2a60fddc10d25a26b7989b14dce154462f47c92381436e48835cb0d875f9cf227fbe4fada7"
     },
     {
       "path": "client/tests/pool-api.test.ts",
@@ -243,6 +338,11 @@
       "path": "client/tests/runway-view.test.ts",
       "zone": "tests",
       "digest": "73a8413fbdfc01f5cd9af43eea31ea89d9f9f96508026f8547d5bceced7a63b2b0908c756f9f02925b3eaee0517ac767"
+    },
+    {
+      "path": "client/tests/safe-format.test.ts",
+      "zone": "tests",
+      "digest": "b798129e02e564a852b379ecbd9885b7d40b5edadfd55f55f61befc7344d909595f0076b9a4f46b24844a9a966972c9b"
     },
     {
       "path": "client/tests/sparkline.test.ts",
@@ -327,7 +427,7 @@
     {
       "path": "server/requirements.txt",
       "zone": "harness",
-      "digest": "cd0e1d15fea48d7eaf0653f8fc72728694bfd5ef658475cb09afb351b94b5bdb0e686f2edd5c56a2293085ff3d7e77ea"
+      "digest": "bdb080a4aae60db910b7254e0adea0a590c7d1d4feecb702a3a315b2b4020afe3d13549a40fd8af1416a1a42c4366b05"
     },
     {
       "path": "server/tests/__init__.py",
@@ -368,6 +468,31 @@
       "path": "server/tests/test_api.py",
       "zone": "tests",
       "digest": "80e213d4ba4e53b75e5c991b8c664e90859c927b50ca89b6029c79cec4c3a51c4db2db765ee41038b8e9ab26af8d0463"
+    },
+    {
+      "path": "server/tests/test_assistant_config.py",
+      "zone": "tests",
+      "digest": "c76fa08bed65fd9b3cecdb9122d545e4e448fa93b51eb41138b6eea6fd00ffe3e9f5294161ea0823f4914f0120d01aca"
+    },
+    {
+      "path": "server/tests/test_assistant_e2e_configs.py",
+      "zone": "tests",
+      "digest": "d8504b5eeaf99c68bd26f129bfc483af699f819ef00aced9568b61fa6dc891df1047ef43b3348766f289d3c2c237ee00"
+    },
+    {
+      "path": "server/tests/test_assistant_tools.py",
+      "zone": "tests",
+      "digest": "29158afb1ff0d371048cb1eb24615600d7031b6473319cf60fb075d75fa3249ac49cc364be45664cc30e596b6cf028d1"
+    },
+    {
+      "path": "server/tests/test_assistant.py",
+      "zone": "tests",
+      "digest": "f6917987b58e3d6519377f46857192699e9505a416b6a360527dec6c081f461841f09979677a30028081d5b4fc8fd42b"
+    },
+    {
+      "path": "server/tests/test_candidates.py",
+      "zone": "tests",
+      "digest": "542d7ac20add9c85f2164f39d158530a01633adf79168752ceed48edd1023d419afe0e5640f0e0a5920e62e94b503f4a"
     },
     {
       "path": "server/tests/test_ceo_api.py",
@@ -455,9 +580,19 @@
       "digest": "fbf165286e4054ed0d1e16eaba00aa2a316442fd6637856bee5c0832088b1c1430167fab4be1a65b7b26b2b7479745f9"
     },
     {
+      "path": "server/tests/test_fund_events.py",
+      "zone": "tests",
+      "digest": "0b488d94025c1b4f91a8056d60771cd5890cb4b8a6aa0724fbd4730164f0abadc8ede2c6f9f1fa7c4f8c618287fd376b"
+    },
+    {
       "path": "server/tests/test_fund_exposure.py",
       "zone": "tests",
       "digest": "41a68bc6c904350da50e057571f22a637e0534428b80341f850a676f114dd522ef252599f7f41fa8e9351bc0958613eb"
+    },
+    {
+      "path": "server/tests/test_glossary_client.py",
+      "zone": "tests",
+      "digest": "8f38cd8b634adcc1009dc67b74be94bcb59a4ab117db40ce61d4be1da254cac6e7d48db80d0ef990be90fdc3a4127134"
     },
     {
       "path": "server/tests/test_glossary.py",
@@ -467,7 +602,7 @@
     {
       "path": "server/tests/test_headline.py",
       "zone": "tests",
-      "digest": "45970c50eb00c770c89b54a3643cda8e8a9414e3a78c5c43e9810e0147ce8cda27d87870795481e85c392fae15f6e9bd"
+      "digest": "5fb001065f85434722e672a130cbaba09b39d3c0aa82c2bea728397118eba2d304cf737e615237e3adb64d49886d650e"
     },
     {
       "path": "server/tests/test_lab_api.py",
@@ -613,6 +748,11 @@
       "path": "server/tests/test_market.py",
       "zone": "tests",
       "digest": "06d00c625cb178eec18ee611fc76d9de517ee37b4fefc8bf0d83136086969c6e2b9625226f63980648f76ae911c4c520"
+    },
+    {
+      "path": "server/tests/test_mcp.py",
+      "zone": "tests",
+      "digest": "8691af8c96c226a8ba57613898a169d6d074651419cc1fe2683e02718bccdc56849d492e58ffd5bd1d68c27b689fa38f"
     },
     {
       "path": "server/tests/test_money_text.py",
