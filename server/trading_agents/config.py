@@ -108,6 +108,15 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
 
 
 FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout')
+AUTHORED_DIR = os.path.join(SERVER_DIR, 'trading_agents', 'lab', 'methods', 'authored')
+
+
+def known_families() -> tuple[str, ...]:
+    """The built-in families and those the strategy author wrote (lab/methods/authored/, one module per family,
+    named after it), read from the directory so config does not import the lab."""
+    extra = sorted(f[:-3] for f in os.listdir(AUTHORED_DIR) if f.endswith('.py') and not f.startswith('_')) \
+        if os.path.isdir(AUTHORED_DIR) else []
+    return FAMILIES + tuple(x for x in extra if x not in FAMILIES)
 _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
 _MODEL = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._:@\-]{0,99}$')
 
@@ -173,8 +182,8 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         raise ValueError('[lab] room_families: expected families per room, e.g. "velez_gate, trend; carry"')
     for r in rooms:
         for f in r:
-            if f not in FAMILIES:
-                raise ValueError(f'[lab] room_families: unknown family {f!r}; known: {", ".join(FAMILIES)}')
+            if f not in known_families():
+                raise ValueError(f'[lab] room_families: unknown family {f!r}; known: {", ".join(known_families())}')
     symbols = tuple(x.strip() for x in cp.get(sec, 'symbols').split(',') if x.strip())
     for x in symbols:
         if not _SYMBOL.match(x):

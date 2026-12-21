@@ -35,7 +35,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..config import FAMILIES
+from ..config import known_families
 from .store import CeoStore, iso, parse_ts
 
 UTC = dt.timezone.utc
@@ -120,8 +120,8 @@ def validate(d: Any, now: dt.datetime) -> dict:
             raise ValueError('families: expected a non-empty list such as ["breakout"]')
         xs = sorted({x.strip() for x in xs})
         for x in xs:
-            if x not in FAMILIES:
-                raise ValueError(f'families: unknown family {x!r}; known: {", ".join(FAMILIES)}')
+            if x not in known_families():
+                raise ValueError(f'families: unknown family {x!r}; known: {", ".join(known_families())}')
         return {'families': xs}
     if t == 'cost_budget':
         return {'monthly_usd': _num(p, 'monthly_usd', 0, 1e9)}
