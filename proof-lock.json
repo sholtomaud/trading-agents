@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "fed0d058982a88a3e89adb4ab30fd747b556bd6b6aef5ece2a48967ac46c4b52621ef34a15930e6160d3a3455ebe54e0",
+  "rootDigest": "5dbe9ebced7b345ba70e61097dfce689dead3e15238a85ba46ce1696163c17b5d97b3e8e8173c3e9168bbf4f7d5d5cb6",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -98,6 +98,11 @@
       "path": "client/e2e/home.spec.ts",
       "zone": "tests",
       "digest": "53abb06336c1f14e37f875761d85baff561ca94a3805a22f45fe60902e9cc4e00abfdff346c0422a7c5bd6c9a510dc0b"
+    },
+    {
+      "path": "client/e2e/live-prices.spec.ts",
+      "zone": "tests",
+      "digest": "e7a35081068ce3388ad656c8c6d1b726dee6d81126fc9859d6e14a98d42e709e06f65b7868f7ad4ad7543afee8e236f3"
     },
     {
       "path": "client/e2e/live.spec.ts",
@@ -283,6 +288,16 @@
       "path": "client/tests/lab-api.test.ts",
       "zone": "tests",
       "digest": "1c0922f53754dbf05c5a32486c391632786b9438778696187486b8a701c57570da72a3146f10f0e54d6f1e0357c0a2c8"
+    },
+    {
+      "path": "client/tests/live-client.test.ts",
+      "zone": "tests",
+      "digest": "2f5b140a598f798acacf1c6f7d154b0db7eebc4d67ff77e91c3192b2a6a29d2fc230c4c77888f402ecb63d3d3fdef30b"
+    },
+    {
+      "path": "client/tests/live-view.test.ts",
+      "zone": "tests",
+      "digest": "19795ff5b60807dc33304cb31036a7169d11783ecd9f28526157c4fc8c6ee4825247eb84d60bf588f465785553d7c1fa"
     },
     {
       "path": "client/tests/map-layout.test.ts",
@@ -580,6 +595,11 @@
       "digest": "afb7917a45181fb8c9bec03b6c8da0a41338810af43ab4a86ccd59b98c0224a830ae029fd181be09f6b1f8605395afde"
     },
     {
+      "path": "server/tests/test_forward_positions.py",
+      "zone": "tests",
+      "digest": "ccbb0a9a48c560333c590fec5a10d91ae5d38a3655557524388c653fbddd32ec6fe77b1fe1f66ce787ce14fed2dcd8a5"
+    },
+    {
       "path": "server/tests/test_forward.py",
       "zone": "tests",
       "digest": "b0fefd061f7f7a181541d2033a9483f9cfa1f6bc781370dbc650476f3675932fa8bf34e912b9962a6ea5b552e510556d"
@@ -773,6 +793,11 @@
       "path": "server/tests/test_live_velez_gate.py",
       "zone": "tests",
       "digest": "1a63b614fa46eae290690d7010ad0a5d6ce8c133c61f67be4175b8a1934e9c5244145ee6c83c5a1c28b0dee74c07d76e"
+    },
+    {
+      "path": "server/tests/test_livefeed.py",
+      "zone": "tests",
+      "digest": "b4e2042fa3d2bea8d3ab817286dab5bffee908b264522f8ed72aed35e41067044a8e65f531fda1a19fdbcbd49f8e6d92"
     },
     {
       "path": "server/tests/test_market.py",

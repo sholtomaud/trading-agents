@@ -188,3 +188,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Seals four new tests for the CEO and Home briefing (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts). No existing test changed; screenshot baselines for CEO and Home were re-recorded in the e2e container because both pages now open with the briefing.
 - **Previous Attestation:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
 - **Attestation SHA-384:** `b5b0b29536ff6311830e690a4747bf6cfdb9d0a9c58077068a4636da293f8f9d07352a113d8aa3d28caa93cdb936e252`
+
+## 2026-12-22T11:42:25Z — `26c8bcc` (PASS)
+
+- **Commit:** `26c8bcc`
+- **Timestamp:** `2026-12-22T11:42:25Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `5dbe9ebced7b345ba70e61097dfce689dead3e15238a85ba46ce1696163c17b5d97b3e8e8173c3e9168bbf4f7d5d5cb6`
+- **Verdict:** `PASS`
+- **Summary:** Re-seal after merging main (PR 27): adds the live-price tests main brought in and keeps the briefing tests. No existing test changed.
+- **Previous Attestation:** `b5b0b29536ff6311830e690a4747bf6cfdb9d0a9c58077068a4636da293f8f9d07352a113d8aa3d28caa93cdb936e252`
+- **Attestation SHA-384:** `3c65b5c5261f8b8c403f9bba9a04be3b533811bd4f4b277669bd901e192eeee8a015ae0391808ffd4f7f02827b86e39b`
