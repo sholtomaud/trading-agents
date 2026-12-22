@@ -136,6 +136,16 @@ ENTRIES = [
     _e('floor', 'Floor', 'A group of trader agents sharing one pool of strategies and one paper capital. Directional '
        'holds strategies that take market risk; Market-neutral holds hedged ones such as carry. Floors are ranked '
        'against each other on forward paper results.', None, None),
+    _e('floor_in_market', 'In the market', 'How much of the floor\'s money is with strategies that hold a position now. '
+       'The rest is with strategies waiting for a signal, or with no strategy, and does not move with prices.',
+       'sum of trader capital x weight over strategies holding a position', 'USD'),
+    _e('floor_hedged', 'Hedged', 'The share of the floor\'s positions protected by an equal position on the other side of '
+       'the same coin, held by the same strategy. 100% means a price move cancels out; 0% means nothing is hedged.',
+       '2 x matched long / gross exposure', 'percent'),
+    _e('floor_scenario', 'If prices move', 'What the positions held now would gain or lose in that move. Arithmetic on '
+       'today\'s positions, not a forecast, and it assumes nobody trades on the way.', 'net exposure x move', 'USD'),
+    _e('floor_market', 'Market', 'Coin means the coin itself was bought. Future means a perpetual future: a contract that '
+       'follows the coin\'s price and can also be sold short.', None, None),
     _e('strategy', 'Strategy', 'A frozen recipe: a method family, its parameters, the symbols it trades, the code '
        'hash and the data cut-off. It belongs to one floor\'s pool and never changes once frozen. Seeds came from '
        'velez-agent; every other strategy is a lab graduate.', None, None),

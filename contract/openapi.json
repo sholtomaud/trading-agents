@@ -836,6 +836,49 @@
         }
       }
     },
+    "/api/floors/{floor_id}/risk": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floor Risk",
+        "description": "What one floor holds at the last daily close, what that puts at risk, how it is hedged (or that it is\nnot), and the limits it is watched against.",
+        "operationId": "get_floor_risk_api_floors__floor_id__risk_get",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Floor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorRisk"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strategies": {
       "get": {
         "tags": [
@@ -2163,6 +2206,46 @@
         ],
         "title": "CashFlowPoint"
       },
+      "CoinExposure": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "long": {
+            "type": "number",
+            "title": "Long"
+          },
+          "short": {
+            "type": "number",
+            "title": "Short"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "hedged": {
+            "type": "number",
+            "title": "Hedged",
+            "description": "Long matched by a short of the same strategy, USD"
+          },
+          "offset": {
+            "type": "number",
+            "title": "Offset",
+            "description": "Long matched only by a different strategy's short, USD; not a hedge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "long",
+          "short",
+          "net",
+          "hedged",
+          "offset"
+        ],
+        "title": "CoinExposure"
+      },
       "CostLine": {
         "properties": {
           "kind": {
@@ -2832,6 +2915,44 @@
         ],
         "title": "FloorDetail"
       },
+      "FloorLimit": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "drawdown",
+              "leverage"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit"
+          },
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced",
+            "description": "False: watched only; nothing is sold when it is passed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value",
+          "limit",
+          "enforced"
+        ],
+        "title": "FloorLimit"
+      },
       "FloorPosition": {
         "properties": {
           "trial_id": {
@@ -2984,6 +3105,163 @@
           "received_at"
         ],
         "title": "FloorPrice"
+      },
+      "FloorRisk": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "The whole picture in plain words"
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "flat",
+              "hedged",
+              "partly_hedged",
+              "unhedged",
+              "unknown"
+            ],
+            "title": "Stance"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          },
+          "in_market": {
+            "type": "number",
+            "title": "In Market",
+            "description": "Equity given to strategies holding a position, USD"
+          },
+          "waiting": {
+            "type": "number",
+            "title": "Waiting",
+            "description": "Equity given to strategies holding nothing now, USD"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Equity given to no strategy, USD"
+          },
+          "unknown": {
+            "type": "number",
+            "title": "Unknown",
+            "description": "Equity given to strategies whose positions are not known, USD"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross",
+            "description": "Longs plus shorts, USD"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "Longs minus shorts, USD"
+          },
+          "leverage": {
+            "type": "number",
+            "title": "Leverage",
+            "description": "Gross over equity"
+          },
+          "hedged_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hedged Share",
+            "description": "Share of gross exposure hedged, 0 to 1; null without positions"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/HeldPosition"
+            },
+            "type": "array",
+            "title": "Positions",
+            "description": "Largest first"
+          },
+          "coins": {
+            "items": {
+              "$ref": "#/components/schemas/CoinExposure"
+            },
+            "type": "array",
+            "title": "Coins"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/RiskScenario"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "hedging": {
+            "type": "string",
+            "title": "Hedging",
+            "description": "How the floor hedges, or that it does not"
+          },
+          "remaining": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remaining",
+            "description": "What a hedge here does not cover"
+          },
+          "controls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Controls",
+            "description": "Rules that act by themselves to limit losses"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/FloorLimit"
+            },
+            "type": "array",
+            "title": "Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "summary",
+          "stance",
+          "equity",
+          "in_market",
+          "waiting",
+          "cash",
+          "unknown",
+          "gross",
+          "net",
+          "leverage",
+          "hedged_share",
+          "positions",
+          "coins",
+          "scenarios",
+          "hedging",
+          "remaining",
+          "controls",
+          "limits"
+        ],
+        "title": "FloorRisk",
+        "description": "What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."
       },
       "FloorSnapshot": {
         "properties": {
@@ -3692,6 +3970,102 @@
         ],
         "title": "HeartbeatMessage",
         "type": "object"
+      },
+      "HeldPosition": {
+        "properties": {
+          "strategy_id": {
+            "type": "string",
+            "title": "Strategy Id"
+          },
+          "strategy_name": {
+            "type": "string",
+            "title": "Strategy Name"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders",
+            "description": "Traders on the floor holding this strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "spot",
+              "perp"
+            ],
+            "title": "Market"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "The floor's share of the position, USD"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Value over the floor's equity; above 1 is leveraged"
+          },
+          "entry_time": {
+            "type": "string",
+            "title": "Entry Time"
+          },
+          "entry_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Price"
+          },
+          "mark_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Price",
+            "description": "Price at the last daily close, where the run gives it"
+          },
+          "hedged": {
+            "type": "boolean",
+            "title": "Hedged",
+            "description": "The same strategy also holds the other side of this coin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_id",
+          "strategy_name",
+          "traders",
+          "symbol",
+          "market",
+          "side",
+          "value",
+          "share",
+          "entry_time",
+          "entry_price",
+          "mark_price",
+          "hedged"
+        ],
+        "title": "HeldPosition",
+        "description": "One leg a floor holds through one strategy, at the last daily close."
       },
       "Holding": {
         "properties": {
@@ -6738,6 +7112,42 @@
           "max_floor_drawdown"
         ],
         "title": "RiskLimits"
+      },
+      "RiskScenario": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "fall",
+              "rise",
+              "gap"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl",
+            "description": "What the floor would gain or lose, USD"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "The same over the floor's equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "pnl",
+          "share"
+        ],
+        "title": "RiskScenario",
+        "description": "Arithmetic on the positions held now, not a forecast."
       },
       "RunwayBandPoint": {
         "properties": {
