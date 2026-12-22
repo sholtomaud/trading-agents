@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "4c6b11041fba9a2439bca61ffaabd9e515378d218468d4e2e5dd41eb06a3db02243142a14ed91e51a04880f2e68b6e59",
+  "rootDigest": "11a5271bb6888707ce460c0de328c57a8ef12ed8f7daa53899841a6863aa70a7ca6facd17d045df010dd937c181e921f",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -148,6 +148,11 @@
       "path": "client/e2e/seed-tabs.spec.ts",
       "zone": "tests",
       "digest": "b49d6f1179b637321fed7eb637670d03bd4009c65688f6a902829a1528562be2209c83459ab87838a112080c7db4177d"
+    },
+    {
+      "path": "client/e2e/settings.spec.ts",
+      "zone": "tests",
+      "digest": "2a1ffbdba2e7f8896485bac9ab9fe292b3a80a895ba91e0818278e9c8c4f95fd33ef4d0e2a2721b38228897378e03c5a"
     },
     {
       "path": "client/e2e/strategies.spec.ts",
@@ -403,6 +408,11 @@
       "path": "client/tests/safe-format.test.ts",
       "zone": "tests",
       "digest": "b798129e02e564a852b379ecbd9885b7d40b5edadfd55f55f61befc7344d909595f0076b9a4f46b24844a9a966972c9b"
+    },
+    {
+      "path": "client/tests/settings-form.test.ts",
+      "zone": "tests",
+      "digest": "d44030145aed8570ea1b70af5696bd482ad1eaf3efc2244b30fbd1a6775968395e60d526189a843d585c8cdf37401f83"
     },
     {
       "path": "client/tests/sparkline.test.ts",
@@ -913,6 +923,16 @@
       "path": "server/tests/test_runway.py",
       "zone": "tests",
       "digest": "8322fdbe8d20209068f65a13339dd8fbff1a88b08691444f0d9c0939ba68fddeb6890a96f9ba02ceecfd21ac5cfc2dfe"
+    },
+    {
+      "path": "server/tests/test_settings_book.py",
+      "zone": "tests",
+      "digest": "62adf7dce961927504d0473cef71aebc212e50f1d2c24645f626f0448604e822cfe6de79b8058564cb6f86e60ad5b96e"
+    },
+    {
+      "path": "server/tests/test_settings_form.py",
+      "zone": "tests",
+      "digest": "1b13e91b94b57ad662f66efe00a43822e88471b0374ac0fde17e135900378d123bc10615cfa1b82a49cddca62eac9ec6"
     },
     {
       "path": "server/tests/test_store_api.py",

@@ -210,3 +210,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Seals the CEO and Home briefing tests (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts) on top of PR 38. No existing test changed; CEO and Home screenshot baselines were re-recorded because both pages open with the briefing.
 - **Previous Attestation:** `377a750e26fb95628e61a3804926222b70875d9f08a6225f4577c269796498ea06915f480d2dfdd91e01ccfb4fb44404`
 - **Attestation SHA-384:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
+
+## 2026-12-22T22:06:55Z — `0720c54` (PASS)
+
+- **Commit:** `0720c54`
+- **Timestamp:** `2026-12-22T22:06:55Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `11a5271bb6888707ce460c0de328c57a8ef12ed8f7daa53899841a6863aa70a7ca6facd17d045df010dd937c181e921f`
+- **Verdict:** `PASS`
+- **Summary:** Adds tests for the settings forms (test_settings_form.py, test_settings_book.py, settings-form.test.ts, settings.spec.ts). The CEO (390 px) and Treasury screenshots are re-recorded because the pages gained a Settings link. No existing test was changed.
+- **Previous Attestation:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
+- **Attestation SHA-384:** `f3b90f144b87e06f9a90d321e57e6eab576cc8ac2b6c8ad15dc518b67feb83b8a012664626bb7e137b2e95fc41ecd7cb`
