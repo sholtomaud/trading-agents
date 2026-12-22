@@ -177,3 +177,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Merge main (PRs 11, 12, 16) and the glossary fix (PR 23) into the strategy author branch; the re-seal keeps this branch's new author tests. No existing test was changed.
 - **Previous Attestation:** `98b3b3f5b903ab7f03977f57e24f4d0fca45ebb16d9d2ecf35c6a73244f34f0faa995fa8257f1b95c741231b1486d626`
 - **Attestation SHA-384:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
+
+## 2026-12-22T11:41:55Z — `00987ac` (PASS)
+
+- **Commit:** `00987ac`
+- **Timestamp:** `2026-12-22T11:41:55Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `fed0d058982a88a3e89adb4ab30fd747b556bd6b6aef5ece2a48967ac46c4b52621ef34a15930e6160d3a3455ebe54e0`
+- **Verdict:** `PASS`
+- **Summary:** Seals four new tests for the CEO and Home briefing (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts). No existing test changed; screenshot baselines for CEO and Home were re-recorded in the e2e container because both pages now open with the briefing.
+- **Previous Attestation:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
+- **Attestation SHA-384:** `b5b0b29536ff6311830e690a4747bf6cfdb9d0a9c58077068a4636da293f8f9d07352a113d8aa3d28caa93cdb936e252`
