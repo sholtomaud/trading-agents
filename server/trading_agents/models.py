@@ -847,6 +847,62 @@ class Ticker(Model):
     items: list[TickerItem]
 
 
+# -- live prices and the live-marked fund (/ws/live, livefeed.py) ----------------------------------
+
+class LivePosition(Model):
+    symbol: str
+    side: Literal['long', 'short']
+    units: float
+    price: float | None = Field(description='Latest price; null without a fresh one')
+    exposure: float | None = Field(description='Units times price, USD')
+
+
+class LiveStrategy(Model):
+    """A strategy holding a position at its last daily mark, on its own paper capital."""
+    id: str
+    name: str
+    floor: FloorName
+    hedged: bool = Field(description='Long and short legs of the same coin, both priced at spot, so they cancel out')
+    mark_equity: float
+    fund_dollars: float = Field(description="What the fund's traders have in it, USD; 0 when nobody holds it")
+    pnl: float | None = Field(description='Estimated gain since the last daily mark, USD; null without a fresh price')
+    return_pct: float | None
+    positions: list[LivePosition]
+
+
+class LiveFloor(Model):
+    id: FloorName
+    name: str
+    mark_equity: float
+    pnl: float | None
+    equity: float | None
+
+
+class LiveFund(Model):
+    """The fund's last daily marks, moved by live prices. An estimate: official marks stay daily."""
+    mark_date: dt.date | None
+    mark_equity: float
+    pnl: float | None = Field(description='Estimated gain since the last daily mark, USD; null when a held position has no price')
+    equity: float | None
+    floors: list[LiveFloor]
+    strategies: list[LiveStrategy] = Field(description="Open positions, the fund's largest holdings first, capped")
+    open: int = Field(description='Strategies with an open position')
+    flat: int = Field(description='Strategies holding nothing')
+    unknown: int = Field(description='Strategies whose open positions are not known')
+
+
+class LiveMessage(Model):
+    """Every message on /ws/live. Each one is complete, so there is no sequence number and nothing to resync."""
+    v: Literal[0] = SCHEMA_VERSION
+    ts: dt.datetime
+    feed: FeedState
+    feed_kind: Literal['binance', 'fake', 'none']
+    simulated: bool = Field(description='True for the fake feed: recorded closes replayed, not live prices')
+    live: bool = Field(description='The feed is up and at least one price is fresh')
+    prices: list[TickerItem]
+    fund: LiveFund | None = Field(description='Null until the positions have been read')
+
+
 # -- the CEO's view: treasury, runway, headline, alerts, directives (docs/ceo-plan.md) -------------
 # Costs are real money; trading income is paper until there is real capital. The two are kept as
 # separate lines and every screen says which is which.
