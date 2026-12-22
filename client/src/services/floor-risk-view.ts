@@ -73,7 +73,8 @@ export function positionRow(p: Position) {
     share: shareText(p.share),
     hedged: p.hedged ? 'Yes' : 'No',
     strategy: p.strategy_name,
-    href: `/strategies/${encodeURIComponent(p.strategy_id)}`,
+    // The traders' own BTC short belongs to no strategy, so there is no page to open.
+    href: p.strategy_id ? `/strategies/${encodeURIComponent(p.strategy_id)}` : null,
     traders: plural(p.traders, 'trader'),
     opened: formatEventTime(p.entry_time),
     entry: coinPrice(p.entry_price),

@@ -36,7 +36,7 @@ export const KIND_GROUPS: { label: string; kinds: { value: Kind; label: string }
   {
     label: 'Fund and floors',
     kinds: (['strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
-      'capital_split', 'gate_tuned'] as Kind[]).map((value) => ({ value, label: kindLabel(value) })),
+      'risk_call', 'capital_split', 'gate_tuned'] as Kind[]).map((value) => ({ value, label: kindLabel(value) })),
   },
   {
     label: 'CEO: alerts, directives and risk',
