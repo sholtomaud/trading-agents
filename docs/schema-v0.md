@@ -204,6 +204,32 @@ Graduates join their floor's strategy pool (below) and are replayed forward from
 - **Floors** are ranked on forward Sharpe once they have `min_days` forward days, otherwise on
   forward return (after those ranked on Sharpe); a floor with no forward day has `rank` null.
 
+### The desk: strategies trading live (issue #25)
+
+`GET /api/desk/strategies` is `{enabled, live, strategies}`; `GET /api/desk/strategies/{id}` adds the
+strategy's newest recorded `trades`. `[desk] enabled` turns it on (`auto`: with the binance feed, the store and
+the archive market).
+
+- **Each strategy decides at the close of its own bars** (`interval`, `cadence`, `last_decision_at`,
+  `next_decision_at`): its `interval` parameter, or the smallest bar it reads. There is no shared run and no
+  common bar size. The engine takes any Binance interval from `1s` to `1M`; the families that exist today
+  trade on 1h, 4h and 1d bars, so nothing trades by the second yet.
+- **Bars**: closed bars only, from Binance's public kline sockets. What a socket missed is filled from public
+  REST before anyone decides, and a bar more than 5 seconds late is asked for. `late` is true when a decision
+  is 2 minutes overdue.
+- **Trades** fill at the close they were decided on, with the replay's costs. They are recorded in
+  `<data dir>/desk.sqlite3` and announced as `position_opened` and `position_closed` events once. A recorded
+  entry never changes. Trades that fell while the server was off are recorded when it is back, at the time of
+  their close; `recorded_at` says when.
+- **The daily replay on the archive stays the official record**: marks, ranks and traders' weights come from
+  it, and it skips the events the desk already wrote. Until Binance publishes a month's funding file the seeds'
+  replay carries the last known rate forward, while the desk uses the actual prints, so a seed's two results
+  can differ until then.
+- `legs` are what the strategy holds, in dollars of its own $10,000 book. `equity` already includes each leg at
+  its `ref_price`. Other parts of the server read them with `ctx.desk.positions(id)` (`None` before the first
+  decision, `[]` when flat); the live fund value uses them.
+- `live` is false on the recorded market: it decides to the end of the recording and stops.
+
 ### Live prices: `/ws/live`
 
 A second socket for what only matters at its newest value. The server sends one `LiveMessage` on connect,
@@ -218,7 +244,7 @@ there is no `seq`, nothing to resync, and a slow client gets the newest message 
 | `fund` | `LiveFund`: the last daily marks moved by live prices, for the fund, each floor and up to 12 strategies with an open position (the fund's largest holdings first; `open`, `flat` and `unknown` count them all). Null until the positions have been read |
 
 - **An estimate, never a mark.** Marks, ranks, trades and the trials do not change. The estimate prices the
-  positions held at the last daily mark; trades made since are not known until that day is replayed.
+  positions held at the last daily mark or, with the desk on, held now, trades closed since the mark included.
 - **Positions.** Seeds: from `floor.py`. Lab strategies: `positions` in the forward replay
   (`lab/forward.py`, `open_positions`), stored in `[fund] db`. A file from before this column is replayed once.
 - **Prices are spot.** A perp position follows the coin's spot price from its value at the mark, so moves in

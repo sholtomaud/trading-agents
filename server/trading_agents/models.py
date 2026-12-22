@@ -898,6 +898,66 @@ class Fund(Model):
     tuning: list[GateSetting]
 
 
+class DeskLeg(Model):
+    """One thing a strategy holds, in dollars of its own $10,000 paper book, at its last decision."""
+    strategy_id: str
+    floor: str
+    symbol: str
+    market: Literal['spot', 'perp']
+    side: Literal['long', 'short']
+    units: float
+    notional: float
+    share: float = Field(description='Value over the strategy\'s equity; above 1 with leverage')
+    entry_time: str
+    entry_price: float
+    mark_price: float
+    ref_price: float = Field(description='The price at which `equity` already includes this leg')
+    spot_ref_price: float | None = Field(description='For a perp leg: spot at the same close, when known')
+    as_of: str
+
+
+class DeskStrategy(Model):
+    """A strategy on the live desk. It decides at the close of its own bars, whatever their size."""
+    id: str
+    name: str
+    floor: str
+    family: str
+    status: Literal['holding', 'flat', 'waiting']
+    reason: str | None = Field(description='While waiting: what for')
+    interval: str | None = Field(description='Its bar: 1h, 4h, 1d, ...')
+    cadence: str | None = Field(description='The same in words: every 4 hours')
+    last_decision_at: dt.datetime | None
+    next_decision_at: dt.datetime | None
+    late: bool = Field(description='The next decision is overdue: its prices have not arrived')
+    equity: float | None = Field(description='Of its own paper book at the last decision; an estimate until the daily mark')
+    legs: list[DeskLeg]
+    trade_count: int
+
+
+class DeskTrade(Model):
+    symbol: str
+    side: str
+    entry_at: dt.datetime
+    exit_at: dt.datetime | None
+    entry_price: float
+    exit_price: float | None
+    notional: float
+    pnl: float | None
+    exposure_after: float | None = Field(default=None, description='For a strategy that rebalances: the share invested after this trade')
+    recorded_at: dt.datetime = Field(description='When the desk recorded it; later than the trade if the server was off')
+
+
+class DeskDetail(DeskStrategy):
+    live: bool = Field(description='False on recorded data')
+    trades: list[DeskTrade] = Field(description='Newest first')
+
+
+class Desk(Model):
+    enabled: bool
+    live: bool
+    strategies: list[DeskStrategy]
+
+
 class TickerItem(Model):
     symbol: str
     price: float | None

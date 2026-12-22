@@ -10,6 +10,7 @@ from . import config
 from .app import create_app
 from .feed import make_feed
 from .floor import run_floor
+from .live.desk import make_desk, run_desk
 from .livefeed import run_live
 from .ceo.service import run_ceo
 from .pool import run_fund
@@ -46,7 +47,7 @@ def build(settings: config.Settings):
     feed = make_feed(settings)
     pool = make_pool(settings)
     lab = make_lab(settings, pool)
-    feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo) + ((pool.run,) if pool is not None else ())
+    feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk) + ((pool.run,) if pool is not None else ())
     if lab is not None and pool is not None:
         feeds += (lab.run,)
     if settings.data_mode != 'store':
@@ -55,6 +56,7 @@ def build(settings: config.Settings):
         app.state.ctx.pool = pool
         app.state.ctx.lab = lab
         _wire_lab(app, lab)
+        app.state.ctx.desk = make_desk(app.state.ctx)
         return app
     from .market import ArchiveMarket, FixtureMarket
     from .refresh import Refresher
@@ -70,6 +72,9 @@ def build(settings: config.Settings):
     app.state.ctx.pool = pool
     app.state.ctx.lab = lab
     _wire_lab(app, lab)
+    app.state.ctx.desk = make_desk(app.state.ctx)
+    if app.state.ctx.desk is not None:
+        refresher.already_logged = app.state.ctx.desk.announced
     refresher.on_result = app.state.ctx.publish_refresh
     app.state.refresher = refresher
     if settings.dev_market:

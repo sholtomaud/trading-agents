@@ -13,8 +13,9 @@ have gained or lost since:
     the fund     sum over strategies of (dollars its traders have in it) x (its gain / its marked equity)
 
 The seed trials' positions come from floor.py; `offset` takes out what their last mark already
-includes. Lab strategies' positions come from their forward replay (lab/forward.py). Trades a strategy
-made after the last replayed day are not known until Binance publishes that day. A position with no
+includes. Lab strategies' positions come from their forward replay (lab/forward.py). A strategy on the live
+desk (live/desk.py) uses what it holds now and its equity there instead, so trades made since the mark
+count; without the desk they are not known until Binance publishes that day. A position with no
 fresh price leaves its strategy, and any floor holding money in it, without a live number.
 """
 from __future__ import annotations
@@ -78,6 +79,18 @@ def _seed(trial: Any, trades: list[Any]) -> tuple[list[Pos], float, bool]:
             base - float(trial.equity[-1][1]), hedged)
 
 
+def _desk(ctx: Any, sid: str, day: dt.date, mark: float) -> tuple[list[Pos], float, bool] | None:
+    """What the live desk says a strategy holds, once it has decided at or after the mark; else None."""
+    held = ctx.desk.holding(sid) if ctx.desk is not None else None
+    if held is None or held[0] < dt.datetime.combine(day + dt.timedelta(days=1), dt.time(), dt.timezone.utc):
+        return None
+    positions = []
+    for leg in held[2]:                          # the live feed is spot: a perp leg follows it from spot's close
+        ref = leg['spot_ref_price'] if leg['spot_ref_price'] is not None else leg['ref_price']
+        positions.append(Pos(leg['symbol'], leg['side'], leg['notional'] / ref, ref))
+    return positions, held[1] - mark, {p.side for p in positions} == {'long', 'short'}
+
+
 def build_basis(ctx: Any) -> Basis:
     """Read the book, the trials and the stored forward positions. Slow enough to run off the event loop."""
     book = ctx.fund.book()
@@ -98,7 +111,10 @@ def build_basis(ctx: Any) -> Basis:
             money = dollars.get(s, 0.0)
             mark_day, mark = r.equity[-1]
             hedged, offset, positions = False, 0.0, None
-            if mark_day == day:
+            live = _desk(ctx, r.id, mark_day, float(mark))
+            if live is not None:
+                positions, offset, hedged = live
+            elif mark_day == day:
                 if r.source == 'seed':
                     trial = ctx.source.trial(r.trial_id)
                     if trial is not None:
@@ -127,7 +143,9 @@ def mark(basis: Basis, prices: dict[str, float]) -> dict[str, Any]:
     gain: dict[str, float | None] = {f: (None if f in basis.unknown_floors else 0.0) for f, _, _ in basis.floors}
     rows = []
     for h in basis.strategies:
-        if not h.positions:
+        if not h.positions:                      # flat, but what it closed since the mark still counts
+            if h.offset and h.dollars and gain[h.floor] is not None:
+                gain[h.floor] += h.dollars * h.offset / h.mark_equity
             continue
         known = all(p.symbol in prices for p in h.positions)
         pnl = h.offset + sum(_side(p) * p.units * (prices[p.symbol] - p.ref_price) for p in h.positions) if known else None

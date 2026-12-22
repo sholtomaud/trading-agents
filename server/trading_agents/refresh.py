@@ -94,6 +94,9 @@ class Refresher:
         self.store, self.market, self.clock = store, market, clock
         self.next_seq = next_seq
         self.interval, self.on_result, self.engine = interval, on_result, engine
+        # Asked (trial id, event kind, trade time) before a trade's event is written: true when the live desk
+        # (live/desk.py) logged that trade as it happened, so the replay does not say it again.
+        self.already_logged: Callable[[str, str, str], bool] = lambda tid, kind, time_: False
         self._wake: asyncio.Event | None = None
 
     # -- one refresh -------------------------------------------------------------------------
@@ -188,15 +191,17 @@ class Refresher:
             res.trades.append(trade)
             if i not in before:
                 res.opened.append(trade)
-                events.append((T._ts(trade.entry_time), 'position_opened', tid,
-                               f'{name} opened {trade.side} {trade.symbol}, {T._money(trade.notional)} '
-                               f'at {trade.entry_price:,.2f}.'))
+                if not self.already_logged(tid, 'position_opened', trade.entry_time):
+                    events.append((T._ts(trade.entry_time), 'position_opened', tid,
+                                   f'{name} opened {trade.side} {trade.symbol}, {T._money(trade.notional)} '
+                                   f'at {trade.entry_price:,.2f}.'))
             if trade.exit_time and (i not in before or before[i].get('exit_time') != trade.exit_time):
                 res.closed.append(trade)
-                pnl = T._money(trade.pnl) if trade.pnl is not None else 'n/a'
-                events.append((T._ts(trade.exit_time), 'position_closed', tid,
-                               f'{name} closed {trade.side} {trade.symbol} at {trade.exit_price:,.2f}, '
-                               f'P&L {pnl} after fees.'))
+                if not self.already_logged(tid, 'position_closed', trade.exit_time):
+                    pnl = T._money(trade.pnl) if trade.pnl is not None else 'n/a'
+                    events.append((T._ts(trade.exit_time), 'position_closed', tid,
+                                   f'{name} closed {trade.side} {trade.symbol} at {trade.exit_price:,.2f}, '
+                                   f'P&L {pnl} after fees.'))
         self.store.delete_trades_from(tid, len(after))
 
         was, now = _estimated_prints(prev), _estimated_prints(run)
