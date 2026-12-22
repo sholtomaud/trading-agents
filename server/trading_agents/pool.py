@@ -445,13 +445,17 @@ class FundService:
         book = self.book()
         judge = self.settings.fund.judge_days
         return dict(book.fund(), lab=self.lab_pulse(), tuning=self.tuning()['settings'], judge_days=judge,
-                    briefing=briefing(book, judge))
+                    briefing=briefing(book, judge, self._floor_risks()))
 
     def floors(self) -> list[dict]:
         return self.book().floors_list()
 
     def floor(self, fid: str) -> dict | None:
         return self.book().floor(fid)
+
+    def _floor_risks(self) -> dict[str, dict]:
+        risks = {fid: self.floor_risk(fid) for fid in B.FLOORS}
+        return {fid: r for fid, r in risks.items() if r is not None}
 
     def floor_risk(self, fid: str) -> dict | None:
         return self.book().floor_risk(fid, self._risk_limits(fid))
