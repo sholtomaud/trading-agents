@@ -204,6 +204,30 @@ Graduates join their floor's strategy pool (below) and are replayed forward from
 - **Floors** are ranked on forward Sharpe once they have `min_days` forward days, otherwise on
   forward return (after those ranked on Sharpe); a floor with no forward day has `rank` null.
 
+### Live prices: `/ws/live`
+
+A second socket for what only matters at its newest value. The server sends one `LiveMessage` on connect,
+then one about once a second while prices change (every 15 s when nothing does). Each message is complete:
+there is no `seq`, nothing to resync, and a slow client gets the newest message rather than a backlog.
+`/ws` is unchanged and still carries the app's state.
+
+| Field | Notes |
+| --- | --- |
+| `feed`, `feed_kind`, `simulated`, `live` | The feed's state. `live` is false while it is down or no price is newer than 120 s |
+| `prices` | Every `[feed] ticker_symbols` symbol and trial symbol, as in `GET /api/ticker` |
+| `fund` | `LiveFund`: the last daily marks moved by live prices, for the fund, each floor and up to 12 strategies with an open position (the fund's largest holdings first; `open`, `flat` and `unknown` count them all). Null until the positions have been read |
+
+- **An estimate, never a mark.** Marks, ranks, trades and the trials do not change. The estimate prices the
+  positions held at the last daily mark; trades made since are not known until that day is replayed.
+- **Positions.** Seeds: from `floor.py`. Lab strategies: `positions` in the forward replay
+  (`lab/forward.py`, `open_positions`), stored in `[fund] db`. A file from before this column is replayed once.
+- **Prices are spot.** A perp position follows the coin's spot price from its value at the mark, so moves in
+  the perp's premium are not included. A carry pair nets to zero.
+- **No price, no number.** A position without a fresh price leaves its strategy, and any floor with money in
+  it, null.
+- **The feed** subscribes to the symbols strategies hold as they appear, and moves on to Binance's port 443
+  and `data-stream.binance.vision` when an endpoint gives no message.
+
 ## Example
 
 `fixtures/golden/forward_*.json` are real `velez-run/v1` documents for all three trials as of 2026-12-15.
