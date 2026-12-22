@@ -120,6 +120,17 @@ export interface CashFlowPoint {
   net: number;
 }
 
+export interface CoinExposure {
+  symbol: string;
+  long: number;
+  short: number;
+  net: number;
+  /** Long matched by a short of the same strategy, USD */
+  hedged: number;
+  /** Long matched only by a different strategy's short, USD; not a hedge */
+  offset: number;
+}
+
 export interface CostLine {
   kind: "hosting" | "salary" | "tokens" | "compute" | "exchange_fees" | "funding" | "tax_provision" | "other";
   label: string;
@@ -234,6 +245,15 @@ export interface FloorDetail {
   leaderboard: StrategySummary[];
 }
 
+export interface FloorLimit {
+  key: "drawdown" | "leverage";
+  label: string;
+  value: number;
+  limit: number;
+  /** False: watched only; nothing is sold when it is passed */
+  enforced: boolean;
+}
+
 /** One open position or carry leg, marked to the latest live price when there is one. */
 export interface FloorPosition {
   trial_id: string;
@@ -265,6 +285,42 @@ export interface FloorPrice {
   close: number;
   t: string;
   received_at: string;
+}
+
+/** What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py). */
+export interface FloorRisk {
+  as_of: string | null;
+  /** The whole picture in plain words */
+  summary: string;
+  stance: "flat" | "hedged" | "partly_hedged" | "unhedged" | "unknown";
+  equity: number;
+  /** Equity given to strategies holding a position, USD */
+  in_market: number;
+  /** Equity given to strategies holding nothing now, USD */
+  waiting: number;
+  /** Equity given to no strategy, USD */
+  cash: number;
+  /** Equity given to strategies whose positions are not known, USD */
+  unknown: number;
+  /** Longs plus shorts, USD */
+  gross: number;
+  /** Longs minus shorts, USD */
+  net: number;
+  /** Gross over equity */
+  leverage: number;
+  /** Share of gross exposure hedged, 0 to 1; null without positions */
+  hedged_share: number | null;
+  /** Largest first */
+  positions: HeldPosition[];
+  coins: CoinExposure[];
+  scenarios: RiskScenario[];
+  /** How the floor hedges, or that it does not */
+  hedging: string;
+  /** What a hedge here does not cover */
+  remaining: string[];
+  /** Rules that act by themselves to limit losses */
+  controls: string[];
+  limits: FloorLimit[];
 }
 
 /** The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager. */
@@ -393,6 +449,27 @@ export interface HeartbeatMessage {
   ts: string;
   type: "heartbeat";
   data: HeartbeatData;
+}
+
+/** One leg a floor holds through one strategy, at the last daily close. */
+export interface HeldPosition {
+  strategy_id: string;
+  strategy_name: string;
+  /** Traders on the floor holding this strategy */
+  traders: number;
+  symbol: string;
+  market: "spot" | "perp";
+  side: "long" | "short";
+  /** The floor's share of the position, USD */
+  value: number;
+  /** Value over the floor's equity; above 1 is leveraged */
+  share: number;
+  entry_time: string;
+  entry_price: number | null;
+  /** Price at the last daily close, where the run gives it */
+  mark_price: number | null;
+  /** The same strategy also holds the other side of this coin */
+  hedged: boolean;
 }
 
 export interface Holding {
@@ -990,6 +1067,16 @@ export interface RiskLimits {
   max_gross_leverage: number;
   max_trial_drawdown: number;
   max_floor_drawdown: number;
+}
+
+/** Arithmetic on the positions held now, not a forecast. */
+export interface RiskScenario {
+  key: "fall" | "rise" | "gap";
+  label: string;
+  /** What the floor would gain or lose, USD */
+  pnl: number;
+  /** The same over the floor's equity */
+  share: number;
 }
 
 export interface RunwayBandPoint {

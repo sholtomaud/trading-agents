@@ -770,6 +770,70 @@ class FloorSummary(Model):
     spark: list[float]
 
 
+class HeldPosition(Model):
+    """One leg a floor holds through one strategy, at the last daily close."""
+    strategy_id: str
+    strategy_name: str
+    traders: int = Field(description='Traders on the floor holding this strategy')
+    symbol: str
+    market: Literal['spot', 'perp']
+    side: Literal['long', 'short']
+    value: float = Field(description='The floor\'s share of the position, USD')
+    share: float = Field(description='Value over the floor\'s equity; above 1 is leveraged')
+    entry_time: str
+    entry_price: float | None
+    mark_price: float | None = Field(description='Price at the last daily close, where the run gives it')
+    hedged: bool = Field(description='The same strategy also holds the other side of this coin')
+
+
+class CoinExposure(Model):
+    symbol: str
+    long: float
+    short: float
+    net: float
+    hedged: float = Field(description='Long matched by a short of the same strategy, USD')
+    offset: float = Field(description='Long matched only by a different strategy\'s short, USD; not a hedge')
+
+
+class RiskScenario(Model):
+    """Arithmetic on the positions held now, not a forecast."""
+    key: Literal['fall', 'rise', 'gap']
+    label: str
+    pnl: float = Field(description='What the floor would gain or lose, USD')
+    share: float = Field(description='The same over the floor\'s equity')
+
+
+class FloorLimit(Model):
+    key: Literal['drawdown', 'leverage']
+    label: str
+    value: float
+    limit: float
+    enforced: bool = Field(description='False: watched only; nothing is sold when it is passed')
+
+
+class FloorRisk(Model):
+    """What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."""
+    as_of: dt.date | None
+    summary: str = Field(description='The whole picture in plain words')
+    stance: Literal['flat', 'hedged', 'partly_hedged', 'unhedged', 'unknown']
+    equity: float
+    in_market: float = Field(description='Equity given to strategies holding a position, USD')
+    waiting: float = Field(description='Equity given to strategies holding nothing now, USD')
+    cash: float = Field(description='Equity given to no strategy, USD')
+    unknown: float = Field(description='Equity given to strategies whose positions are not known, USD')
+    gross: float = Field(description='Longs plus shorts, USD')
+    net: float = Field(description='Longs minus shorts, USD')
+    leverage: float = Field(description='Gross over equity')
+    hedged_share: float | None = Field(description='Share of gross exposure hedged, 0 to 1; null without positions')
+    positions: list[HeldPosition] = Field(description='Largest first')
+    coins: list[CoinExposure]
+    scenarios: list[RiskScenario]
+    hedging: str = Field(description='How the floor hedges, or that it does not')
+    remaining: list[str] = Field(description='What a hedge here does not cover')
+    controls: list[str] = Field(description='Rules that act by themselves to limit losses')
+    limits: list[FloorLimit]
+
+
 class FloorDetail(FloorSummary):
     equity: list[EquityPoint]
     supervisor: SupervisorRule
