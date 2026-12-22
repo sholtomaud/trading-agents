@@ -1,9 +1,9 @@
 import type { Ticker } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
-import { store } from '../../app.ts';
+import { liveStore, store } from '../../app.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e } from '../../services/format.ts';
-import { flashDirection, tickerHealth, tickerRows, type Feed, type TickerRow } from '../../services/ticker.ts';
+import { flashDirection, tickerHealth, tickerPrices, tickerRows, type Feed, type TickerRow } from '../../services/ticker.ts';
 import template from './price-ticker.html?raw';
 import style from './price-ticker.css?raw';
 
@@ -11,8 +11,8 @@ const POLL_MS = 30_000;
 const FLASH_MS = 1200;
 
 /**
- * The scrolling price tape: symbols from GET /api/ticker (polled), kept current by the stream's
- * `price` messages. Display only. Marked stale when the feed lags or is down, or the server is
+ * The scrolling price tape: every symbol from the live socket, about once a second. Until that
+ * answers, and while it is down, from GET /api/ticker (polled) and the stream's `price` messages. Display only. Marked stale when the feed lags or is down, or the server is
  * offline; says so when there are no prices rather than showing any.
  */
 export class PriceTicker extends BaseComponent {
@@ -29,6 +29,7 @@ export class PriceTicker extends BaseComponent {
 
   connected() {
     store.addEventListener('change', this.onChange);
+    liveStore.addEventListener('change', this.onChange);
     this.render();
     void this.poll();
     this.timer = setInterval(() => void this.poll(), POLL_MS);
@@ -36,11 +37,13 @@ export class PriceTicker extends BaseComponent {
 
   disconnectedCallback() {
     store.removeEventListener('change', this.onChange);
+    liveStore.removeEventListener('change', this.onChange);
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
   }
 
   private async poll() {
+    if (liveStore.getState().message?.live) return;
     const r = await this.api.ticker();
     if (r.state === 'ok') this.ticker = r.data;
     this.render();
@@ -48,12 +51,13 @@ export class PriceTicker extends BaseComponent {
 
   private render() {
     const s = store.getState();
-    const rows = tickerRows(this.ticker?.items ?? [], s.prices);
+    const live = liveStore.getState().message;
+    const rows = tickerRows(tickerPrices(this.ticker?.items ?? [], live), s.prices);
     const health = tickerHealth({
       connection: s.connection,
       streamFeed: (s.status?.feed as Feed | undefined) ?? null,
-      tickerFeed: this.ticker?.feed ?? null,
-      simulated: s.floor?.simulated_prices ?? false,
+      tickerFeed: live?.feed ?? this.ticker?.feed ?? null,
+      simulated: live?.simulated ?? s.floor?.simulated_prices ?? false,
       rows: rows.length,
     });
     const key = JSON.stringify([rows, health]);

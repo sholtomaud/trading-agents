@@ -1,8 +1,8 @@
 /**
- * The header's price ticker: rows from GET /api/ticker, overridden by newer `price` messages from
+ * The header's price ticker: rows from /ws/live (GET /api/ticker until it answers), overridden by newer `price` messages from
  * the stream, and whether the prices are fresh. Prices are display only: nothing here feeds P&L.
  */
-import type { PriceData, TickerItem } from '../../../contract/types.ts';
+import type { LiveMessage, PriceData, TickerItem } from '../../../contract/types.ts';
 import { pct, price, trend, type Trend } from './format.ts';
 import type { Connection } from './stream-client.ts';
 
@@ -23,13 +23,25 @@ export function symbolLabel(symbol: string): string {
   return symbol.length > 4 && symbol.endsWith('USDT') ? symbol.slice(0, -4) : symbol;
 }
 
+/** A price with cents, or five significant digits (down to 8 decimals) under $1, so a cheap coin is seen to move. */
+export function tickPrice(v: number | null): string {
+  if (v === null || v >= 1 || v <= 0) return price(v);
+  const decimals = Math.min(8, 4 - Math.floor(Math.log10(v)));
+  return '$' + v.toFixed(decimals);
+}
+
+/** The tape's items: the live socket's once it has prices, else the polled ones. */
+export function tickerPrices(polled: TickerItem[], live: LiveMessage | null): TickerItem[] {
+  return live?.prices.some((p) => p.price !== null) ? live.prices : polled;
+}
+
 function row(symbol: string, value: number | null, open: number | null): TickerRow {
   const ch = value !== null && open ? value / open - 1 : null;
   return {
     symbol,
     label: symbolLabel(symbol),
     value,
-    price: price(value),
+    price: tickPrice(value),
     change: ch === null ? null : pct(ch),
     tone: ch === null ? 'flat' : trend(ch, 0.00005),
   };

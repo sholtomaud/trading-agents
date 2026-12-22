@@ -1,0 +1,32 @@
+:host .lf {
+  margin-bottom: 24px;
+}
+
+:host .lf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:host .lf-status {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 12px;
+}
+
+:host .lf-status.live {
+  color: var(--up);
+}
+
+:host .lf-note,
+:host .lf-summary {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .scroll {
+  margin-top: 10px;
+}
