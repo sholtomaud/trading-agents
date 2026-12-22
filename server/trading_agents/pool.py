@@ -6,6 +6,8 @@
     forward      each lab strategy's forward equity and benchmark, replayed from its data cut-off
     tuning       the gate settings the bots tuned (current value and who set it)
     tuning_log   every change, with its reason
+    holdings     what each strategy held at each daily close, as first seen: the traders' risk decisions
+                 read it, so a decision once made never changes
     announced    every pool decision already written to the event log (so it is written once)
     meta         key/value
 
@@ -36,7 +38,9 @@ import statistics
 import threading
 from typing import Any, Callable
 
+from . import exposure as X
 from . import fund as B
+from . import risk_calls as RC
 from . import trials as T
 from .briefing import briefing
 
@@ -49,13 +53,15 @@ CREATE TABLE IF NOT EXISTS strategies (
     forward_start TEXT NOT NULL, trial_id TEXT, backtest TEXT NOT NULL, history_start TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS forward (
     strategy_id TEXT PRIMARY KEY, end_day TEXT NOT NULL, equity TEXT NOT NULL, benchmark TEXT, trades INTEGER NOT NULL,
-    note TEXT, updated_at TEXT NOT NULL);
+    note TEXT, updated_at TEXT NOT NULL, positions TEXT);
 CREATE TABLE IF NOT EXISTS tuning (
     name TEXT PRIMARY KEY, value REAL NOT NULL, set_by TEXT NOT NULL, changed_at TEXT, reason TEXT);
 CREATE TABLE IF NOT EXISTS tuning_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, name TEXT NOT NULL, old REAL NOT NULL, new REAL NOT NULL,
     by TEXT NOT NULL, reason TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS holdings (
+    strategy_id TEXT NOT NULL, day TEXT NOT NULL, gross REAL NOT NULL, net REAL NOT NULL, PRIMARY KEY (strategy_id, day));
 CREATE TABLE IF NOT EXISTS announced (key TEXT PRIMARY KEY, ts TEXT NOT NULL);
 """
 
@@ -94,6 +100,8 @@ class PoolStore:
         if path != ':memory:':
             self.db.execute('PRAGMA journal_mode=WAL')
         self.db.executescript(SCHEMA)
+        if 'positions' not in {r['name'] for r in self.db.execute('PRAGMA table_info(forward)')}:
+            self.db.execute('ALTER TABLE forward ADD COLUMN positions TEXT')    # a file from before /ws/live
         self.db.commit()
         self._lock = threading.RLock()
         self.version = 0
@@ -133,11 +141,11 @@ class PoolStore:
     def set_forward(self, sid: str, end: dt.date, out: dict, now: dt.datetime) -> None:
         note = out.get('error') or out.get('warming') or (
             'missing data: ' + ', '.join(out['missing']) if out.get('missing') else None)
-        self._write('INSERT OR REPLACE INTO forward (strategy_id, end_day, equity, benchmark, trades, note, updated_at)'
-                    ' VALUES (?, ?, ?, ?, ?, ?, ?)',
+        self._write('INSERT OR REPLACE INTO forward (strategy_id, end_day, equity, benchmark, trades, note, updated_at,'
+                    ' positions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                     (sid, end.isoformat(), json.dumps(out.get('equity') or []),
                      json.dumps(out['benchmark']) if out.get('benchmark') else None, int(out.get('trades') or 0),
-                     note, now.isoformat()))
+                     note, now.isoformat(), json.dumps(out.get('positions'))))
 
     def forward(self, sid: str) -> dict | None:
         with self._lock:
@@ -146,7 +154,23 @@ class PoolStore:
             return None
         return dict(end_day=dt.date.fromisoformat(r['end_day']), equity=json.loads(r['equity']),
                     benchmark=json.loads(r['benchmark']) if r['benchmark'] else None, trades=r['trades'],
-                    note=r['note'], updated_at=_parse_ts(r['updated_at']))
+                    note=r['note'], updated_at=_parse_ts(r['updated_at']),
+                    positions=json.loads(r['positions']) if r['positions'] else None,
+                    has_positions=r['positions'] is not None)
+
+    def add_holding(self, sid: str, day: dt.date, gross: float, net: float) -> None:
+        """Positions at a close, over the strategy's equity. The first record of a close stands."""
+        with self._lock, self.db:
+            self.db.execute('INSERT OR IGNORE INTO holdings (strategy_id, day, gross, net) VALUES (?, ?, ?, ?)',
+                            (sid, day.isoformat(), gross, net))
+
+    def holdings(self) -> dict[str, dict[dt.date, tuple[float, float]]]:
+        with self._lock:
+            rows = self.db.execute('SELECT * FROM holdings').fetchall()
+        out: dict[str, dict[dt.date, tuple[float, float]]] = {}
+        for r in rows:
+            out.setdefault(r['strategy_id'], {})[dt.date.fromisoformat(r['day'])] = (r['gross'], r['net'])
+        return out
 
     def tuned(self) -> dict[str, dict]:
         with self._lock:
@@ -309,7 +333,8 @@ class FundService:
         out = []
         for s in self.store.strategies('lab'):
             f = self.store.forward(s['id'])
-            if f is None or f['end_day'] < end:
+            # A curve stored before positions were is replayed once more, to learn what it holds.
+            if f is None or f['end_day'] < end or not f['has_positions']:
                 out.append(s['id'])
                 continue
             last = B._date(f['equity'][-1][0]) if f['equity'] else None
@@ -385,19 +410,59 @@ class FundService:
                 equity = list(t.equity)
                 bench = dict(name=t.benchmark.name, equity=list(t.benchmark.equity)) if t.benchmark else None
                 trades = t.trade_count
+                positions = X.seed_positions(t, src.trades(t.id))
             else:
                 f = self.store.forward(s['id']) or {}
                 equity = _points(f.get('equity'))
                 b = f.get('benchmark')
                 bench = dict(name=b.get('name', 'buy-and-hold'), equity=_points(b.get('equity'))) if b else None
                 trades = int(f.get('trades') or 0)
+                positions = f.get('positions')
             out.append(B.Record(id=s['id'], name=s['name'], floor=s['floor'], family=s['family'], source=s['source'],
                                 discovered_by=s['discovered_by'], symbols=s['symbols'], params=s['params'],
                                 params_summary=_params_summary(s['params']), code_hash=s['code_hash'],
                                 frozen_on=s['frozen_on'], forward_start=s['forward_start'], trial_id=s['trial_id'],
                                 backtest=s['backtest'], equity=equity, benchmark=bench, trades=trades,
-                                created_at=s['created_at']))
+                                created_at=s['created_at'], positions=positions))
+            if positions is not None and equity and equity[-1][1] > 0:
+                sides = [(p['value'], 1 if p['side'] == 'long' else -1) for p in positions]
+                self.store.add_holding(s['id'], B._date(equity[-1][0]), sum(v for v, _ in sides) / equity[-1][1],
+                                       sum(v * k for v, k in sides) / equity[-1][1])
+        kept = self.store.holdings()
+        for r in out:
+            r.closes = kept.get(r.id, {})
         return out
+
+    def _risk(self) -> RC.RiskCalls:
+        """The traders decide on risk from the first close after the server first ran with this, never earlier."""
+        since = self.store.meta('risk_calls_from')
+        if since is None:
+            since = self.clock().astimezone(dt.timezone.utc).date().isoformat()
+            self.store.set_meta('risk_calls_from', since)
+        s = self.settings
+        return RC.RiskCalls(dt.date.fromisoformat(since), s.max_floor_drawdown, s.max_gross_leverage)
+
+    def _btc_close(self) -> tuple[dt.date, float] | None:
+        """BTC's last stored daily close, which the live estimate of a hedge starts from."""
+        x = self.store.meta('btc_close')
+        return (dt.date.fromisoformat(x.split()[0]), float(x.split()[1])) if x else None
+
+    def sync_btc_close(self) -> None:
+        """Read BTC's latest daily close from the archive while a trader holds a hedge. May use the network."""
+        book = self.book()
+        days = [fl.dates[-1] for fl in book.floors.values() if fl.dates and book.hedge_usd(fl.id) > 0]
+        if not days or (book.btc_close and book.btc_close[0] >= max(days)):
+            return
+        from .lab.forward import _spot
+        end, st = max(days) + dt.timedelta(days=1), self.settings
+        bars = _spot(RC.SYMBOL, dict(root=st.data_dir, market=st.market, end=end.isoformat(),
+                                     history_start=(end - dt.timedelta(days=7)).isoformat(),
+                                     max_bytes=int(st.cache_max_gb * 10 ** 9)))
+        if bars is None or not len(bars.data):
+            log.warning('hedge: BTC\'s close on %s is not in the archive, so its live value is not shown', max(days))
+            return
+        day = dt.datetime.fromtimestamp(bars.data[-1, 0] / 1000, dt.timezone.utc).date()
+        self.store.set_meta('btc_close', f'{day} {float(bars.data[-1, 4])!r}')
 
     def book(self) -> B.Book:
         # The CEO service asks for the book while holding its own lock, so ask it for the policy
@@ -407,13 +472,13 @@ class FundService:
         with self._lock:
             if self._store is None or not self.store.strategies('seed'):
                 self.sync()
-            src = self.ctx.source
+            src, risk, btc = self.ctx.source, self._risk(), self._btc_close()
             key = (self.store.version, src.data_as_of(),
                    tuple((t.id, len(t.equity), t.equity[-1][1] if t.equity else None) for t in self.ctx.trials()),
-                   policy.key if policy else None)
+                   policy.key if policy else None, risk, btc)
             if self._book is None or key != self._book_key:
                 self._book = B.build_book(self._records(), self.settings.fund, self.settings.max_trial_drawdown,
-                                          policy if policy else None)
+                                          policy if policy else None, risk, btc)
                 self._book_key = key
             return self._book
 
@@ -437,13 +502,38 @@ class FundService:
         book = self.book()
         judge = self.settings.fund.judge_days
         return dict(book.fund(), lab=self.lab_pulse(), tuning=self.tuning()['settings'], judge_days=judge,
-                    briefing=briefing(book, judge))
+                    briefing=briefing(book, judge, self._floor_risks()))
 
     def floors(self) -> list[dict]:
         return self.book().floors_list()
 
     def floor(self, fid: str) -> dict | None:
         return self.book().floor(fid)
+
+    def _floor_risks(self) -> dict[str, dict]:
+        risks = {fid: self.floor_risk(fid) for fid in B.FLOORS}
+        return {fid: r for fid, r in risks.items() if r is not None}
+
+    def floor_risk(self, fid: str) -> dict | None:
+        desk = getattr(self.ctx, 'desk', None)
+        return self.book().floor_risk(fid, self._risk_limits(fid), desk.holding if desk is not None else None)
+
+    def risk_calls(self, fid: str) -> dict | None:
+        return self.book().risk_calls(fid)
+
+    def _risk_limits(self, fid: str) -> dict:
+        """The [risk] limits for one floor, tightened by the directives in force now."""
+        s = self.settings
+        out = dict(leverage=s.max_gross_leverage, floor_drawdown=s.max_floor_drawdown,
+                   strategy_drawdown=s.max_trial_drawdown)
+        ceo = getattr(self.ctx, 'ceo', None)
+        p = ceo.policy() if ceo is not None else None
+        if p:
+            now = self.clock()
+            out['leverage'] = p.leverage_limit(fid, now, out['leverage'])
+            for k in ('floor_drawdown', 'strategy_drawdown'):
+                out[k] = p.drawdown_limit(fid, None, now.date(), out[k])
+        return out
 
     def leaderboard(self, floor: str | None = None, status: str | None = None, ranked: bool | None = None,
                     limit: int = 100, offset: int = 0) -> dict:
@@ -641,6 +731,7 @@ class FundService:
                 await asyncio.to_thread(self.sync)
                 await self.replay(await asyncio.to_thread(self.due))
                 await asyncio.to_thread(self.maybe_tune, self.clock())
+                await asyncio.to_thread(self.sync_btc_close)
                 self.announce(await asyncio.to_thread(self.pending_events))
             except asyncio.CancelledError:
                 raise

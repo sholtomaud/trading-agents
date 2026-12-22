@@ -204,6 +204,77 @@ Graduates join their floor's strategy pool (below) and are replayed forward from
 - **Floors** are ranked on forward Sharpe once they have `min_days` forward days, otherwise on
   forward return (after those ranked on Sharpe); a floor with no forward day has `rank` null.
 
+### The traders' risk decisions
+
+`GET /api/floors/{id}/risk-calls` is `FloorRiskCalls`: what each trader last decided about its risk (`hold`,
+`hedge` or `cut`), why, the earlier changes and the rules. The agents decide; nobody is asked. The limits are
+`[risk] max_floor_drawdown` and `max_gross_leverage`, tightened by the directives in force at that close.
+
+- **When**: at each daily close, after the trader has picked its strategies, from results up to that close. They
+  begin at `since`, the first close after a server first runs with them (kept in `fund.sqlite3`), so no
+  earlier result changes. Each change is a `risk_call` event.
+- **What** (`server/trading_agents/risk_calls.py`): under half the drawdown limit a trader holds. From half it takes
+  25% of the risk off, from three quarters 50%. At or past the limit it keeps at most 25%, and only while its strategies
+  made money over the last 14 days. It hedges instead of selling when its strategies follow BTC (R² of at least
+  0.5 over 30 days), have beaten that move by more than the hedge costs, and it is known to be net long.
+- **A hedge** is a paper BTC short the trader holds until the next close. Its result is the opposite of the BTC
+  buy-and-hold curve the engines produce. It pays 0.12% on every change and is charged funding of 0.03% a day, though a
+  short usually earns funding. A cut pays 0.12% on what it sells, and again on what it buys back.
+- **Limits of this**: a hedge is resized once a day, so a strategy that trades in between changes what it covers. A
+  strategy whose positions at a close are not known cannot be hedged or held to the leverage limit at that close.
+- `FloorRisk` counts the hedge as a position with an empty `strategy_id`, and its limits are `enforced`. The live fund
+  value follows it from BTC's last daily close.
+
+### The desk: strategies trading live (issue #25)
+
+`GET /api/desk/strategies` is `{enabled, live, strategies}`; `GET /api/desk/strategies/{id}` adds the
+strategy's newest recorded `trades`. `[desk] enabled` turns it on (`auto`: with the binance feed, the store and
+the archive market).
+
+- **Each strategy decides at the close of its own bars** (`interval`, `cadence`, `last_decision_at`,
+  `next_decision_at`): its `interval` parameter, or the smallest bar it reads. There is no shared run and no
+  common bar size. The engine takes any Binance interval from `1s` to `1M`; the families that exist today
+  trade on 1h, 4h and 1d bars, so nothing trades by the second yet.
+- **Bars**: closed bars only, from Binance's public kline sockets. What a socket missed is filled from public
+  REST before anyone decides, and a bar more than 5 seconds late is asked for. `late` is true when a decision
+  is 2 minutes overdue.
+- **Trades** fill at the close they were decided on, with the replay's costs. They are recorded in
+  `<data dir>/desk.sqlite3` and announced as `position_opened` and `position_closed` events once. A recorded
+  entry never changes. Trades that fell while the server was off are recorded when it is back, at the time of
+  their close; `recorded_at` says when.
+- **The daily replay on the archive stays the official record**: marks, ranks and traders' weights come from
+  it, and it skips the events the desk already wrote. Until Binance publishes a month's funding file the seeds'
+  replay carries the last known rate forward, while the desk uses the actual prints, so a seed's two results
+  can differ until then.
+- `legs` are what the strategy holds, in dollars of its own $10,000 book. `equity` already includes each leg at
+  its `ref_price`. Other parts of the server read them with `ctx.desk.positions(id)` (`None` before the first
+  decision, `[]` when flat); the live fund value and the floor risk view use them (`decided_at` in `FloorRisk` says from when).
+- `live` is false on the recorded market: it decides to the end of the recording and stops.
+
+### Live prices: `/ws/live`
+
+A second socket for what only matters at its newest value. The server sends one `LiveMessage` on connect,
+then one about once a second while prices change (every 15 s when nothing does). Each message is complete:
+there is no `seq`, nothing to resync, and a slow client gets the newest message rather than a backlog.
+`/ws` is unchanged and still carries the app's state.
+
+| Field | Notes |
+| --- | --- |
+| `feed`, `feed_kind`, `simulated`, `live` | The feed's state. `live` is false while it is down or no price is newer than 120 s |
+| `prices` | Every `[feed] ticker_symbols` symbol and trial symbol, as in `GET /api/ticker` |
+| `fund` | `LiveFund`: the last daily marks moved by live prices, for the fund, each floor and up to 12 strategies with an open position (the fund's largest holdings first; `open`, `flat` and `unknown` count them all). Null until the positions have been read |
+
+- **An estimate, never a mark.** Marks, ranks, trades and the trials do not change. The estimate prices the
+  positions held at the last daily mark or, with the desk on, held now, trades closed since the mark included.
+- **Positions.** Seeds: from `floor.py`. Lab strategies: `positions` in the forward replay
+  (`lab/forward.py`, `open_positions`), stored in `[fund] db`. A file from before this column is replayed once.
+- **Prices are spot.** A perp position follows the coin's spot price from its value at the mark, so moves in
+  the perp's premium are not included. A carry pair nets to zero.
+- **No price, no number.** A position without a fresh price leaves its strategy, and any floor with money in
+  it, null.
+- **The feed** subscribes to the symbols strategies hold as they appear, and moves on to Binance's port 443
+  and `data-stream.binance.vision` when an endpoint gives no message.
+
 ## Example
 
 `fixtures/golden/forward_*.json` are real `velez-run/v1` documents for all three trials as of 2026-12-15.

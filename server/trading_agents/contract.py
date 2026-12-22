@@ -11,7 +11,7 @@ from typing import Any
 from pydantic.json_schema import models_json_schema
 
 from . import __version__
-from .models import STREAM_MESSAGES
+from .models import STREAM_MESSAGES, LiveMessage
 
 REF = '#/components/schemas/{model}'
 TITLE = 'Trading Agents'
@@ -19,7 +19,7 @@ TITLE = 'Trading Agents'
 
 def stream_schemas() -> dict[str, Any]:
     """JSON schemas of every stream message and the objects they contain, keyed by model name."""
-    _, top = models_json_schema([(m, 'serialization') for m in STREAM_MESSAGES], ref_template=REF)
+    _, top = models_json_schema([(m, 'serialization') for m in (*STREAM_MESSAGES, LiveMessage)], ref_template=REF)
     return top.get('$defs', {})
 
 
@@ -53,6 +53,8 @@ def asyncapi() -> dict[str, Any]:
         if messages[kind]['summary'] is None:
             del messages[kind]['summary']
     refs = {k: {'$ref': f'#/components/messages/{k}'} for k in messages}
+    messages['live'] = {'name': 'live', 'title': 'LiveMessage', 'summary': (LiveMessage.__doc__ or '').strip(),
+                        'contentType': 'application/json', 'payload': {'$ref': REF.format(model='LiveMessage')}}
     return {
         'asyncapi': '3.0.0',
         'info': {'title': f'{TITLE} stream', 'version': __version__,
@@ -60,8 +62,11 @@ def asyncapi() -> dict[str, Any]:
                                 'snapshot; seq increases by one per broadcast message for the life of the '
                                 'server process. See docs/schema-v0.md.'},
         'defaultContentType': 'application/json',
-        'channels': {'stream': {'address': '/ws', 'messages': refs}},
+        'channels': {'stream': {'address': '/ws', 'messages': refs},
+                     'live': {'address': '/ws/live', 'messages': {'live': {'$ref': '#/components/messages/live'}}}},
         'operations': {'receiveStream': {'action': 'send', 'channel': {'$ref': '#/channels/stream'},
-                                         'messages': [{'$ref': f'#/channels/stream/messages/{k}'} for k in messages]}},
+                                         'messages': [{'$ref': f'#/channels/stream/messages/{k}'} for k in refs]},
+                       'receiveLive': {'action': 'send', 'channel': {'$ref': '#/channels/live'},
+                                       'messages': [{'$ref': '#/channels/live/messages/live'}]}},
         'components': {'messages': messages, 'schemas': dict(sorted(schemas.items()))},
     }

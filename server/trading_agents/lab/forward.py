@@ -7,17 +7,23 @@ data gives the same curve, and a longer archive only adds days at the end. Evalu
 history before the cut-off for their indicators to warm up, but trade only from the cut-off.
 
 Before the first complete forward day there is nothing to show: `{'warming': reason, 'equity': []}`.
+`positions` is what the strategy still holds at its last mark, for the live estimate (livefeed.py):
+`open_positions` below. It is null when the coin has no spot price to follow.
+
 Data the archive does not have is reported as `missing`; a failed evaluation as `error`.
 """
 from __future__ import annotations
 
 import datetime as dt
+import logging
 from typing import Any
 
 from . import methods
-from .methods.base import CAPITAL
-from .types import Costs, Window
+from .methods.base import CAPITAL, Evaluation, MarketData, Needs, iso_day, parse_time
+from .types import Bars, Costs, Window
 from .work import load
+
+log = logging.getLogger(__name__)
 
 
 def _with_capital(points: list, capital: float) -> list:
@@ -26,6 +32,62 @@ def _with_capital(points: list, capital: float) -> list:
         return points
     first = dt.date.fromisoformat(points[0][0])
     return [[(first - dt.timedelta(days=1)).isoformat(), capital]] + [list(p) for p in points]
+
+
+def _entry_price(bars: Bars, trade: dict) -> float:
+    """velez_gate fills at the close of its entry bar but reports the price rounded to cents, which is far
+    off for a coin worth cents: read the close back."""
+    i = int(bars.data[:, 0].searchsorted(parse_time(trade['entry_time']), side='right')) - 1
+    return float(bars.data[max(i, 0), 4])
+
+
+def _leg(symbol: str, market: str, side: str, value: float, trade: dict, entry: float, mark: float,
+         spot: float) -> dict:
+    return dict(symbol=symbol, market=market, side=side, value=value, entry_time=trade['entry_time'],
+                entry_price=entry, mark_price=mark, units=value / spot, ref_price=spot)
+
+
+def open_positions(family: str, ev: Evaluation, md: MarketData, spot: Bars | None) -> list[dict] | None:
+    """What `ev` holds at its last mark, one dict per leg. [] is flat; None is unknown.
+
+    symbol, market ('spot' | 'perp'), side ('long' | 'short'), entry_time
+    value                    USD at the mark, on the strategy's own equity
+    entry_price, mark_price  on the leg's own market
+    units, ref_price         the same value as spot coins at that day's spot close. The live feed is spot,
+                             so a perp leg follows the spot price from there; its premium is not followed.
+    """
+    if family == 'carry':
+        out = []
+        for coin, t in zip(ev.params['coins'], ev.trades, strict=True):    # one entry per coin, in order
+            if t.get('exit_time') is not None:
+                continue
+            sym = f'{coin}USDT'
+            at = {m: md.bars(sym, '1d', m).data[-1, 4] for m in ('spot', 'perp')}
+            value = t['notional'] / t['entry_price'] * float(at['spot'])
+            out += [_leg(sym, m, side, value, t, t['entry_price'], float(at[m]), float(at['spot']))
+                    for m, side in (('spot', 'long'), ('perp', 'short'))]
+        return out
+    sym = ev.params['symbol']
+    held = next((t for t in reversed(ev.trades) if t.get('exit_time') is None), None)
+    if family == 'trend':       # each rebalance is a trade; the last one says what share is in the market
+        share = float(ev.trades[-1].get('exposure_after') or 0.0) if ev.trades else 0.0
+        held = ev.trades[-1] if share > 0 else None
+    if held is None:
+        return []
+    market, bars = next((m, b) for (s, _, m), b in md._bars.items() if s == sym)
+    mark = float(bars.data[-1, 4])
+    entry = _entry_price(bars, held) if family == 'velez_gate' else float(held['entry_price'])
+    value = share * float(ev.equity[-1][1]) if family == 'trend' else held['notional'] / entry * mark
+    if spot is None or not len(spot.data) or iso_day(spot.data[-1, 0]) != str(ev.equity[-1][0]):
+        return None
+    return [_leg(sym, market, held['side'], value, held, entry, mark, float(spot.data[-1, 4]))]
+
+
+def _spot(symbol: str | None, data: dict[str, Any]) -> Bars | None:
+    if symbol is None:
+        return None
+    md, missing = load(Needs(bars=((symbol, '1d', 'spot'),)), data)
+    return None if missing else md.bars(symbol, '1d', 'spot')
 
 
 def replay(family: str, universe: list[str], params: dict, start: str, end: str, data: dict[str, Any],
@@ -54,10 +116,16 @@ def replay(family: str, universe: list[str], params: dict, start: str, end: str,
         return {'error': f'ValueError: {text}'}
     except Exception as e:  # noqa: BLE001 - reported, never made up
         return {'error': f'{type(e).__name__}: {e}'}
+    try:
+        positions = open_positions(family, ev, md, _spot(params.get('symbol'), dict(data, end=end)))
+    except Exception as e:  # noqa: BLE001 - the curve stands without them: unknown, never made up
+        log.warning('forward replay: %s: open positions unknown: %s: %s', family, type(e).__name__, e)
+        positions = None
     equity = [list(p) for p in ev.equity]
     bench = dict(ev.benchmark) if ev.benchmark else None
     if family == 'velez_gate':
         equity = _with_capital(equity, CAPITAL)
         if bench:
             bench['equity'] = _with_capital(bench['equity'], CAPITAL)
-    return {'equity': equity, 'benchmark': bench, 'trades': len(ev.trades), 'code_hash': method.code_hash()}
+    return {'equity': equity, 'benchmark': bench, 'trades': len(ev.trades), 'code_hash': method.code_hash(),
+            'positions': positions}

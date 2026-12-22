@@ -1,6 +1,6 @@
 import './styles/global.css';
 import { Router } from './core/router/router.ts';
-import { floorSync, stream } from './app.ts';
+import { floorSync, live, stream } from './app.ts';
 import './components/app-header/app-header.ts';
 import './components/glossary-tip/glossary-tip.ts';
 import './components/assistant-panel/assistant-panel.ts';
@@ -35,4 +35,5 @@ document.body.append(document.createElement('assistant-panel'));
 router.addEventListener('navigate', () => navigated(router.currentPath));
 router.start();
 stream.start();
+live.start();
 floorSync.start();

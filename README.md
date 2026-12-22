@@ -80,12 +80,12 @@ make up                       # http://127.0.0.1:8000
 
 `make up` starts the `container` services (`container system start`), builds the runtime image (server plus built client), and runs it detached as `trading-agents`, published on `127.0.0.1:8000` only. The first build takes a few minutes; later ones use the cache. Run `make up` again after `git pull` to rebuild and restart.
 
-The app replays the three frozen paper trials from the public Binance archive (data.binance.vision) into a SQLite store, checks for a new complete day every hour, and shows live prices from Binance's public stream. No keys are needed: it is paper trading only.
+The app replays the three frozen paper trials from the public Binance archive (data.binance.vision) into a SQLite store, checks for a new complete day every hour, and streams live prices from Binance's public sockets to the page about once a second, with an estimate of what the open positions have gained or lost since the last daily mark. Between those daily marks every strategy trades on paper at its own pace (every hour, every 4 hours, every day) as its bars close: see "Trading now" on a strategy's page. No keys are needed: it is paper trading only.
 
 | | |
 | --- | --- |
 | Settings | `server/config.ini`, written from [`deploy/config.mac.ini`](deploy/config.mac.ini) by the first `make up` and never overwritten. Edit it, then `make up`. It is git-ignored; never put secrets in it. |
-| Data | `var/` in the clone, mounted into the container: `var/trading_agents.sqlite3` (the store) and `var/downloads/` (archive files). It survives `make down`, rebuilds and reboots. Delete `var/` to replay from scratch. |
+| Data | `var/` in the clone, mounted into the container: `var/trading_agents.sqlite3` (the store), `var/desk.sqlite3` (trades as they happened) and `var/downloads/` (archive files). It survives `make down`, rebuilds and reboots. Delete `var/` to replay from scratch. |
 | Status | `make status` shows the container and asks `/api/health`. |
 | Logs | `make logs` follows the server's log. |
 | Stop | `make down` stops and removes the container; the data stays. |

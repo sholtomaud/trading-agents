@@ -101,7 +101,7 @@ class Moving(unittest.TestCase):
         self.assertTrue(lines['last_change']['text'].startswith(('Jan ',)))
         self.assertEqual(lines['last_change']['link'], '/events')
         self.assertIn(f'close of Jan {N + 1}, 2026 (UTC)', lines['freshness']['text'])
-        self.assertIn('Prices in the header move live', lines['freshness']['text'])
+        self.assertIn('Strategies trade at their own pace', lines['freshness']['text'])
 
     def test_summary(self):
         self.assertTrue(self.doc['summary'].startswith(f'Paper fund, day {N}: '))
@@ -163,3 +163,47 @@ class Api(unittest.TestCase):
             self.assertIn('freshness', keys)
         finally:
             shutil.rmtree(d, True)
+
+
+class FromFloorRisk(unittest.TestCase):
+    """With each floor's risk (exposure.py), where the money is comes from real positions, not an estimate."""
+
+    def risk(self, name, equity, in_market=0.0, waiting=0.0, cash=0.0, unknown=0.0, summary=''):
+        return dict(equity=equity, in_market=in_market, waiting=waiting, cash=cash, unknown=unknown,
+                    summary=summary or f'{name} summary.')
+
+    def setUp(self):
+        self.b = book([rec('trend', wobble(N, 0.002), bench=FALLING)])
+        now = self.b.fund_equity()[-1][1]
+        self.now = now
+        self.risks = {'directional': self.risk('Directional', now - 10000, in_market=1500.0, waiting=2000.0,
+                                               cash=now - 10000 - 3500.0, summary='Directional holds $1,500 of BTC.'),
+                      'market_neutral': self.risk('Market-neutral', 10000.0, cash=10000.0,
+                                                  summary='Market-neutral holds no positions.')}
+
+    def test_shares_come_from_the_floors_positions(self):
+        doc = BR.briefing(self.b, judge_days=90, risks=self.risks)
+        self.assertAlmostEqual(doc['in_market_share'], 1500.0 / self.now)
+        text = by_key(doc)['position']['text']
+        self.assertIn('$1,500', text)
+        self.assertIn('in positions', text)
+        self.assertIn('$2,000 is with strategies waiting for a signal', text)
+        self.assertIn('Directional holds $1,500 of BTC.', text)
+        self.assertIn('Market-neutral holds no positions.', text)
+        self.assertEqual(by_key(doc)['position']['link'], '/floors/directional')
+
+    def test_unknown_positions_are_said_not_hidden(self):
+        self.risks['market_neutral'] = self.risk('Market-neutral', 10000.0, unknown=10000.0)
+        text = by_key(BR.briefing(self.b, judge_days=90, risks=self.risks))['position']['text']
+        self.assertIn('$10,000 is with strategies whose positions are not known yet', text)
+
+
+class AllCashFromFloorRisk(unittest.TestCase):
+    def test_all_cash_is_one_short_sentence(self):
+        b = book([rec('trend', wobble(N, 0.002), bench=FALLING)])
+        risks = {'directional': dict(in_market=0.0, waiting=0.0, cash=10000.0, unknown=0.0, summary='long words'),
+                 'market_neutral': dict(in_market=0.0, waiting=0.0, cash=10000.0, unknown=0.0, summary='more')}
+        text = by_key(BR.briefing(b, judge_days=90, risks=risks))['position']['text']
+        self.assertTrue(text.startswith('All $'))
+        self.assertIn('no trader has given it to a strategy', text)
+        self.assertNotIn('long words', text)

@@ -14,13 +14,14 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import __version__, contract
 from . import floor as F
+from . import livefeed as LV
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
 from .models import (AssistantReply, AssistantRequest, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, Treasury,
-                     Alert, Candidate, Event, FloorDetail, FloorName, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
+                     Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
-                     StrategyStatus, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
+                     StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -41,6 +42,8 @@ class Context:
     lab: Any = None    # lab.rooms.Lab when [lab] enabled = true (set by __main__.build)
     fund: Any = None   # the strategy pool, traders, floors and fund (docs/rooms-plan.md, "Strategy pool")
     ticker: Any = None # the header ticker's latest prices
+    desk: Any = None   # live.desk.Desk when [desk] is on (set by __main__.build): strategies trading live
+    live: Any = None   # livefeed.LiveService: /ws/live, set by create_app
     ceo: Any = None    # treasury, runway, headline, alerts, directives (docs/ceo-plan.md)
     assistant: Any = None  # the assistant panel's server side (docs/ceo-plan.md, work package 23)
 
@@ -84,6 +87,9 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     hub.listeners.append(ctx.floor.on_publish)
     ctx.ticker = TK.Ticker(list(settings.ticker_symbols) + TK.trial_symbols(source))
     hub.listeners.append(ctx.ticker.on_publish)
+    ctx.live = LV.LiveService(ctx, feed_kind=settings.feed)
+    ctx.ticker.listeners.append(ctx.live.on_tick)
+    hub.listeners.append(ctx.live.on_publish)
     from .pool import FundService
     ctx.fund = FundService(ctx)
     from .ceo.service import CeoService
@@ -250,6 +256,23 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
             raise HTTPException(404, f'no floor {floor_id!r}')
         return FloorDetail.model_validate(d)
 
+    @app.get('/api/floors/{floor_id}/risk', response_model=FloorRisk, tags=['fund'])
+    def get_floor_risk(floor_id: str) -> FloorRisk:
+        """What one floor holds at the last daily close, what that puts at risk, how it is hedged (or that it is
+        not), and the limits it is watched against."""
+        d = fund_or_503().floor_risk(floor_id)
+        if d is None:
+            raise HTTPException(404, f'no floor {floor_id!r}')
+        return FloorRisk.model_validate(d)
+
+    @app.get('/api/floors/{floor_id}/risk-calls', response_model=FloorRiskCalls, tags=['fund'])
+    def get_floor_risk_calls(floor_id: str) -> FloorRiskCalls:
+        """What each of the floor's traders last decided about its risk (hold, hedge or cut), and why."""
+        d = fund_or_503().risk_calls(floor_id)
+        if d is None:
+            raise HTTPException(404, f'no floor {floor_id!r}')
+        return FloorRiskCalls.model_validate(d)
+
     @app.get('/api/strategies', response_model=Leaderboard, tags=['fund'])
     def get_strategies(floor: FloorName | None = None, status: StrategyStatus | None = None,
                        ranked: bool | None = None, limit: int = Query(100, ge=1, le=1000),
@@ -266,6 +289,22 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         if d is None:
             raise HTTPException(404, f'no strategy {strategy_id!r}')
         return Strategy.model_validate(d)
+
+    @app.get('/api/desk/strategies', response_model=Desk, tags=['fund'])
+    def get_desk() -> Desk:
+        """The live desk: when each strategy last decided and decides next, and what it holds. Paper only; official
+        marks and ranks come from the daily replay."""
+        if ctx.desk is None:
+            return Desk(enabled=False, live=False, strategies=[])
+        return Desk(enabled=True, live=ctx.desk.live_clock, strategies=[DeskStrategy.model_validate(s) for s in ctx.desk.states()])
+
+    @app.get('/api/desk/strategies/{strategy_id}', response_model=DeskDetail, tags=['fund'])
+    def get_desk_strategy(strategy_id: str) -> DeskDetail:
+        """One strategy on the live desk, with its newest recorded trades."""
+        s = ctx.desk.state(strategy_id) if ctx.desk is not None else None
+        if s is None:
+            raise HTTPException(404, f'{strategy_id!r} is not on the desk')
+        return DeskDetail.model_validate(dict(s, live=ctx.desk.live_clock, trades=ctx.desk.trades(strategy_id)))
 
     @app.get('/api/traders/{trader_id}', response_model=Trader, tags=['fund'])
     def get_trader(trader_id: str) -> Trader:
@@ -379,6 +418,30 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
             pass
         finally:
             hub.unsubscribe(q)
+
+    @app.websocket('/ws/live')
+    async def ws_live(socket: WebSocket) -> None:
+        await socket.accept()
+        q = ctx.live.subscribe()
+
+        async def send() -> None:
+            await socket.send_text(ctx.live.message().model_dump_json())
+            while True:
+                await socket.send_text(await q.get())
+
+        async def gone() -> None:
+            while (await socket.receive())['type'] != 'websocket.disconnect':
+                pass
+
+        # Watch for the client leaving too: with no price moving there may be nothing to send it.
+        tasks = [asyncio.create_task(send()), asyncio.create_task(gone())]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            ctx.live.unsubscribe(q)
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:

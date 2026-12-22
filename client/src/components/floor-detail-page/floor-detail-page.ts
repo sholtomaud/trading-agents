@@ -1,7 +1,7 @@
 import type { FloorDetail, TraderSummary } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { publishContext } from '../../services/page-context-dom.ts';
-import { floorDetailPart, unavailablePart } from '../../services/page-context.ts';
+import { floorDetailPart, floorRiskPart, riskCallsPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
 import { escapeHtml as e, money, trend } from '../../services/format.ts';
 import {
@@ -14,8 +14,12 @@ import {
   styleLabel,
 } from '../../services/pool-view.ts';
 import { floorTiles } from '../../services/page-views.ts';
+import '../floor-risk/floor-risk.ts';
+import '../risk-calls/risk-calls.ts';
 import '../line-chart/line-chart.ts';
 import '../leaderboard-table/leaderboard-table.ts';
+import type { FloorRiskPanel } from '../floor-risk/floor-risk.ts';
+import type { RiskCallsPanel } from '../risk-calls/risk-calls.ts';
 import type { LineChart } from '../line-chart/line-chart.ts';
 import type { LeaderboardTable } from '../leaderboard-table/leaderboard-table.ts';
 import { messageHtml, tilesHtml } from '../pool-markup.ts';
@@ -51,8 +55,8 @@ export class FloorDetailPage extends BaseComponent {
 
   private async load() {
     const id = this.params.id ?? '';
-    const r = await this.api.floorDetail(id);
-    const key = JSON.stringify(r);
+    const [r, risk, calls] = await Promise.all([this.api.floorDetail(id), this.api.floorRisk(id), this.api.floorRiskCalls(id)]);
+    const key = JSON.stringify([r, risk, calls]);
     if (key === this.last) return;
     this.last = key;
     if (r.state !== 'ok') {
@@ -68,7 +72,11 @@ export class FloorDetailPage extends BaseComponent {
     this.querySelector('.notice')!.innerHTML = '';
     this.querySelector<HTMLElement>('.content')!.hidden = false;
     this.render(r.data);
+    this.querySelector<FloorRiskPanel>('floor-risk')!.data = risk;
+    this.querySelector<RiskCallsPanel>('risk-calls')!.data = calls;
     publishContext(this, 'floor', floorDetailPart(r.data));
+    if (risk.state === 'ok') publishContext(this, 'floor-risk', floorRiskPart(risk.data));
+    if (calls.state === 'ok') publishContext(this, 'risk-calls', riskCallsPart(calls.data));
   }
 
   private render(f: FloorDetail) {

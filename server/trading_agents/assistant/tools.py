@@ -19,7 +19,7 @@ from pydantic import ValidationError
 
 from .. import trials as T
 from ..ceo import directives as D
-from ..models import (Alert, DirectiveIn, DirectiveState, FloorDetail, FloorName, Fund, GlossaryEntry, Headline,
+from ..models import (Alert, DirectiveIn, DirectiveState, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, Fund, GlossaryEntry, Headline,
                       LabAgentDetail, LabAgentPage, LabRooms, Leaderboard, PoolStats, RunwayHistory, Strategy,
                       StrategyStatus, Trader, Treasury)
 
@@ -155,6 +155,13 @@ def _glossary(ctx, a, now):
     return xs
 
 
+def _floor(ctx, a, now):
+    fid = a['floor_id']
+    return dict(_dump(FloorDetail, _found(_fund(ctx).floor(fid), f'floor {fid!r}')),
+                risk=_dump(FloorRisk, _fund(ctx).floor_risk(fid)),
+                risk_calls=_dump(FloorRiskCalls, _fund(ctx).risk_calls(fid)))
+
+
 def _trials(ctx, a, now):
     return [T.summary(t).model_dump(mode='json') for t in ctx.trials()]
 
@@ -251,9 +258,11 @@ TOOLS: tuple[Tool, ...] = (
     Tool('get_fund', 'The fund overview: every floor side by side, ranked on forward paper results, the best '
          'strategies, the lab at a glance and the gate settings.', {}, (),
          lambda c, a, n: _dump(Fund, _fund(c).fund()), lambda a: 'Read the fund overview'),
-    Tool('get_floor', 'One floor: its traders, its strategy leaderboard and how its supervisor splits capital.',
+    Tool('get_floor', 'One floor: its traders, its strategy leaderboard, how its supervisor splits capital, and '
+         'under `risk` the positions it holds, what they put at risk and how they are hedged, and under `risk_calls` what each trader decided about its '
+         'risk and why.',
          {'floor_id': _str('The floor', get_args(FloorName))}, ('floor_id',),
-         lambda c, a, n: _dump(FloorDetail, _found(_fund(c).floor(a['floor_id']), f'floor {a["floor_id"]!r}')),
+         _floor,
          lambda a: f'Read the {a.get("floor_id")} floor'),
     Tool('get_strategies', 'The strategy leaderboard, ranked on forward paper results (backtests never rank).',
          {'floor': _str('Only this floor', get_args(FloorName)),

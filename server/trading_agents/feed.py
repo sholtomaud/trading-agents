@@ -8,7 +8,7 @@ A feed is a `background` task for create_app: `feed.run(ctx)`. `[feed] kind` pic
 
 - `binance`: Binance's public combined kline stream (no key), reconnecting with backoff. The same
   connection carries the 24-hour mini ticker of every `[feed] ticker_symbols` symbol, which fills the
-  header ticker (ticker.py) and publishes nothing on /ws.
+  header ticker (ticker.py) and /ws/live (livefeed.py) and publishes nothing on /ws.
 - `fake`: replays recorded 5-minute closes from fixtures/market (or a given list), for tests
   and offline runs. Deterministic: the order is fixed and the wait between ticks is injectable.
 - `none`: no prices.
@@ -34,6 +34,10 @@ _SYMBOL = re.compile(r'^[A-Z0-9]{2,30}$')
 
 SYMBOLS = ('BTCUSDT', 'ETHUSDT')
 BINANCE_STREAMS = 'wss://stream.binance.com:9443/stream?streams='
+# Binance's other public endpoints for the same streams: port 443 for networks that block 9443, and
+# the market-data-only host (github.com/binance/binance-spot-api-docs, web-socket-streams.md).
+FALLBACK_STREAMS = ('wss://stream.binance.com:443/stream?streams=', 'wss://data-stream.binance.vision/stream?streams=')
+SUBSCRIBE_MAX = 200     # streams in one SUBSCRIBE request
 FIXTURES = os.path.join(REPO_ROOT, 'fixtures', 'market')
 BARS_PER_DAY = 288
 MIN_INTERVAL = 1.0      # seconds between prices for one symbol
@@ -52,6 +56,11 @@ def binance_url(ticker_symbols) -> str:
 
 
 BINANCE_URL = binance_url(Settings().ticker_symbols)
+
+
+def fallback_urls(url: str) -> tuple[str, ...]:
+    """The same streams on Binance's other public endpoints."""
+    return tuple(base + url.split('?streams=', 1)[1] for base in FALLBACK_STREAMS)
 
 
 class PriceFeed(Protocol):
@@ -122,32 +131,45 @@ class BinanceFeed:
 
     `connect(url)` returns an async context manager with `recv()` (websockets' client by default).
     Silence for `lag_after` seconds is `lagging`; for `stale_after`, a reconnect. A lost or failed
-    connection is `down` and retried after 1 s, 2 s, 4 s ... capped at 60 s.
+    connection is `down` and retried after 1 s, 2 s, 4 s ... capped at 60 s. A URL that gave no
+    message is swapped for the next of `fallbacks`; one that worked is kept.
+
+    Symbols the strategies hold (`ctx.live.wanted()`) that are not in the URL are subscribed to on
+    the open socket as they appear.
     """
 
     def __init__(self, url: str = BINANCE_URL, connect: Callable[[str], Any] = _websockets_connect,
                  sleep: Sleep = asyncio.sleep, monotonic: Callable[[], float] = time.monotonic,
-                 lag_after: float = LAG_AFTER, stale_after: float = STALE_AFTER):
+                 lag_after: float = LAG_AFTER, stale_after: float = STALE_AFTER,
+                 fallbacks: tuple[str, ...] = ()):
+        self.fallbacks = tuple(fallbacks)
         self.url, self.connect, self.sleep = url, connect, sleep
         self.throttle = Throttle(MIN_INTERVAL, monotonic)
         self.lag_after, self.stale_after = lag_after, stale_after
 
     async def run(self, ctx: Any) -> None:
         attempt = 0
+        urls, at = (self.url, *self.fallbacks), 0
         while True:
+            self._heard = False
             try:
-                async with self.connect(self.url) as socket:
+                async with self.connect(urls[at]) as socket:
                     attempt = await self._read(ctx, socket, attempt)
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001 - any failure is a reconnect
                 log.warning('price feed: %s: %s', type(e).__name__, e)
+            if not self._heard:
+                at = (at + 1) % len(urls)
             ctx.set_feed('down')
             await self.sleep(backoff(attempt))
             attempt += 1
 
     async def _read(self, ctx: Any, socket: Any, attempt: int) -> int:
         silent = 0.0
+        following = {s.split('@')[0].upper() for s in self.url.split('?streams=')[-1].split('/')
+                     if s.endswith('@miniTicker')}
+        requests = itertools.count(1)
         while True:
             try:
                 text = await asyncio.wait_for(socket.recv(), self.lag_after)
@@ -157,8 +179,9 @@ class BinanceFeed:
                     raise ConnectionError(f'no message for {silent:.0f} s') from None
                 ctx.set_feed('lagging')
                 continue
-            silent, attempt = 0.0, 0
+            silent, attempt, self._heard = 0.0, 0, True
             ctx.set_feed('ok')
+            await self._follow(ctx, socket, following, requests)
             tick = parse_mini_ticker(text)
             if tick is not None:
                 if getattr(ctx, 'ticker', None) is not None:
@@ -167,6 +190,16 @@ class BinanceFeed:
             price = parse_kline(text)
             if price is not None and self.throttle.allow(price.symbol):
                 ctx.hub.publish('price', price)
+
+    async def _follow(self, ctx: Any, socket: Any, following: set[str], requests: Any) -> None:
+        live = getattr(ctx, 'live', None)
+        new = [s for s in live.wanted() if s not in following and _SYMBOL.match(s)] if live is not None else []
+        if not new:
+            return
+        new = new[:SUBSCRIBE_MAX]
+        following.update(new)
+        await socket.send(json.dumps({'method': 'SUBSCRIBE', 'params': [f'{s.lower()}@miniTicker' for s in new],
+                                      'id': next(requests)}))
 
 
 class FakeFeed:
@@ -215,7 +248,8 @@ class FakeFeed:
 def make_feed(settings: Settings) -> PriceFeed | None:
     """The feed `[feed] kind` names, or None."""
     if settings.feed == 'binance':
-        return BinanceFeed(url=binance_url(settings.ticker_symbols))
+        url = binance_url(settings.ticker_symbols)
+        return BinanceFeed(url=url, fallbacks=fallback_urls(url))
     if settings.feed == 'fake':
         return FakeFeed.from_fixtures()
     return None

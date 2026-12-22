@@ -15,8 +15,11 @@ import type {
   Headline,
   RunwayHistory,
   Treasury,
+  Desk,
+  DeskDetail,
   Event,
   FloorDetail,
+  FloorRisk, FloorRiskCalls,
   FloorSnapshot,
   FloorSummary,
   Fund,
@@ -182,12 +185,29 @@ export class Api {
     return this.load<FloorDetail>(`api/floors/${encodeURIComponent(id)}`);
   }
 
+  /** What a floor holds, what that puts at risk and how it is hedged. */
+  floorRisk(id: string): Promise<Loaded<FloorRisk>> {
+    return this.load<FloorRisk>(`api/floors/${encodeURIComponent(id)}/risk`);
+  }
+
+  /** What each of a floor's traders last decided about its risk, and why. */
+  floorRiskCalls(id: string): Promise<Loaded<FloorRiskCalls>> {
+    return this.load<FloorRiskCalls>(`api/floors/${encodeURIComponent(id)}/risk-calls`);
+  }
+
   strategies(filter: StrategyFilter = {}): Promise<Loaded<Leaderboard>> {
     return this.load<Leaderboard>(`api/strategies${strategiesQuery(filter)}`);
   }
 
   strategy(id: string): Promise<Loaded<Strategy>> {
     return this.load<Strategy>(`api/strategies/${encodeURIComponent(id)}`);
+  }
+
+  /** The strategy on the live desk, or null when the desk is off or does not run it. */
+  async deskStrategy(id: string): Promise<DeskDetail | null> {
+    const desk = await this.get<Desk>('api/desk/strategies');
+    if (!desk?.enabled || !desk.strategies.some((s) => s.id === id)) return null;
+    return this.get<DeskDetail>(`api/desk/strategies/${encodeURIComponent(id)}`);
   }
 
   trader(id: string): Promise<Loaded<Trader>> {

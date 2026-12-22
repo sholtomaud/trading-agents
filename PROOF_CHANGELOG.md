@@ -178,13 +178,35 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `98b3b3f5b903ab7f03977f57e24f4d0fca45ebb16d9d2ecf35c6a73244f34f0faa995fa8257f1b95c741231b1486d626`
 - **Attestation SHA-384:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
 
-## 2026-12-22T11:41:55Z — `00987ac` (PASS)
+## 2026-12-22T11:34:18Z — `501fb1b` (PASS)
 
-- **Commit:** `00987ac`
-- **Timestamp:** `2026-12-22T11:41:55Z`
+- **Commit:** `501fb1b`
+- **Timestamp:** `2026-12-22T11:34:18Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `fed0d058982a88a3e89adb4ab30fd747b556bd6b6aef5ece2a48967ac46c4b52621ef34a15930e6160d3a3455ebe54e0`
+- **Proof Lock Root SHA-384:** `a4e0a42631159bc5864f53ec790cdab8d15ac267b8183aeb6491ab74695f9be5967d01235a5ac4811e5a557e1f0c997a`
 - **Verdict:** `PASS`
-- **Summary:** Seals four new tests for the CEO and Home briefing (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts). No existing test changed; screenshot baselines for CEO and Home were re-recorded in the e2e container because both pages now open with the briefing.
+- **Summary:** Adds tests for floor positions, risk and hedging (server, client unit and browser), on top of the live-prices tests of PR 27. The two floor page screenshots are re-recorded because the page gained a panel. No existing test was changed.
 - **Previous Attestation:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
-- **Attestation SHA-384:** `b5b0b29536ff6311830e690a4747bf6cfdb9d0a9c58077068a4636da293f8f9d07352a113d8aa3d28caa93cdb936e252`
+- **Attestation SHA-384:** `909a099b8fb51761233950465717cb745353f0c3e9f568703d28302951fc30d6de4bdebaf5981cc0ab3d54f17c122c32`
+
+## 2026-12-22T12:06:38Z — `b98c507` (PASS)
+
+- **Commit:** `b98c507`
+- **Timestamp:** `2026-12-22T12:06:38Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `0f29e9cbb138cc3a6f09f0067512c5ba3043d65285a9cdb345a3c59025bd30b53052cc858e6ed42d695bde67afd62fe3`
+- **Verdict:** `PASS`
+- **Summary:** Adds tests for the traders' risk decisions (server, client unit and browser). The two floor page screenshots are re-recorded because the page gained a panel. No existing test was changed.
+- **Previous Attestation:** `909a099b8fb51761233950465717cb745353f0c3e9f568703d28302951fc30d6de4bdebaf5981cc0ab3d54f17c122c32`
+- **Attestation SHA-384:** `377a750e26fb95628e61a3804926222b70875d9f08a6225f4577c269796498ea06915f480d2dfdd91e01ccfb4fb44404`
+
+## 2026-12-22T12:15:36Z — `f206d3f` (PASS)
+
+- **Commit:** `f206d3f`
+- **Timestamp:** `2026-12-22T12:15:36Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `4c6b11041fba9a2439bca61ffaabd9e515378d218468d4e2e5dd41eb06a3db02243142a14ed91e51a04880f2e68b6e59`
+- **Verdict:** `PASS`
+- **Summary:** Seals the CEO and Home briefing tests (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts) on top of PR 38. No existing test changed; CEO and Home screenshot baselines were re-recorded because both pages open with the briefing.
+- **Previous Attestation:** `377a750e26fb95628e61a3804926222b70875d9f08a6225f4577c269796498ea06915f480d2dfdd91e01ccfb4fb44404`
+- **Attestation SHA-384:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`

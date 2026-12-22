@@ -145,6 +145,17 @@ export interface CashFlowPoint {
   net: number;
 }
 
+export interface CoinExposure {
+  symbol: string;
+  long: number;
+  short: number;
+  net: number;
+  /** Long matched by a short of the same strategy, USD */
+  hedged: number;
+  /** Long matched only by a different strategy's short, USD; not a hedge */
+  offset: number;
+}
+
 export interface CostLine {
   kind: "hosting" | "salary" | "tokens" | "compute" | "exchange_fees" | "funding" | "tax_provision" | "other";
   label: string;
@@ -153,6 +164,97 @@ export interface CostLine {
   /** Charged in the last 30 days, USD */
   last_30d: number;
   source: "config" | "metered" | "trades" | "estimate";
+}
+
+export interface Desk {
+  enabled: boolean;
+  live: boolean;
+  strategies: DeskStrategy[];
+}
+
+export interface DeskDetail {
+  id: string;
+  name: string;
+  floor: string;
+  family: string;
+  status: "holding" | "flat" | "waiting";
+  /** While waiting: what for */
+  reason: string | null;
+  /** Its bar: 1h, 4h, 1d, ... */
+  interval: string | null;
+  /** The same in words: every 4 hours */
+  cadence: string | null;
+  last_decision_at: string | null;
+  next_decision_at: string | null;
+  /** The next decision is overdue: its prices have not arrived */
+  late: boolean;
+  /** Of its own paper book at the last decision; an estimate until the daily mark */
+  equity: number | null;
+  legs: DeskLeg[];
+  trade_count: number;
+  /** False on recorded data */
+  live: boolean;
+  /** Newest first */
+  trades: DeskTrade[];
+}
+
+/** One thing a strategy holds, in dollars of its own $10,000 paper book, at its last decision. */
+export interface DeskLeg {
+  strategy_id: string;
+  floor: string;
+  symbol: string;
+  market: "spot" | "perp";
+  side: "long" | "short";
+  units: number;
+  notional: number;
+  /** Value over the strategy's equity; above 1 with leverage */
+  share: number;
+  entry_time: string;
+  entry_price: number;
+  mark_price: number;
+  /** The price at which `equity` already includes this leg */
+  ref_price: number;
+  /** For a perp leg: spot at the same close, when known */
+  spot_ref_price: number | null;
+  as_of: string;
+}
+
+/** A strategy on the live desk. It decides at the close of its own bars, whatever their size. */
+export interface DeskStrategy {
+  id: string;
+  name: string;
+  floor: string;
+  family: string;
+  status: "holding" | "flat" | "waiting";
+  /** While waiting: what for */
+  reason: string | null;
+  /** Its bar: 1h, 4h, 1d, ... */
+  interval: string | null;
+  /** The same in words: every 4 hours */
+  cadence: string | null;
+  last_decision_at: string | null;
+  next_decision_at: string | null;
+  /** The next decision is overdue: its prices have not arrived */
+  late: boolean;
+  /** Of its own paper book at the last decision; an estimate until the daily mark */
+  equity: number | null;
+  legs: DeskLeg[];
+  trade_count: number;
+}
+
+export interface DeskTrade {
+  symbol: string;
+  side: string;
+  entry_at: string;
+  exit_at: string | null;
+  entry_price: number;
+  exit_price: number | null;
+  notional: number;
+  pnl: number | null;
+  /** For a strategy that rebalances: the share invested after this trade */
+  exposure_after: number | null;
+  /** When the desk recorded it; later than the trade if the server was off */
+  recorded_at: string;
 }
 
 export interface Directive {
@@ -219,7 +321,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call";
   trial_id: string | null;
   message: string;
 }
@@ -259,6 +361,15 @@ export interface FloorDetail {
   leaderboard: StrategySummary[];
 }
 
+export interface FloorLimit {
+  key: "drawdown" | "leverage";
+  label: string;
+  value: number;
+  limit: number;
+  /** False: watched only; nothing is sold when it is passed */
+  enforced: boolean;
+}
+
 /** One open position or carry leg, marked to the latest live price when there is one. */
 export interface FloorPosition {
   trial_id: string;
@@ -290,6 +401,59 @@ export interface FloorPrice {
   close: number;
   t: string;
   received_at: string;
+}
+
+/** What a floor holds, what that puts at risk and how it is hedged (exposure.py): at the last daily close, or with the live desk on at each strategy's last decision since. */
+export interface FloorRisk {
+  as_of: string | null;
+  /** The newest live decision counted here; null when everything is from the daily close */
+  decided_at?: string | null;
+  /** The whole picture in plain words */
+  summary: string;
+  stance: "flat" | "hedged" | "partly_hedged" | "unhedged" | "unknown";
+  equity: number;
+  /** Equity given to strategies holding a position, USD */
+  in_market: number;
+  /** Equity given to strategies holding nothing now, USD */
+  waiting: number;
+  /** Equity given to no strategy, USD */
+  cash: number;
+  /** Equity given to strategies whose positions are not known, USD */
+  unknown: number;
+  /** Longs plus shorts, USD */
+  gross: number;
+  /** Longs minus shorts, USD */
+  net: number;
+  /** Gross over equity */
+  leverage: number;
+  /** Share of gross exposure hedged, 0 to 1; null without positions */
+  hedged_share: number | null;
+  /** Largest first */
+  positions: HeldPosition[];
+  coins: CoinExposure[];
+  scenarios: RiskScenario[];
+  /** How the floor hedges, or that it does not */
+  hedging: string;
+  /** What a hedge here does not cover */
+  remaining: string[];
+  /** Rules that act by themselves to limit losses */
+  controls: string[];
+  limits: FloorLimit[];
+}
+
+/** How a floor's traders manage its risk: what each last decided and why. The agents decide; nobody is asked. */
+export interface FloorRiskCalls {
+  floor: "directional" | "market_neutral";
+  deciding: boolean;
+  /** The first close they decide at; earlier results never change */
+  since: string | null;
+  summary: string;
+  /** Each trader's latest decision */
+  traders: RiskCall[];
+  /** The closes at which a decision changed, newest first, at most 30 */
+  history: RiskCall[];
+  /** How they decide */
+  rules: string[];
 }
 
 /** The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager. */
@@ -422,6 +586,27 @@ export interface HeartbeatMessage {
   ts: string;
   type: "heartbeat";
   data: HeartbeatData;
+}
+
+/** One leg a floor holds through one strategy, at the last daily close. */
+export interface HeldPosition {
+  strategy_id: string;
+  strategy_name: string;
+  /** Traders on the floor holding this strategy */
+  traders: number;
+  symbol: string;
+  market: "spot" | "perp";
+  side: "long" | "short";
+  /** The floor's share of the position, USD */
+  value: number;
+  /** Value over the floor's equity; above 1 is leveraged */
+  share: number;
+  entry_time: string;
+  entry_price: number | null;
+  /** Price at the last daily close, where the run gives it */
+  mark_price: number | null;
+  /** The same strategy also holds the other side of this coin */
+  hedged: boolean;
 }
 
 export interface Holding {
@@ -828,6 +1013,73 @@ export interface LedgerRow {
   basis: string;
 }
 
+export interface LiveFloor {
+  id: "directional" | "market_neutral";
+  name: string;
+  mark_equity: number;
+  pnl: number | null;
+  equity: number | null;
+}
+
+/** The fund's last daily marks, moved by live prices. An estimate: official marks stay daily. */
+export interface LiveFund {
+  mark_date: string | null;
+  mark_equity: number;
+  /** Estimated gain since the last daily mark, USD; null when a held position has no price */
+  pnl: number | null;
+  equity: number | null;
+  floors: LiveFloor[];
+  /** Open positions, the fund's largest holdings first, capped */
+  strategies: LiveStrategy[];
+  /** Strategies with an open position */
+  open: number;
+  /** Strategies holding nothing */
+  flat: number;
+  /** Strategies whose open positions are not known */
+  unknown: number;
+}
+
+/** Every message on /ws/live. Each one is complete, so there is no sequence number and nothing to resync. */
+export interface LiveMessage {
+  v: 0;
+  ts: string;
+  feed: "ok" | "lagging" | "down";
+  feed_kind: "binance" | "fake" | "none";
+  /** True for the fake feed: recorded closes replayed, not live prices */
+  simulated: boolean;
+  /** The feed is up and at least one price is fresh */
+  live: boolean;
+  prices: TickerItem[];
+  /** Null until the positions have been read */
+  fund: LiveFund | null;
+}
+
+export interface LivePosition {
+  symbol: string;
+  side: "long" | "short";
+  units: number;
+  /** Latest price; null without a fresh one */
+  price: number | null;
+  /** Units times price, USD */
+  exposure: number | null;
+}
+
+/** A strategy holding a position at its last daily mark, on its own paper capital. */
+export interface LiveStrategy {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  /** Long and short legs of the same coin, both priced at spot, so they cancel out */
+  hedged: boolean;
+  mark_equity: number;
+  /** What the fund's traders have in it, USD; 0 when nobody holds it */
+  fund_dollars: number;
+  /** Estimated gain since the last daily mark, USD; null without a fresh price */
+  pnl: number | null;
+  return_pct: number | null;
+  positions: LivePosition[];
+}
+
 export interface MarkData {
   trial_id: string;
   date: string;
@@ -950,10 +1202,43 @@ export interface Rebalance {
   reason: string;
 }
 
+/** One trader's own decision about its risk at one daily close (risk_calls.py). */
+export interface RiskCall {
+  date: string;
+  trader_id: string;
+  trader_name: string;
+  action: "hold" | "hedge" | "cut";
+  reason: string;
+  /** Share of the positions its style chose that it keeps, 0 to 1 */
+  kept: number;
+  /** BTC it is short as a hedge, over its equity */
+  hedge: number;
+  /** The same in USD at that close */
+  hedge_usd: number;
+  /** Share of its equity its style put in strategies, before this decision */
+  invested: number;
+  /** Below its peak, or its floor's peak when that is further, 0 to 1 */
+  fall: number;
+  drawdown_limit: number;
+  /** Its positions over its equity before the decision; null when not known */
+  leverage: number | null;
+  leverage_limit: number;
+}
+
 export interface RiskLimits {
   max_gross_leverage: number;
   max_trial_drawdown: number;
   max_floor_drawdown: number;
+}
+
+/** Arithmetic on the positions held now, not a forecast. */
+export interface RiskScenario {
+  key: "fall" | "rise" | "gap";
+  label: string;
+  /** What the floor would gain or lose, USD */
+  pnl: number;
+  /** The same over the floor's equity */
+  share: number;
 }
 
 export interface RunwayBandPoint {

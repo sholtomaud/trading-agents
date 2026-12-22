@@ -38,6 +38,11 @@ Directives (docs/ceo-plan.md; `policy`, a ceo.directives.Policy)
     costs above its share of the reserve, in strategies with a positive 30-day return; long_hold
     cuts a holding in a loss whose chance of being above its cost by its horizon is under the
     directive's threshold. Without a policy the book is exactly as above.
+
+Risk decisions (`risk`, a risk_calls.RiskCalls)
+    From the close of `risk.since` each trader then decides to hold, hedge or cut (risk_calls.py). A cut
+    scales its weights down; a hedge is a BTC short it carries to the next close. Both pay costs.
+    Without `risk`, or before `since`, the book is exactly as above.
 """
 from __future__ import annotations
 
@@ -48,6 +53,8 @@ from typing import Any
 
 import numpy as np
 
+from . import exposure as X
+from . import risk_calls as RC
 from .config import FundSettings
 
 FLOORS = ('directional', 'market_neutral')
@@ -101,6 +108,9 @@ class Record:
     benchmark: dict | None            # {'name', 'equity': [(date, value)]}
     trades: int = 0
     created_at: Any = None
+    positions: list[dict] | None = None   # what it holds at its last mark (exposure.py); None is unknown
+    closes: dict[dt.date, tuple[float, float]] = field(default_factory=dict)
+    # positions at each daily close, over its equity: (longs + shorts, longs - shorts); a missing day is unknown
 
 
 # ------------------------------------------------------------------------------- statistics
@@ -318,14 +328,66 @@ def _trader_ids(floor: str, n: int) -> list[tuple[str, str]]:
     return out
 
 
+def _market(records: list[Record]) -> dict[dt.date, float]:
+    """The longest BTC buy-and-hold curve among the records: what traders measure and hedge against."""
+    curves = [r.benchmark['equity'] for r in records if list(r.symbols) == [RC.SYMBOL] and (r.benchmark or {}).get('equity')]
+    return {_date(d): float(v) for d, v in max(curves, key=len)} if curves else {}
+
+
+def _market_returns(fl: _Floor, market: dict[dt.date, float]) -> np.ndarray:
+    v = np.array([market.get(d, np.nan) for d in fl.dates], dtype=float)
+    out = np.full(len(v), np.nan)
+    if len(v) > 1:
+        out[1:] = v[1:] / v[:-1] - 1
+    return out
+
+
+def _fall(v: np.ndarray, start: float) -> float:
+    return max(0.0, 1 - float(v[-1]) / max(start, float(v.max())))
+
+
+def _risk_call(fl: _Floor, t: int, tr: dict, weights: dict[int, float], unit: np.ndarray, total: np.ndarray,
+               market: np.ndarray, risk: Any, policy: Any, prev_hedge: float) -> dict:
+    """One trader's hold, hedge or cut at the close of day t, from results up to that close only."""
+    d = fl.dates[t]
+    drawdown = policy.drawdown_limit(fl.id, None, d, risk.drawdown) if policy else risk.drawdown
+    leverage = min([risk.leverage] + [x['params']['limit'] for x in policy.in_force('max_gross_leverage', d)
+                                      if policy.applies(x, fl.id, tr['id'])]) if policy else risk.leverage
+    at = [(w, fl.records[s].closes.get(d)) for s, w in weights.items()]
+    known = all(c is not None for _, c in at)
+    a = max(1, t - LOOKBACK + 1)
+    mix = np.zeros(t + 1 - a)
+    for s, w in weights.items():
+        x = fl.returns[s, a:t + 1]
+        mix = mix + w * np.where(np.isfinite(x), x, np.nan)
+    m = market[a:t + 1]
+    ok = np.isfinite(mix) & np.isfinite(m)
+    beta = r2 = edge = None
+    if weights and ok.sum() >= RC.MIN_DAYS and ok[-1] and m[ok].std() > 1e-12 and mix[ok].std() > 1e-12:
+        x, y = mix[ok], m[ok]
+        r2 = float(np.corrcoef(x, y)[0, 1]) ** 2
+        beta = float(((x - x.mean()) * (y - y.mean())).mean() / y.var())
+        edge = float(np.prod(1 + x) - 1 - beta * (np.prod(1 + y) - 1))
+    recent = mix[-MOMENTUM_DAYS:]
+    r = RC.Readings(
+        invested=sum(weights.values()), own_fall=_fall(unit, 1.0), floor_fall=_fall(total, fl.capital),
+        drawdown_limit=drawdown, gross=sum(w * c[0] for w, c in at) if known else None,
+        net=sum(w * c[1] for w, c in at) if known else None, leverage_limit=leverage, beta=beta, r2=r2, edge=edge,
+        recent=float(np.prod(1 + recent[np.isfinite(recent)]) - 1), prev_hedge=prev_hedge)
+    c = RC.decide(r)
+    return dict(action=c.action, kept=c.kept, hedge=c.hedge, reason=c.reason, invested=r.invested,
+                fall=max(r.own_fall, r.floor_fall), drawdown_limit=drawdown, leverage=r.gross, leverage_limit=leverage)
+
+
 def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.date | None = None,
-               fund_capital: float | None = None) -> None:
+               fund_capital: float | None = None, risk: Any = None, market: dict[dt.date, float] | None = None) -> None:
     T, N = len(fl.dates), fs.traders_per_floor
     ids = _trader_ids(fl.id, N)
     fl.traders = []
     for tid, style in ids:
         name = f'{FLOOR_NAMES[fl.id]} {STYLE_NAMES[style]}' + (tid[len(fl.id) + 1 + len(style):] if tid.count('-') > 1 else '')
-        fl.traders.append(dict(id=tid, style=style, name=name, units=[], weights={}, rebalances=[], sleeve=[]))
+        fl.traders.append(dict(id=tid, style=style, name=name, units=[], weights={}, rebalances=[], sleeve=[],
+                               calls=[]))
     if T == 0:
         return
     R = np.where(np.isfinite(fl.returns), fl.returns, 0.0)
@@ -337,10 +399,15 @@ def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.
     every, cap = fs.supervisor_every_days, fl.capital
     prev: list[Any] = [None] * N
     weights: list[dict[int, float]] = [{} for _ in range(N)]
+    M = _market_returns(fl, market or {}) if risk else None
+    kept, hedge, cost = [1.0] * N, [0.0] * N, [0.0] * N     # each trader's last risk decision and what it cost
     for t in range(T):
         if t > 0:
             for i in range(N):
-                U[i, t] = U[i, t - 1] * (1 + sum(w * R[s, t] for s, w in weights[i].items()))
+                r = sum(w * R[s, t] for s, w in weights[i].items())
+                if hedge[i]:
+                    r -= hedge[i] * ((float(M[t]) if np.isfinite(M[t]) else 0.0) + RC.FUNDING)
+                U[i, t] = U[i, t - 1] * (1 + r - cost[i])
             sleeves[:, t] = sleeves[:, t - 1] * (U[:, t] / U[:, t - 1])
         if t % every == 0:
             shares = _shares(U, t, fs)
@@ -352,6 +419,16 @@ def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.
             if policy:
                 w, reason = _obey(fl, t, w, reason, float(sleeves[:, t].sum()), policy,
                                   fund_start or fl.dates[0], fund_capital or fl.capital)
+            cost[i] = 0.0
+            if risk and fl.dates[t] >= risk.since:
+                c = _risk_call(fl, t, tr, w, U[i, :t + 1], sleeves[:, :t + 1].sum(axis=0), M, risk, policy, hedge[i])
+                size = c['invested'] * max(1.0, c['leverage'] or 0.0)
+                cost[i] = RC.COST * (size * abs(c['kept'] - kept[i]) + abs(c['hedge'] - hedge[i]))
+                kept[i], hedge[i] = c['kept'], c['hedge']
+                w = {s: x * kept[i] for s, x in w.items() if x * kept[i] > 0}
+                if c['action'] != 'hold':
+                    reason += f' Risk: {c["reason"]}'
+                tr['calls'].append((fl.dates[t], c))
             key = tuple(sorted((s, round(x, 6)) for s, x in w.items()))
             if key != prev[i]:
                 tr['rebalances'].append((fl.dates[t], dict(w), reason))
@@ -422,8 +499,11 @@ def _shares(U: np.ndarray, t: int, fs: FundSettings) -> list[float]:
 class Book:
     """Everything the fund API serves, computed once from the pool's records."""
 
-    def __init__(self, records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None):
+    def __init__(self, records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None,
+                 risk: Any = None, btc_close: tuple[dt.date, float] | None = None):
         self.fs, self.max_drawdown, self.policy = fs, max_drawdown, policy
+        self.risk, self.btc_close = risk, btc_close     # btc_close: BTC's price at the last close, if known
+        market = _market(records) if risk else {}
         self.floors: dict[str, _Floor] = {}
         for f in FLOORS:
             fl = _Floor(f, fs.capital(f), sorted((r for r in records if r.floor == f), key=lambda r: r.id))
@@ -434,7 +514,7 @@ class Book:
         capital = sum(fl.capital for fl in self.floors.values())
         for fl in self.floors.values():
             _matrices(fl, fs, max_drawdown, policy)
-            _run_floor(fl, fs, policy, self.start, capital)
+            _run_floor(fl, fs, policy, self.start, capital, risk, market)
         self._strategies: dict[str, dict] = {}
         self._traders: dict[str, dict] = {}
         for fl in self.floors.values():
@@ -576,6 +656,12 @@ class Book:
                     reason = f' {why}' if why else ''
                     out.append(dict(date=d, kind='rebalanced', key=f"rebalance:{tr['id']}:{d}",
                                     message=f"{tr['name']} {what}.{reason}"))
+                for c in self._changes(fl, tr):
+                    if c['action'] != 'hold' or c['back']:
+                        did = {'hold': 'went back to its full positions', 'cut': 'cut its positions',
+                               'hedge': f'hedged with a BTC short of ${c["hedge_usd"]:,.0f}'}[c['action']]
+                        out.append(dict(date=c['date'], kind='risk_call', key=f"risk:{tr['id']}:{c['date']}",
+                                        message=f"{tr['name']} {did}. {c['reason']}"))
             for d, shares in fl.supervision:
                 split = ', '.join(f'{names[i]} {x:.0%}' for i, x in enumerate(shares) if i in names)
                 out.append(dict(date=d, kind='capital_split', key=f'split:{fl.id}:{d}',
@@ -667,6 +753,93 @@ class Book:
         return dict(summary, equity=list(fl.equity), supervisor=self.supervisor_rule(fl), traders_list=traders,
                     leaderboard=[self._summary(x) for x in xs])
 
+    @staticmethod
+    def _call(fl: _Floor, tr: dict, d: dt.date, c: dict) -> dict:
+        return dict(c, date=d, trader_id=tr['id'], trader_name=tr['name'],
+                    hedge_usd=c['hedge'] * tr['sleeve'][fl.dates.index(d)])
+
+    def _changes(self, fl: _Floor, tr: dict) -> list[dict]:
+        """The closes at which a trader's decision differs from the one before, oldest first; `back` marks a
+        return to full positions."""
+        out, prev = [], None
+        for d, c in tr['calls']:
+            now = (c['action'], round(c['kept'], 2), round(c['hedge'], 2))
+            if now != prev:
+                out.append(dict(self._call(fl, tr, d, c), back=prev is not None and c['action'] == 'hold'))
+            prev = now
+        return out
+
+    def risk_calls(self, fid: str) -> dict | None:
+        """What each trader of a floor last decided about its risk and why, and the changes before it."""
+        fl = self.floors.get(fid)
+        if fl is None:
+            return None
+        now = [self._call(fl, tr, *tr['calls'][-1]) for tr in fl.traders if tr['calls']]
+        past = [c for tr in fl.traders for c in self._changes(fl, tr)]
+        past.sort(key=lambda c: (-c['date'].toordinal(), c['trader_id']))
+        name = FLOOR_NAMES[fid]
+        first = self.risk.since if self.risk else None
+        if not self.risk:
+            summary = f'The {name} traders are not making risk decisions.'
+        elif not now:
+            summary = (f'The {name} traders make their first risk decisions at the close of {first} (00:00 UTC the next '
+                       'day). Results before that are not changed.')
+        else:
+            count = {a: sum(1 for c in now if c['action'] == a and c['invested'] > 0) for a in ('hold', 'hedge', 'cut')}
+            idle = sum(1 for c in now if c['invested'] <= 0)
+            parts = [f'{n} {verb}' for n, verb in ((count['cut'], 'cut positions'), (count['hedge'], 'hedged'),
+                                                 (count['hold'], 'kept full positions'), (idle, 'held only cash')) if n]
+            summary = f'At the close of {now[0]["date"]}, of {len(now)} traders: ' + ', '.join(parts) + '.'
+        rules = RC.rules(self.risk.drawdown, self.risk.leverage) if self.risk else []
+        return dict(floor=fid, deciding=bool(self.risk), since=first, summary=summary, traders=now,
+                    history=past[:REBALANCES_SHOWN], rules=rules)
+
+    def hedge_usd(self, fid: str) -> float:
+        """The BTC the floor's traders are short as a hedge after the latest close."""
+        return sum(tr['calls'][-1][1]['hedge'] * tr['sleeve'][-1] for tr in self.floors[fid].traders if tr['calls'])
+
+    def floor_risk(self, fid: str, limits: dict, holding: Any = None) -> dict | None:
+        """What the floor holds, what that risks and what is hedged (exposure.py). `holding` is the live desk's
+        (live/desk.py): a strategy that decided at or after its last mark is shown with what it holds now. It is
+        read here, not kept in the book, so the book need not be rebuilt at every decision."""
+        fl = self.floors.get(fid)
+        if fl is None:
+            return None
+        held, decided = [], None
+        for s, r in enumerate(fl.records):
+            inside = [tr['sleeve'][-1] * tr['weights'][s] for tr in fl.traders if tr['sleeve'] and tr['weights'].get(s)]
+            if inside:
+                equity, positions = float(r.equity[-1][1]), r.positions
+                now_ = holding(r.id) if holding is not None else None
+                marked = dt.datetime.combine(_date(r.equity[-1][0]) + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+                if now_ is not None and now_[0] >= marked and now_[1] > 0:
+                    positions = X.desk_positions(now_[2], equity / now_[1])
+                    decided = now_[0] if decided is None else max(decided, now_[0])
+                held.append(X.Held(id=r.id, name=r.name, dollars=sum(inside), equity=equity,
+                                   positions=positions, traders=len(inside)))
+        now = fl.equity[-1][1] if fl.equity else fl.capital
+        out = X.floor_risk(FLOOR_NAMES[fid], now, max([fl.capital] + [v for _, v in fl.equity]), held,
+                           dict(limits, min_days=self.fs.min_days),
+                           fl.dates[-1] if fl.dates else None,
+                           hedges=any(r.family in X.HEDGED_FAMILIES for r in fl.records),
+                           short=self._hedge(fl), deciding=self.risk is not None)
+        return dict(out, decided_at=decided)
+
+    def _hedge(self, fl: _Floor) -> dict | None:
+        value = self.hedge_usd(fl.id)
+        if value <= 0:
+            return None
+        price = self.btc_close[1] if self.btc_close and self.btc_close[0] == fl.dates[-1] else None
+        opened = []
+        for tr in fl.traders:
+            if tr['calls'] and tr['calls'][-1][1]['hedge']:
+                k = len(tr['calls']) - 1
+                while k and tr['calls'][k - 1][1]['hedge']:
+                    k -= 1
+                opened.append(tr['calls'][k][0])
+        at = dt.datetime.combine(min(opened) + dt.timedelta(days=1), dt.time()).isoformat() + 'Z'
+        return dict(symbol=RC.SYMBOL, value=value, traders=len(opened), entry_time=at, mark_price=price)
+
     def fund_equity(self) -> list[tuple[dt.date, float]]:
         dates = sorted({d for fl in self.floors.values() for d, _ in fl.equity})
         out = []
@@ -702,5 +875,6 @@ class Book:
         return x['_created'] if x else None
 
 
-def build_book(records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None) -> Book:
-    return Book(records, fs, max_drawdown, policy)
+def build_book(records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None, risk: Any = None,
+               btc_close: tuple[dt.date, float] | None = None) -> Book:
+    return Book(records, fs, max_drawdown, policy, risk, btc_close)

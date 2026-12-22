@@ -114,7 +114,34 @@ def _cash_reasons(book) -> list[str]:
     return [k for k, _ in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
-def briefing(book, judge_days: int) -> dict:
+def _from_risks(risks: dict[str, dict], now: float) -> tuple[str, float, str]:
+    """Where the money is, from each floor's positions (exposure.py): the text, the share in positions and
+    the floor to link to."""
+    total = lambda k: sum(float(r.get(k) or 0.0) for r in risks.values())  # noqa: E731
+    in_market, waiting, cash, unknown = total('in_market'), total('waiting'), total('cash'), total('unknown')
+    share = in_market / now if now > 0 else 0.0
+    parts = []
+    if in_market >= 0.5:
+        parts.append(f'{_pct(share)} of the fund ({_usd(in_market)}) is in positions')
+    if waiting >= 0.5:
+        parts.append(f'{_usd(waiting)} is with strategies waiting for a signal')
+    if cash >= 0.5:
+        parts.append(f'{_usd(cash)} is with no strategy')
+    if unknown >= 0.5:
+        parts.append(f'{_usd(unknown)} is with strategies whose positions are not known yet')
+    head = ('; '.join(parts) + '.') if parts else f'All {_usd(now)} of the fund is in cash.'
+    head = head[0].upper() + head[1:]
+    busiest = max(risks, key=lambda f: (float(risks[f].get('in_market') or 0.0), f == 'directional'))
+    if in_market < 0.5 and unknown < 0.5:
+        rest = (f': {_usd(waiting)} with strategies waiting for a signal and {_usd(cash)} with no strategy.'
+                if waiting >= 0.5 else '; no trader has given it to a strategy.')
+        return f'All {_usd(now)} of the fund is in cash, so price moves cannot change it today' + rest, 0.0, \
+            f'/floors/{busiest}'
+    floors = ' '.join(r['summary'] for r in risks.values() if r.get('summary'))
+    return (head + (' ' + floors if floors else '')), share, f'/floors/{busiest}'
+
+
+def briefing(book, judge_days: int, risks: dict[str, dict] | None = None) -> dict:
     eq = book.fund_equity()
     capital = sum(fl.capital for fl in book.floors.values())
     if not eq:
@@ -134,6 +161,7 @@ def briefing(book, judge_days: int) -> dict:
 
     lines = []
     # where the money is
+    link = '/floors/directional'
     if not held:
         where = f'All {_usd(now)} of the fund is in cash: no trader holds a strategy yet.'
     elif not moving:
@@ -148,7 +176,9 @@ def briefing(book, judge_days: int) -> dict:
             rest.append(f'{_usd(idle_usd)} is with {_names(idle)}, out of the market right now (no move in '
                         f'{FLAT_DAYS} days)')
         where += ('The rest is cash: ' + '; '.join(rest) + '.') if rest else 'Nothing is idle.'
-    lines.append(dict(key='position', title='Where the money is', text=where, link='/floors/directional'))
+    if risks:
+        where, share, link = _from_risks(risks, now)
+    lines.append(dict(key='position', title='Where the money is', text=where, link=link))
 
     last = _last_change(book)
     if last:
@@ -197,11 +227,12 @@ def briefing(book, judge_days: int) -> dict:
 
     # how fresh
     lines.append(dict(key='freshness', title='How fresh this is',
-                      text=(f'These numbers are marked to the close of {_long_date(as_of)} (UTC). A day is added the '
-                            'morning after it closes, once Binance publishes it. Prices in the header move live; the '
-                            'fund\'s results do not.'), link='/events'))
+                      text=(f'These results are marked to the close of {_long_date(as_of)} (UTC); a day is added once '
+                            'Binance publishes its close, usually the next morning. Strategies trade at their own pace '
+                            'in between: the live strip, when the server has a price feed, estimates the fund at '
+                            'current prices.'), link='/events'))
 
     summary = (f'Paper fund, day {days}: '
-               + (f'{_pct(share)} in the market, the rest in cash' if held and moving else 'all in cash')
+               + (f'{_pct(share)} in the market, the rest in cash' if share > 0.005 else 'all in cash')
                + f'; {verb} ' + (f'{_usd(abs(pnl))} since it started.' if verb != 'flat at' else 'its starting capital.'))
     return dict(as_of=as_of, summary=summary, days=days, judge_days=judge_days, in_market_share=share, lines=lines)

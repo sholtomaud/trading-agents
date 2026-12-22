@@ -13,3 +13,7 @@
   display: grid;
   gap: 2px;
 }
+
+:host .sg-desk-facts {
+  margin-bottom: 16px;
+}
