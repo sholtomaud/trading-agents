@@ -227,7 +227,7 @@ the archive market).
   can differ until then.
 - `legs` are what the strategy holds, in dollars of its own $10,000 book. `equity` already includes each leg at
   its `ref_price`. Other parts of the server read them with `ctx.desk.positions(id)` (`None` before the first
-  decision, `[]` when flat); the live fund value uses them.
+  decision, `[]` when flat); the live fund value and the floor risk view use them (`decided_at` in `FloorRisk` says from when).
 - `live` is false on the recorded market: it decides to the end of the recording and stops.
 
 ### Live prices: `/ws/live`

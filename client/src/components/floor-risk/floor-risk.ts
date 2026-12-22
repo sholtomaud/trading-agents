@@ -1,7 +1,7 @@
 import type { FloorRisk } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import type { Loaded } from '../../services/api.ts';
-import { coinRows, limitText, positionRow, riskTiles, scenarioRows, stanceView } from '../../services/floor-risk-view.ts';
+import { asOfText, coinRows, limitText, positionRow, riskTiles, scenarioRows, stanceView } from '../../services/floor-risk-view.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import { glossaryAttrs } from '../../services/glossary.ts';
 import { tilesHtml } from '../pool-markup.ts';
@@ -37,7 +37,7 @@ export class FloorRiskPanel extends BaseComponent {
     const badge = this.querySelector('.fr-stance')!;
     badge.textContent = stance?.label ?? '';
     badge.className = `fr-stance ${stance?.tone ?? ''}`;
-    this.querySelector('.fr-asof')!.textContent = r?.as_of ? `Paper positions at the close of ${r.as_of}` : '';
+    this.querySelector('.fr-asof')!.textContent = r ? asOfText(r) : '';
     summary.textContent = r ? r.summary : 'What this floor holds could not be read. Retrying…';
     this.querySelector('.fr-body')!.innerHTML = r ? this.body(r) : '';
   }

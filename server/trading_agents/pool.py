@@ -450,7 +450,8 @@ class FundService:
         return self.book().floor(fid)
 
     def floor_risk(self, fid: str) -> dict | None:
-        return self.book().floor_risk(fid, self._risk_limits(fid))
+        desk = getattr(self.ctx, 'desk', None)
+        return self.book().floor_risk(fid, self._risk_limits(fid), desk.holding if desk is not None else None)
 
     def _risk_limits(self, fid: str) -> dict:
         """The [risk] limits for one floor, tightened by the directives in force now."""

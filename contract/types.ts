@@ -378,9 +378,11 @@ export interface FloorPrice {
   received_at: string;
 }
 
-/** What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py). */
+/** What a floor holds, what that puts at risk and how it is hedged (exposure.py): at the last daily close, or with the live desk on at each strategy's last decision since. */
 export interface FloorRisk {
   as_of: string | null;
+  /** The newest live decision counted here; null when everything is from the daily close */
+  decided_at?: string | null;
   /** The whole picture in plain words */
   summary: string;
   stance: "flat" | "hedged" | "partly_hedged" | "unhedged" | "unknown";
