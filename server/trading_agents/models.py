@@ -18,7 +18,7 @@ EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_
                     'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
                     'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared',
                     'strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
-                    'capital_split', 'gate_tuned', 'risk_call']
+                    'capital_split', 'gate_tuned', 'risk_call', 'settings_changed']
 FeedState = Literal['ok', 'lagging', 'down']
 
 
@@ -1225,6 +1225,48 @@ class DirectiveBreach(Model):
 class DirectiveState(Model):
     directives: list[Directive] = Field(description='Most recent first, revoked ones included')
     breaches: list[DirectiveBreach] = Field(description='Most recent first, at most 100')
+
+
+# -- settings the owner changes in the app (settings_form.py) ----------------------------------------
+
+SettingKind = Literal['money', 'number', 'integer', 'percent', 'boolean', 'choice', 'text', 'time']
+SettingValue = bool | float | str
+
+
+class SettingField(Model):
+    key: str
+    label: str
+    help: str
+    kind: SettingKind = Field(description='percent: 0 to 100; time: HH:MM, or empty')
+    value: SettingValue
+    suggested: SettingValue = Field(description='A sensible value to start from; it changes nothing until saved')
+    min: float | None
+    max: float | None
+    step: float | None
+    unit: str | None
+    options: list[str] = Field(description='What a choice may be')
+    restart: bool = Field(description='Takes effect when the app restarts')
+
+
+class SettingGroup(Model):
+    """One form."""
+    key: str
+    title: str
+    help: str
+    applies: str = Field(description='When a saved change takes effect')
+    saved_at: dt.datetime | None = Field(description='Null: never saved here, so the .ini or its defaults hold')
+    needs_restart: bool = Field(description='A saved change waits for a restart')
+    fields: list[SettingField]
+
+
+class SettingsState(Model):
+    """GET /api/settings: the settings forms."""
+    groups: list[SettingGroup]
+
+
+class SettingsIn(Model):
+    """POST /api/settings/{group}: the values to change; the others keep theirs."""
+    values: dict[str, Any]
 
 
 class GlossaryEntry(Model):

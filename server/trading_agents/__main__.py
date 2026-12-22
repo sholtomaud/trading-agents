@@ -14,6 +14,7 @@ from .live.desk import make_desk, run_desk
 from .livefeed import run_live
 from .ceo.service import run_ceo
 from .pool import run_fund
+from .settings_form import overlay
 from .source import RunDirSource
 
 STORE_FILE = 'trading_agents.sqlite3'
@@ -45,8 +46,9 @@ def _wire_lab(app, lab) -> None:
 
 def build(settings: config.Settings):
     feed = make_feed(settings)
-    pool = make_pool(settings)
-    lab = make_lab(settings, pool)
+    saved = overlay(settings)   # the lab is built before the app: read what the settings forms saved
+    pool = make_pool(saved)
+    lab = make_lab(saved, pool)
     feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk) + ((pool.run,) if pool is not None else ())
     if lab is not None and pool is not None:
         feeds += (lab.run,)

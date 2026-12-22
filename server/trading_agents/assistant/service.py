@@ -18,14 +18,14 @@ from . import tools as TL
 
 log = logging.getLogger(__name__)
 
-DISABLED_REASON = ('Set [assistant] enabled = true and give the server a Claude credential: run `ant auth login`, '
+DISABLED_REASON = ('Turn the assistant on in Settings (CEO, Settings) and give the server a Claude credential: run `ant auth login`, '
                    'or set ANTHROPIC_API_KEY.')
 FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 REFUSED = "The model declined to answer that. Try asking it another way, or look it up on the page."
 BUDGET = ("The assistant is paused: this month's token and compute spend has reached the cost_budget directive. "
           'Raise or revoke the budget on the Directives page to turn it back on.')
 LIMIT = ('I stopped after {n} steps without a final answer. Ask a narrower question, or raise '
-         '[assistant] max_iterations.')
+         'its steps per question in Settings.')
 
 
 def _utcnow() -> dt.datetime:
@@ -63,10 +63,13 @@ class AssistantService:
     def __init__(self, ctx: Any, client_factory: Callable[[], Any] | None = None,
                  clock: Callable[[], dt.datetime] | None = None):
         self.ctx = ctx
-        self.settings = ctx.settings.assistant
         self.client_factory = client_factory or default_client
         self.clock = clock or _utcnow
         self._client = None
+
+    @property
+    def settings(self):
+        return self.ctx.settings.assistant
 
     # -- state
 

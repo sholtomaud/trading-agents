@@ -5,3 +5,5 @@ export const EMPTY_URL = 'http://127.0.0.1:8782';
 export const LIVE_URL = 'http://127.0.0.1:8783';
 /** The lab's Trainees pages: a lab run from fixtures before the server starts (lab.ini), not training. */
 export const LAB_URL = 'http://127.0.0.1:8784';
+/** The golden fixtures with data of its own, for the tests that save settings (settings.ini). */
+export const SETTINGS_URL = 'http://127.0.0.1:8785';

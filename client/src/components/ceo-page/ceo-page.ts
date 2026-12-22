@@ -15,6 +15,7 @@ import {
 import { escapeHtml as e, formatEventTime } from '../../services/format.ts';
 import { glossaryAttrs } from '../../services/glossary.ts';
 import { rankFloors } from '../../services/pool-view.ts';
+import { settingsLinks } from '../../services/settings-form.ts';
 import { messageHtml } from '../pool-markup.ts';
 import '../fund-briefing/fund-briefing.ts';
 import '../live-fund/live-fund.ts';
@@ -140,7 +141,7 @@ function indicatorHtml(v: IndicatorView): string {
     <div class="head-row"><span class="label" id="${id}"${glossaryAttrs(v.glossary)}>${e(v.label)}</span>
       <span class="status">${e(v.statusLabel)}</span>${v.paper ? '<span class="badge paper" title="Rests on paper trading income, not real money">paper</span>' : ''}</div>
     <div class="value${v.valueText === 'unknown' ? ' unknown' : ''}" data-testid="value">${e(v.valueText)}${arrow}</div>
-    <p class="detail">${e(v.detail)}</p>
+    <p class="detail">${settingsLinks(v.detail)}</p>
     <a class="more" href="${e(v.link)}">Drill down<span class="sr"> into ${e(v.label)}</span> →</a>
   </div>`;
 }

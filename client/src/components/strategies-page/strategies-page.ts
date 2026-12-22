@@ -140,7 +140,7 @@ export class StrategiesPage extends BaseComponent {
         `<strong>Why ${total === 1 ? 'one strategy' : `${total.toLocaleString('en-US')} strategies`}?</strong> ` +
         `Only candidates that pass the gate become strategies (test-window Sharpe, trades and beating buy-and-hold, after full costs). ` +
         (this.candidates === 0
-          ? `The lab has not scored any candidates yet, so nothing new can join: check that [lab] and [compute] are enabled in the server's config.ini.`
+          ? `The lab has not scored any candidates yet, so nothing new can join: check that the lab is on in <a href="/ceo/settings?form=lab">Settings</a>.`
           : `The lab has scored <a href="/strategies/candidates">${this.candidates.toLocaleString('en-US')} candidates</a> so far; ` +
             `browse them, with their parameters, under Lab candidates.`);
     }

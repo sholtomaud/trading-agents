@@ -7,6 +7,7 @@
     runway_runs   every runway forecast, with the fund day it was run on
     snapshots     the headline's indicator values, one row per UTC day (for the trend arrows)
     meter         metered real costs (LLM tokens, compute), one row per charge
+    settings      what the settings forms saved (settings_form.py): one row per save, never edited
     meta          key/value
 """
 from __future__ import annotations
@@ -33,6 +34,8 @@ CREATE TABLE IF NOT EXISTS runway_runs (
 CREATE TABLE IF NOT EXISTS snapshots (day TEXT PRIMARY KEY, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meter (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, usd REAL NOT NULL, what TEXT);
+CREATE TABLE IF NOT EXISTS settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, saved_at TEXT NOT NULL, grp TEXT NOT NULL, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -106,6 +109,16 @@ class CeoStore:
     def charges(self) -> list[dict]:
         return [dict(ts=parse_ts(r['ts']), kind=r['kind'], usd=r['usd'], what=r['what'])
                 for r in self.rows('SELECT * FROM meter ORDER BY id')]
+
+    # -- settings
+
+    def save_settings(self, ts: dt.datetime, group: str, values: dict) -> None:
+        self.execute('INSERT INTO settings (saved_at, grp, doc) VALUES (?, ?, ?)', (iso(ts), group, json.dumps(values)),
+                     bump=True)
+
+    def settings_rows(self) -> list[dict]:
+        return [dict(id=r['id'], saved_at=parse_ts(r['saved_at']), group=r['grp'], values=json.loads(r['doc']))
+                for r in self.rows('SELECT * FROM settings ORDER BY id')]
 
     # -- meta
 

@@ -62,9 +62,8 @@ def _runway(t, f: dict | None, s: CeoSettings) -> dict:
     detail = (f'{f["p_close_12m"]:.0%} chance of closing within 12 months; {f["evidence_days"]} forward paper days '
               'behind the forecast.')
     if not t.configured:
-        return _ind('runway', med, NO_COSTS, 'No monthly costs (people, hosting, data) are entered in the server\'s '
-                    '[costs] settings, so there is nothing to run out of money on and no runway to show. It appears '
-                    'once they are entered.', 'unknown', status_text='Needs costs')
+        return _ind('runway', med, NO_COSTS, 'No monthly costs (people, hosting, data) are entered in [costs], so '
+                    'there is nothing to run out of money on and no runway to show. It appears once they are entered.', 'unknown', status_text='Needs costs')
     p = f['p_close_12m']
     if p > s.p_close_12m_critical or (med is not None and med < s.runway_critical_months):
         status = 'critical'

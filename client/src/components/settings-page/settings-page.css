@@ -1,0 +1,137 @@
+:host form {
+  display: grid;
+  gap: 14px;
+}
+
+:host .panel .lead {
+  margin-bottom: 0;
+}
+
+:host .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px 20px;
+}
+
+:host .field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+
+:host .field label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:host .field.check label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 35px;
+}
+
+:host .entry {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+:host .entry input,
+:host .entry select {
+  flex: 0 1 130px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+:host .entry input[type='text'] {
+  flex: 1 1 auto;
+}
+
+:host input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+:host .entry [aria-invalid='true'] {
+  border-color: var(--down);
+}
+
+:host .unit,
+:host .help {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:host .err {
+  color: var(--down);
+  font-size: 12px;
+}
+
+:host .err:empty,
+:host .restart[hidden] {
+  display: none;
+}
+
+:host .restart {
+  margin: 0;
+}
+
+:host .saved {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+:host .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+}
+
+:host button {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+:host button:hover {
+  border-color: var(--muted);
+}
+
+:host button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06121f;
+  font-weight: 650;
+}
+
+:host button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+:host .form-message.error {
+  color: var(--down);
+}
+
+:host .form-message.ok {
+  color: var(--up);
+}

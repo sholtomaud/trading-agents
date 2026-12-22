@@ -258,15 +258,19 @@ class Policy:
     prior_days: float = 30.0          # the runway's sceptical prior, for long_hold
     prior_vol_annual: float = 0.6
     prior_edge_annual: float = 0.5
+    # What the settings forms saved (settings_form.py): [(first UTC day, {name: value})], oldest first and
+    # starting with the .ini's values at date.min. Empty: nothing was saved, and the values above hold throughout.
+    steps: list[tuple[dt.date, dict[str, float]]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.key = (json.dumps([(d['id'], d['type'], d['scope_kind'], d['scope_id'], d['params'], iso(d['issued_at']),
                                  iso(d.get('revoked_at')), iso(d.get('expires_at'))) for d in self.directives],
                                sort_keys=True), self.fixed_daily, self.monthly_costs,
-                    self.prior_days, self.prior_vol_annual, self.prior_edge_annual)
+                    self.prior_days, self.prior_vol_annual, self.prior_edge_annual,
+                    tuple((d, tuple(sorted(v.items()))) for d, v in self.steps))
 
     def __bool__(self) -> bool:
-        return bool(self.directives)
+        return bool(self.directives or self.steps)
 
     def in_force_at(self, t: str, at: dt.datetime) -> list[dict]:
         return [d for d in self.directives if d['type'] == t and d['issued_at'] <= at
@@ -315,7 +319,21 @@ class Policy:
 
     def costs_through(self, start: dt.date, d: dt.date) -> float:
         """Fixed costs charged from the fund's first day to day d: one day's worth per day after the first."""
-        return self.fixed_daily * max(0, (d - start).days)
+        if not self.steps:
+            return self.fixed_daily * max(0, (d - start).days)
+        total, first, last = 0.0, start.toordinal() + 1, d.toordinal()
+        for i, (day, v) in enumerate(self.steps):
+            end = self.steps[i + 1][0].toordinal() - 1 if i + 1 < len(self.steps) else last
+            total += v['fixed_daily'] * max(0, min(end, last) - max(day.toordinal(), first) + 1)
+        return total
+
+    def monthly_at(self, d: dt.date) -> float:
+        """Operating costs per month as they stood on day d."""
+        return self.setting('monthly_costs', d, self.monthly_costs)
+
+    def setting(self, name: str, d: dt.date, default: float) -> float:
+        """A setting as it stood on day d, or `default` when no settings form was ever saved."""
+        return next((v[name] for day, v in reversed(self.steps) if day <= d), default)
 
     def long_holds(self, floor: str, sid: str, d: dt.date) -> list[dict]:
         return [x for x in self.in_force('long_hold', d) if self.applies(x, floor, None, sid)]

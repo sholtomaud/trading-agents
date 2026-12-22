@@ -543,7 +543,8 @@
               "rebalanced",
               "capital_split",
               "gate_tuned",
-              "risk_call"
+              "risk_call",
+              "settings_changed"
             ],
             "title": "Kind",
             "type": "string"

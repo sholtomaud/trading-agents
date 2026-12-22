@@ -321,7 +321,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call" | "settings_changed";
   trial_id: string | null;
   message: string;
 }
@@ -1276,6 +1276,49 @@ export interface RunwayHistory {
   latest: RunwayForecast | null;
   /** Earlier nightly forecasts, most recent first, at most 60 (their band lists are empty) */
   history: RunwayForecast[];
+}
+
+export interface SettingField {
+  key: string;
+  label: string;
+  help: string;
+  /** percent: 0 to 100; time: HH:MM, or empty */
+  kind: "money" | "number" | "integer" | "percent" | "boolean" | "choice" | "text" | "time";
+  value: boolean | number | string;
+  /** A sensible value to start from; it changes nothing until saved */
+  suggested: boolean | number | string;
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  unit: string | null;
+  /** What a choice may be */
+  options: string[];
+  /** Takes effect when the app restarts */
+  restart: boolean;
+}
+
+/** One form. */
+export interface SettingGroup {
+  key: string;
+  title: string;
+  help: string;
+  /** When a saved change takes effect */
+  applies: string;
+  /** Null: never saved here, so the .ini or its defaults hold */
+  saved_at: string | null;
+  /** A saved change waits for a restart */
+  needs_restart: boolean;
+  fields: SettingField[];
+}
+
+/** POST /api/settings/{group}: the values to change; the others keep theirs. */
+export interface SettingsIn {
+  values: Record<string, unknown>;
+}
+
+/** GET /api/settings: the settings forms. */
+export interface SettingsState {
+  groups: SettingGroup[];
 }
 
 export interface SnapshotData {

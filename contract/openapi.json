@@ -1458,6 +1458,81 @@
         }
       }
     },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Settings",
+        "description": "The settings the owner can change in the app, as forms: each value, a suggested one and its limits.",
+        "operationId": "get_settings_api_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/{group}": {
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Post Settings",
+        "description": "Save one form. Costs and risk limits count from today; earlier days keep the values they had.",
+        "operationId": "post_settings_api_settings__group__post",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingGroup"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/glossary": {
       "get": {
         "tags": [
@@ -3395,7 +3470,8 @@
               "rebalanced",
               "capital_split",
               "gate_tuned",
-              "risk_call"
+              "risk_call",
+              "settings_changed"
             ],
             "title": "Kind"
           },
@@ -8226,6 +8302,229 @@
           "history"
         ],
         "title": "RunwayHistory"
+      },
+      "SettingField": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "money",
+              "number",
+              "integer",
+              "percent",
+              "boolean",
+              "choice",
+              "text",
+              "time"
+            ],
+            "title": "Kind",
+            "description": "percent: 0 to 100; time: HH:MM, or empty"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Suggested",
+            "description": "A sensible value to start from; it changes nothing until saved"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "What a choice may be"
+          },
+          "restart": {
+            "type": "boolean",
+            "title": "Restart",
+            "description": "Takes effect when the app restarts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "help",
+          "kind",
+          "value",
+          "suggested",
+          "min",
+          "max",
+          "step",
+          "unit",
+          "options",
+          "restart"
+        ],
+        "title": "SettingField"
+      },
+      "SettingGroup": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "applies": {
+            "type": "string",
+            "title": "Applies",
+            "description": "When a saved change takes effect"
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At",
+            "description": "Null: never saved here, so the .ini or its defaults hold"
+          },
+          "needs_restart": {
+            "type": "boolean",
+            "title": "Needs Restart",
+            "description": "A saved change waits for a restart"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SettingField"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "help",
+          "applies",
+          "saved_at",
+          "needs_restart",
+          "fields"
+        ],
+        "title": "SettingGroup",
+        "description": "One form."
+      },
+      "SettingsIn": {
+        "properties": {
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "title": "SettingsIn",
+        "description": "POST /api/settings/{group}: the values to change; the others keep theirs."
+      },
+      "SettingsState": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SettingGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "SettingsState",
+        "description": "GET /api/settings: the settings forms."
       },
       "SnapshotData": {
         "properties": {
