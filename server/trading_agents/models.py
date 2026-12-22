@@ -770,6 +770,70 @@ class FloorSummary(Model):
     spark: list[float]
 
 
+class HeldPosition(Model):
+    """One leg a floor holds through one strategy, at the last daily close."""
+    strategy_id: str
+    strategy_name: str
+    traders: int = Field(description='Traders on the floor holding this strategy')
+    symbol: str
+    market: Literal['spot', 'perp']
+    side: Literal['long', 'short']
+    value: float = Field(description='The floor\'s share of the position, USD')
+    share: float = Field(description='Value over the floor\'s equity; above 1 is leveraged')
+    entry_time: str
+    entry_price: float | None
+    mark_price: float | None = Field(description='Price at the last daily close, where the run gives it')
+    hedged: bool = Field(description='The same strategy also holds the other side of this coin')
+
+
+class CoinExposure(Model):
+    symbol: str
+    long: float
+    short: float
+    net: float
+    hedged: float = Field(description='Long matched by a short of the same strategy, USD')
+    offset: float = Field(description='Long matched only by a different strategy\'s short, USD; not a hedge')
+
+
+class RiskScenario(Model):
+    """Arithmetic on the positions held now, not a forecast."""
+    key: Literal['fall', 'rise', 'gap']
+    label: str
+    pnl: float = Field(description='What the floor would gain or lose, USD')
+    share: float = Field(description='The same over the floor\'s equity')
+
+
+class FloorLimit(Model):
+    key: Literal['drawdown', 'leverage']
+    label: str
+    value: float
+    limit: float
+    enforced: bool = Field(description='False: watched only; nothing is sold when it is passed')
+
+
+class FloorRisk(Model):
+    """What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."""
+    as_of: dt.date | None
+    summary: str = Field(description='The whole picture in plain words')
+    stance: Literal['flat', 'hedged', 'partly_hedged', 'unhedged', 'unknown']
+    equity: float
+    in_market: float = Field(description='Equity given to strategies holding a position, USD')
+    waiting: float = Field(description='Equity given to strategies holding nothing now, USD')
+    cash: float = Field(description='Equity given to no strategy, USD')
+    unknown: float = Field(description='Equity given to strategies whose positions are not known, USD')
+    gross: float = Field(description='Longs plus shorts, USD')
+    net: float = Field(description='Longs minus shorts, USD')
+    leverage: float = Field(description='Gross over equity')
+    hedged_share: float | None = Field(description='Share of gross exposure hedged, 0 to 1; null without positions')
+    positions: list[HeldPosition] = Field(description='Largest first')
+    coins: list[CoinExposure]
+    scenarios: list[RiskScenario]
+    hedging: str = Field(description='How the floor hedges, or that it does not')
+    remaining: list[str] = Field(description='What a hedge here does not cover')
+    controls: list[str] = Field(description='Rules that act by themselves to limit losses')
+    limits: list[FloorLimit]
+
+
 class FloorDetail(FloorSummary):
     equity: list[EquityPoint]
     supervisor: SupervisorRule
@@ -854,6 +918,66 @@ class Fund(Model):
     tuning: list[GateSetting]
     judge_days: int = Field(90, description='Forward days before the fund\'s Sharpe is shown as meaningful')
     briefing: Briefing | None = Field(None, description='The fund in plain words')
+
+
+class DeskLeg(Model):
+    """One thing a strategy holds, in dollars of its own $10,000 paper book, at its last decision."""
+    strategy_id: str
+    floor: str
+    symbol: str
+    market: Literal['spot', 'perp']
+    side: Literal['long', 'short']
+    units: float
+    notional: float
+    share: float = Field(description='Value over the strategy\'s equity; above 1 with leverage')
+    entry_time: str
+    entry_price: float
+    mark_price: float
+    ref_price: float = Field(description='The price at which `equity` already includes this leg')
+    spot_ref_price: float | None = Field(description='For a perp leg: spot at the same close, when known')
+    as_of: str
+
+
+class DeskStrategy(Model):
+    """A strategy on the live desk. It decides at the close of its own bars, whatever their size."""
+    id: str
+    name: str
+    floor: str
+    family: str
+    status: Literal['holding', 'flat', 'waiting']
+    reason: str | None = Field(description='While waiting: what for')
+    interval: str | None = Field(description='Its bar: 1h, 4h, 1d, ...')
+    cadence: str | None = Field(description='The same in words: every 4 hours')
+    last_decision_at: dt.datetime | None
+    next_decision_at: dt.datetime | None
+    late: bool = Field(description='The next decision is overdue: its prices have not arrived')
+    equity: float | None = Field(description='Of its own paper book at the last decision; an estimate until the daily mark')
+    legs: list[DeskLeg]
+    trade_count: int
+
+
+class DeskTrade(Model):
+    symbol: str
+    side: str
+    entry_at: dt.datetime
+    exit_at: dt.datetime | None
+    entry_price: float
+    exit_price: float | None
+    notional: float
+    pnl: float | None
+    exposure_after: float | None = Field(default=None, description='For a strategy that rebalances: the share invested after this trade')
+    recorded_at: dt.datetime = Field(description='When the desk recorded it; later than the trade if the server was off')
+
+
+class DeskDetail(DeskStrategy):
+    live: bool = Field(description='False on recorded data')
+    trades: list[DeskTrade] = Field(description='Newest first')
+
+
+class Desk(Model):
+    enabled: bool
+    live: bool
+    strategies: list[DeskStrategy]
 
 
 class TickerItem(Model):

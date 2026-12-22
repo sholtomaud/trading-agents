@@ -836,6 +836,49 @@
         }
       }
     },
+    "/api/floors/{floor_id}/risk": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floor Risk",
+        "description": "What one floor holds at the last daily close, what that puts at risk, how it is hedged (or that it is\nnot), and the limits it is watched against.",
+        "operationId": "get_floor_risk_api_floors__floor_id__risk_get",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Floor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorRisk"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strategies": {
       "get": {
         "tags": [
@@ -976,6 +1019,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Strategy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/desk/strategies": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Desk",
+        "description": "The live desk: when each strategy last decided and decides next, and what it holds. Paper only; official\nmarks and ranks come from the daily replay.",
+        "operationId": "get_desk_api_desk_strategies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Desk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/desk/strategies/{strategy_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Desk Strategy",
+        "description": "One strategy on the live desk, with its newest recorded trades.",
+        "operationId": "get_desk_strategy_api_desk_strategies__strategy_id__get",
+        "parameters": [
+          {
+            "name": "strategy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Strategy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskDetail"
                 }
               }
             }
@@ -2270,6 +2378,46 @@
         ],
         "title": "CashFlowPoint"
       },
+      "CoinExposure": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "long": {
+            "type": "number",
+            "title": "Long"
+          },
+          "short": {
+            "type": "number",
+            "title": "Short"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "hedged": {
+            "type": "number",
+            "title": "Hedged",
+            "description": "Long matched by a short of the same strategy, USD"
+          },
+          "offset": {
+            "type": "number",
+            "title": "Offset",
+            "description": "Long matched only by a different strategy's short, USD; not a hedge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "long",
+          "short",
+          "net",
+          "hedged",
+          "offset"
+        ],
+        "title": "CoinExposure"
+      },
       "CostLine": {
         "properties": {
           "kind": {
@@ -2320,6 +2468,506 @@
           "source"
         ],
         "title": "CostLine"
+      },
+      "Desk": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/DeskStrategy"
+            },
+            "type": "array",
+            "title": "Strategies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "live",
+          "strategies"
+        ],
+        "title": "Desk"
+      },
+      "DeskDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "flat",
+              "waiting"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "While waiting: what for"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval",
+            "description": "Its bar: 1h, 4h, 1d, ..."
+          },
+          "cadence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence",
+            "description": "The same in words: every 4 hours"
+          },
+          "last_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Decision At"
+          },
+          "next_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Decision At"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "The next decision is overdue: its prices have not arrived"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Of its own paper book at the last decision; an estimate until the daily mark"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/DeskLeg"
+            },
+            "type": "array",
+            "title": "Legs"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "description": "False on recorded data"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/DeskTrade"
+            },
+            "type": "array",
+            "title": "Trades",
+            "description": "Newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "status",
+          "reason",
+          "interval",
+          "cadence",
+          "last_decision_at",
+          "next_decision_at",
+          "late",
+          "equity",
+          "legs",
+          "trade_count",
+          "live",
+          "trades"
+        ],
+        "title": "DeskDetail"
+      },
+      "DeskLeg": {
+        "properties": {
+          "strategy_id": {
+            "type": "string",
+            "title": "Strategy Id"
+          },
+          "floor": {
+            "type": "string",
+            "title": "Floor"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "spot",
+              "perp"
+            ],
+            "title": "Market"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "notional": {
+            "type": "number",
+            "title": "Notional"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Value over the strategy's equity; above 1 with leverage"
+          },
+          "entry_time": {
+            "type": "string",
+            "title": "Entry Time"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "mark_price": {
+            "type": "number",
+            "title": "Mark Price"
+          },
+          "ref_price": {
+            "type": "number",
+            "title": "Ref Price",
+            "description": "The price at which `equity` already includes this leg"
+          },
+          "spot_ref_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot Ref Price",
+            "description": "For a perp leg: spot at the same close, when known"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_id",
+          "floor",
+          "symbol",
+          "market",
+          "side",
+          "units",
+          "notional",
+          "share",
+          "entry_time",
+          "entry_price",
+          "mark_price",
+          "ref_price",
+          "spot_ref_price",
+          "as_of"
+        ],
+        "title": "DeskLeg",
+        "description": "One thing a strategy holds, in dollars of its own $10,000 paper book, at its last decision."
+      },
+      "DeskStrategy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "flat",
+              "waiting"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "While waiting: what for"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval",
+            "description": "Its bar: 1h, 4h, 1d, ..."
+          },
+          "cadence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence",
+            "description": "The same in words: every 4 hours"
+          },
+          "last_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Decision At"
+          },
+          "next_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Decision At"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "The next decision is overdue: its prices have not arrived"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Of its own paper book at the last decision; an estimate until the daily mark"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/DeskLeg"
+            },
+            "type": "array",
+            "title": "Legs"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "status",
+          "reason",
+          "interval",
+          "cadence",
+          "last_decision_at",
+          "next_decision_at",
+          "late",
+          "equity",
+          "legs",
+          "trade_count"
+        ],
+        "title": "DeskStrategy",
+        "description": "A strategy on the live desk. It decides at the close of its own bars, whatever their size."
+      },
+      "DeskTrade": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "entry_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Entry At"
+          },
+          "exit_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit At"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "notional": {
+            "type": "number",
+            "title": "Notional"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          },
+          "exposure_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure After",
+            "description": "For a strategy that rebalances: the share invested after this trade"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "When the desk recorded it; later than the trade if the server was off"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "side",
+          "entry_at",
+          "exit_at",
+          "entry_price",
+          "exit_price",
+          "notional",
+          "pnl",
+          "exposure_after",
+          "recorded_at"
+        ],
+        "title": "DeskTrade"
       },
       "Directive": {
         "properties": {
@@ -2939,6 +3587,44 @@
         ],
         "title": "FloorDetail"
       },
+      "FloorLimit": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "drawdown",
+              "leverage"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit"
+          },
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced",
+            "description": "False: watched only; nothing is sold when it is passed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value",
+          "limit",
+          "enforced"
+        ],
+        "title": "FloorLimit"
+      },
       "FloorPosition": {
         "properties": {
           "trial_id": {
@@ -3091,6 +3777,163 @@
           "received_at"
         ],
         "title": "FloorPrice"
+      },
+      "FloorRisk": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "The whole picture in plain words"
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "flat",
+              "hedged",
+              "partly_hedged",
+              "unhedged",
+              "unknown"
+            ],
+            "title": "Stance"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          },
+          "in_market": {
+            "type": "number",
+            "title": "In Market",
+            "description": "Equity given to strategies holding a position, USD"
+          },
+          "waiting": {
+            "type": "number",
+            "title": "Waiting",
+            "description": "Equity given to strategies holding nothing now, USD"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Equity given to no strategy, USD"
+          },
+          "unknown": {
+            "type": "number",
+            "title": "Unknown",
+            "description": "Equity given to strategies whose positions are not known, USD"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross",
+            "description": "Longs plus shorts, USD"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "Longs minus shorts, USD"
+          },
+          "leverage": {
+            "type": "number",
+            "title": "Leverage",
+            "description": "Gross over equity"
+          },
+          "hedged_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hedged Share",
+            "description": "Share of gross exposure hedged, 0 to 1; null without positions"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/HeldPosition"
+            },
+            "type": "array",
+            "title": "Positions",
+            "description": "Largest first"
+          },
+          "coins": {
+            "items": {
+              "$ref": "#/components/schemas/CoinExposure"
+            },
+            "type": "array",
+            "title": "Coins"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/RiskScenario"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "hedging": {
+            "type": "string",
+            "title": "Hedging",
+            "description": "How the floor hedges, or that it does not"
+          },
+          "remaining": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remaining",
+            "description": "What a hedge here does not cover"
+          },
+          "controls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Controls",
+            "description": "Rules that act by themselves to limit losses"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/FloorLimit"
+            },
+            "type": "array",
+            "title": "Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "summary",
+          "stance",
+          "equity",
+          "in_market",
+          "waiting",
+          "cash",
+          "unknown",
+          "gross",
+          "net",
+          "leverage",
+          "hedged_share",
+          "positions",
+          "coins",
+          "scenarios",
+          "hedging",
+          "remaining",
+          "controls",
+          "limits"
+        ],
+        "title": "FloorRisk",
+        "description": "What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."
       },
       "FloorSnapshot": {
         "properties": {
@@ -3816,6 +4659,102 @@
         ],
         "title": "HeartbeatMessage",
         "type": "object"
+      },
+      "HeldPosition": {
+        "properties": {
+          "strategy_id": {
+            "type": "string",
+            "title": "Strategy Id"
+          },
+          "strategy_name": {
+            "type": "string",
+            "title": "Strategy Name"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders",
+            "description": "Traders on the floor holding this strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "spot",
+              "perp"
+            ],
+            "title": "Market"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "The floor's share of the position, USD"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Value over the floor's equity; above 1 is leveraged"
+          },
+          "entry_time": {
+            "type": "string",
+            "title": "Entry Time"
+          },
+          "entry_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Price"
+          },
+          "mark_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Price",
+            "description": "Price at the last daily close, where the run gives it"
+          },
+          "hedged": {
+            "type": "boolean",
+            "title": "Hedged",
+            "description": "The same strategy also holds the other side of this coin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_id",
+          "strategy_name",
+          "traders",
+          "symbol",
+          "market",
+          "side",
+          "value",
+          "share",
+          "entry_time",
+          "entry_price",
+          "mark_price",
+          "hedged"
+        ],
+        "title": "HeldPosition",
+        "description": "One leg a floor holds through one strategy, at the last daily close."
       },
       "Holding": {
         "properties": {
@@ -6874,6 +7813,42 @@
           "max_floor_drawdown"
         ],
         "title": "RiskLimits"
+      },
+      "RiskScenario": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "fall",
+              "rise",
+              "gap"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl",
+            "description": "What the floor would gain or lose, USD"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "The same over the floor's equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "pnl",
+          "share"
+        ],
+        "title": "RiskScenario",
+        "description": "Arithmetic on the positions held now, not a forecast."
       },
       "RunwayBandPoint": {
         "properties": {

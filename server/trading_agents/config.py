@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 DATA_MODES = ('stub', 'store')
 MARKETS = ('archive', 'fixtures')
 FEEDS = ('binance', 'fake', 'none')
+DESK_MODES = ('auto', 'true', 'false')
 
 SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_ROOT = os.path.dirname(SERVER_DIR)
@@ -22,6 +23,7 @@ DEFAULTS = {
              'refresh_seconds': '3600', 'cutoff': '', 'universe_size': '50', 'cache_max_gb': '20'},
     'feed': {'kind': 'none', 'ticker_symbols': ', '.join(
         s + 'USDT' for s in ('BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'TRX', 'TON', 'DOT'))},
+    'desk': {'enabled': 'auto'},
     'dev': {'market_controls': 'false'},
     'risk': {'max_gross_leverage': '3.0', 'max_trial_drawdown': '0.2', 'max_floor_drawdown': '0.1'},
     'compute': {'enabled': 'false', 'max_workers': '0', 'min_cpu_headroom': '0.25', 'min_mem_headroom': '0.2',
@@ -521,6 +523,7 @@ class Settings:
     data_dir: str = os.path.join(REPO_ROOT, 'var')
     runs_dir: str = os.path.join(REPO_ROOT, 'fixtures', 'golden')
     feed: str = 'none'
+    desk: str = 'auto'                    # [desk] enabled: the live desk (live/desk.py)
     data_mode: str = 'stub'
     market: str = 'archive'
     refresh_seconds: float = 3600.0
@@ -539,6 +542,13 @@ class Settings:
     assistant: AssistantSettings = field(default_factory=AssistantSettings)
     ticker_symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['feed']['ticker_symbols'].split(','))
     extra: dict = field(default_factory=dict)
+
+    @property
+    def desk_on(self) -> bool:
+        """Whether strategies trade as the market does. auto: when live prices are on and the server keeps a store."""
+        if self.desk == 'auto':
+            return self.feed == 'binance' and self.market == 'archive' and self.data_mode == 'store'
+        return self.desk == 'true'
 
     @property
     def fund_db(self) -> str:
@@ -584,6 +594,9 @@ def load(path: str | None = None) -> Settings:
     feed = cp.get('feed', 'kind').strip().lower()
     if feed not in FEEDS:
         raise ValueError(f'[feed] kind = {feed!r}: expected one of {", ".join(FEEDS)}')
+    desk = cp.get('desk', 'enabled').strip().lower()
+    if desk not in DESK_MODES:
+        raise ValueError(f'[desk] enabled = {desk!r}: expected one of {", ".join(DESK_MODES)}')
     cutoff = cp.get('data', 'cutoff').strip()
     dev_market = cp.getboolean('dev', 'market_controls')
     if (cutoff or dev_market) and market != 'fixtures':
@@ -621,6 +634,7 @@ def load(path: str | None = None) -> Settings:
         data_dir=resolve(cp.get('data', 'dir')),
         runs_dir=resolve(cp.get('data', 'runs_dir')),
         feed=feed,
+        desk=desk,
         data_mode=mode,
         market=market,
         refresh_seconds=cp.getfloat('data', 'refresh_seconds'),

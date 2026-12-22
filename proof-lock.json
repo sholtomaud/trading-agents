@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "5dbe9ebced7b345ba70e61097dfce689dead3e15238a85ba46ce1696163c17b5d97b3e8e8173c3e9168bbf4f7d5d5cb6",
+  "rootDigest": "a4e0a42631159bc5864f53ec790cdab8d15ac267b8183aeb6491ab74695f9be5967d01235a5ac4811e5a557e1f0c997a",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -45,11 +45,6 @@
       "digest": "c992b97dd907cfc46956618f9080937f007fc3d7609b9be3e6f803bf2560f87a36e740832b88ded844a27eceba79df99"
     },
     {
-      "path": "client/e2e/briefing.spec.ts",
-      "zone": "tests",
-      "digest": "eb51fd45e4fa4cdec45e26652ddeaf5b5b4db84026fc122c580d7ab3c87af09b45de93470b31f5f93ed4e5c6375d4c72"
-    },
-    {
       "path": "client/e2e/candidates.spec.ts",
       "zone": "tests",
       "digest": "e5427d5a05a525e421511c2a068ff8bac49eacb4e91934511d659ba0f242b718aac484d827dbe4c2d67f15b07ee09d24"
@@ -78,6 +73,11 @@
       "path": "client/e2e/floor-detail.spec.ts",
       "zone": "tests",
       "digest": "0f2069b6c0541fecc33789b2aa9c136abdd250ece39e630fd9d16b6b991709c6fc62c08d135037a0ba6f2ac96c97b6b4"
+    },
+    {
+      "path": "client/e2e/floor-risk.spec.ts",
+      "zone": "tests",
+      "digest": "a5b101e5ff555b1bacb020c94b29466d562f8a660fef68265b7dc3cc5cccc8739ec64310e66063fcedddab88cf65cda3"
     },
     {
       "path": "client/e2e/floor.spec.ts",
@@ -195,11 +195,6 @@
       "digest": "b3baad4084cf476f2b46113b8e3278f100e508793b5758da5ed4e7c5f34b0d297c9af5c33bc1df99fdfcb0f65d11150e"
     },
     {
-      "path": "client/tests/briefing-view.test.ts",
-      "zone": "tests",
-      "digest": "f36121a4ae1b394af15b7f08c028c4a3824f6e647966fddb4ba62a04e24fe4da62c1149819825185d1e8d26f4a0d2d1f"
-    },
-    {
       "path": "client/tests/candidates-view.test.ts",
       "zone": "tests",
       "digest": "32e6785aaff10e961f9fe2d97505394426064f9aed4e55ea936eeba41ebcfbcc7d6bda7c144e81d2ec520317eb91317c"
@@ -253,6 +248,11 @@
       "path": "client/tests/family-labels.test.ts",
       "zone": "tests",
       "digest": "4afa7b0e8d23038fa435283c2a90ccb80d1083273258fa0c8cc25dab076b2d0b797095b928a97404c9debc5c9b24525f"
+    },
+    {
+      "path": "client/tests/floor-risk-view.test.ts",
+      "zone": "tests",
+      "digest": "9825af3247c28245c6115029d9b3265940f79bdd24c1922b332554799d2e6bd0f0973944928cbf8bd56f041fde46c523"
     },
     {
       "path": "client/tests/floor-stream.test.ts",
@@ -520,11 +520,6 @@
       "digest": "f6917987b58e3d6519377f46857192699e9505a416b6a360527dec6c081f461841f09979677a30028081d5b4fc8fd42b"
     },
     {
-      "path": "server/tests/test_briefing.py",
-      "zone": "tests",
-      "digest": "21bb5a0b356496b9194491622411fe23d12b4518f942da3a9432551808fd5d8f19e39ab4dd0a7ee129e40a644c36d343"
-    },
-    {
       "path": "server/tests/test_candidates.py",
       "zone": "tests",
       "digest": "542d7ac20add9c85f2164f39d158530a01633adf79168752ceed48edd1023d419afe0e5640f0e0a5920e62e94b503f4a"
@@ -585,6 +580,11 @@
       "digest": "8ef4d9cdc06a4efa4fb27f3944bc49e5c1e0eda82cd5e55716e272970d5938788cf2ef3a98debb8cf1c9f68f7b97f510"
     },
     {
+      "path": "server/tests/test_exposure.py",
+      "zone": "tests",
+      "digest": "20a03ce6cef51dd05fcb232dd5c7126a25c478bf546149c087017ab3f27e32e57a0be6e4e3cbc6dd773eacfc6c858d0b"
+    },
+    {
       "path": "server/tests/test_feed.py",
       "zone": "tests",
       "digest": "fec4550fe91030f6009347076b5b590b51ef5d2c6103d493434e177cc082fdc7ed4d66f32596f2c41cc9aecf5d0e6d5e"
@@ -638,11 +638,6 @@
       "path": "server/tests/test_glossary.py",
       "zone": "tests",
       "digest": "16e9782f0db8a756fc04dd6017058604fa0be45ece5ffe434b39b845d7d42f29182d52ee6de0579ba5a007f536bfd775"
-    },
-    {
-      "path": "server/tests/test_headline_plain.py",
-      "zone": "tests",
-      "digest": "5e908daad1a601948b81d2e4f0169906ff592569b2bb7c6d4c195ec593bc3c5e02eddf3d3524eaf8dfca5079d3c24468"
     },
     {
       "path": "server/tests/test_headline.py",

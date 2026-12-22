@@ -1,0 +1,95 @@
+:host .fr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+:host .fr-asof {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:host .fr-stance {
+  padding: 2px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--faint) 22%, transparent);
+}
+
+:host .fr-stance:empty {
+  display: none;
+}
+
+:host .fr-stance.ok {
+  color: var(--up);
+  background: color-mix(in srgb, var(--up) 14%, transparent);
+}
+
+:host .fr-stance.warn {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+:host .fr-summary {
+  max-width: 78ch;
+  margin: 10px 0 16px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+:host .fr-body {
+  display: grid;
+  gap: 20px;
+}
+
+:host .tile {
+  background: var(--panel-raised);
+}
+
+:host h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+:host .fr-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:host .two p,
+:host .two li {
+  max-width: 68ch;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .two ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+:host .two table,
+:host .two dl {
+  margin-top: 12px;
+}
+
+:host .two dl.facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+:host .two .fr-still {
+  margin-top: 12px;
+  color: var(--text);
+}
+
+:host .fr-held td {
+  white-space: nowrap;
+}

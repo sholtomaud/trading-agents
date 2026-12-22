@@ -36,6 +36,7 @@ import statistics
 import threading
 from typing import Any, Callable
 
+from . import exposure as X
 from . import fund as B
 from . import trials as T
 from .briefing import briefing
@@ -390,18 +391,20 @@ class FundService:
                 equity = list(t.equity)
                 bench = dict(name=t.benchmark.name, equity=list(t.benchmark.equity)) if t.benchmark else None
                 trades = t.trade_count
+                positions = X.seed_positions(t, src.trades(t.id))
             else:
                 f = self.store.forward(s['id']) or {}
                 equity = _points(f.get('equity'))
                 b = f.get('benchmark')
                 bench = dict(name=b.get('name', 'buy-and-hold'), equity=_points(b.get('equity'))) if b else None
                 trades = int(f.get('trades') or 0)
+                positions = f.get('positions')
             out.append(B.Record(id=s['id'], name=s['name'], floor=s['floor'], family=s['family'], source=s['source'],
                                 discovered_by=s['discovered_by'], symbols=s['symbols'], params=s['params'],
                                 params_summary=_params_summary(s['params']), code_hash=s['code_hash'],
                                 frozen_on=s['frozen_on'], forward_start=s['forward_start'], trial_id=s['trial_id'],
                                 backtest=s['backtest'], equity=equity, benchmark=bench, trades=trades,
-                                created_at=s['created_at']))
+                                created_at=s['created_at'], positions=positions))
         return out
 
     def book(self) -> B.Book:
@@ -449,6 +452,23 @@ class FundService:
 
     def floor(self, fid: str) -> dict | None:
         return self.book().floor(fid)
+
+    def floor_risk(self, fid: str) -> dict | None:
+        return self.book().floor_risk(fid, self._risk_limits(fid))
+
+    def _risk_limits(self, fid: str) -> dict:
+        """The [risk] limits for one floor, tightened by the directives in force now."""
+        s = self.settings
+        out = dict(leverage=s.max_gross_leverage, floor_drawdown=s.max_floor_drawdown,
+                   strategy_drawdown=s.max_trial_drawdown)
+        ceo = getattr(self.ctx, 'ceo', None)
+        p = ceo.policy() if ceo is not None else None
+        if p:
+            now = self.clock()
+            out['leverage'] = p.leverage_limit(fid, now, out['leverage'])
+            for k in ('floor_drawdown', 'strategy_drawdown'):
+                out[k] = p.drawdown_limit(fid, None, now.date(), out[k])
+        return out
 
     def leaderboard(self, floor: str | None = None, status: str | None = None, ranked: bool | None = None,
                     limit: int = 100, offset: int = 0) -> dict:

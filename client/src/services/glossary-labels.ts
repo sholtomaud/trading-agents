@@ -117,9 +117,23 @@ export const LABEL_KEYS: Record<string, string> = {
   'Worst day': 'worst_day',
   'Price age': 'price_age',
   'Next decision': 'next_decision',
+  'Last decision': 'next_decision',
+  'Decides': 'cadence',
+  'Paper book now': 'desk_equity',
   'Position': 'position',
   'Open paper positions': 'position',
   'State': 'agent_state',
+
+  'In the market': 'floor_in_market',
+  'Hedged': 'floor_hedged',
+  'If every coin falls 10%': 'floor_scenario',
+  'If every coin rises 10%': 'floor_scenario',
+  'Market': 'floor_market',
+  'Long': 'gross_exposure',
+  'Short': 'gross_exposure',
+  'Left unhedged': 'net_exposure',
+  'Below its peak': 'current_drawdown',
+  'Coin': 'symbols',
 
   // -- the seed trials
   'Engine': 'engine',
@@ -163,7 +177,7 @@ export const LABEL_KEYS: Record<string, string> = {
 /** Labels that name a row or a column of names, not an indicator: no bubble. */
 export const PLAIN = new Set(
   ['Date', 'Value', 'Kind', 'Side', 'Entry', 'Exit', 'Bar', 'Strategy name', 'Name', 'Issued', 'Expires',
-    'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates',
+    'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates', 'Opened', 'Opening price', 'Last close',
     // the briefing's headings: questions, not indicators
     'Where the money is', 'Last decision', 'Why it is quiet', 'How it is doing', 'How fresh this is'].map((s) => s.toLowerCase())
 );

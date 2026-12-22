@@ -48,6 +48,7 @@ from typing import Any
 
 import numpy as np
 
+from . import exposure as X
 from .config import FundSettings
 
 FLOORS = ('directional', 'market_neutral')
@@ -101,6 +102,7 @@ class Record:
     benchmark: dict | None            # {'name', 'equity': [(date, value)]}
     trades: int = 0
     created_at: Any = None
+    positions: list[dict] | None = None   # what it holds at its last mark (exposure.py); None is unknown
 
 
 # ------------------------------------------------------------------------------- statistics
@@ -666,6 +668,23 @@ class Book:
                    for t in fl.traders]
         return dict(summary, equity=list(fl.equity), supervisor=self.supervisor_rule(fl), traders_list=traders,
                     leaderboard=[self._summary(x) for x in xs])
+
+    def floor_risk(self, fid: str, limits: dict) -> dict | None:
+        """What the floor holds after its latest close, what that risks and what is hedged (exposure.py)."""
+        fl = self.floors.get(fid)
+        if fl is None:
+            return None
+        held = []
+        for s, r in enumerate(fl.records):
+            inside = [tr['sleeve'][-1] * tr['weights'][s] for tr in fl.traders if tr['sleeve'] and tr['weights'].get(s)]
+            if inside:
+                held.append(X.Held(id=r.id, name=r.name, dollars=sum(inside), equity=float(r.equity[-1][1]),
+                                   positions=r.positions, traders=len(inside)))
+        now = fl.equity[-1][1] if fl.equity else fl.capital
+        return X.floor_risk(FLOOR_NAMES[fid], now, max([fl.capital] + [v for _, v in fl.equity]), held,
+                            dict(limits, min_days=self.fs.min_days),
+                            fl.dates[-1] if fl.dates else None,
+                            hedges=any(r.family in X.HEDGED_FAMILIES for r in fl.records))
 
     def fund_equity(self) -> list[tuple[dt.date, float]]:
         dates = sorted({d for fl in self.floors.values() for d, _ in fl.equity})
