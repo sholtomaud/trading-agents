@@ -172,8 +172,9 @@ class VelezGateDecider(Decider):
         legs = []
         if pos['side']:
             value = pos['notional'] * pos['close'] / pos['entry_price']
-            legs.append(self._leg(equity, at, sym, 'spot', pos['side'], value, pos['close'], trades[-1]['entry_time'],
-                                  pos['entry_price']))
+            # Priced on spot bars, but it can be short and leveraged and pays funding: a perpetual position.
+            legs.append(self._leg(equity, at, sym, 'perp', pos['side'], value, pos['close'], trades[-1]['entry_time'],
+                                  pos['entry_price'], pos['close']))
         return View(at, equity, trades, legs)
 
 

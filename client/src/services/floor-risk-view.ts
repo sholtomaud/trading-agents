@@ -94,3 +94,9 @@ export function scenarioRows(r: FloorRisk): { label: string; value: string; tone
 export function limitText(l: Limit): string {
   return l.key === 'drawdown' ? `${ddText(l.value)} of the ${wholePct(l.limit)} limit` : `${l.value.toFixed(2)}× of the ${l.limit}× limit`;
 }
+
+/** When the positions are from: each strategy's last live decision, or the last daily close. */
+export function asOfText(r: Pick<FloorRisk, 'as_of' | 'decided_at'>): string {
+  if (r.decided_at) return `Paper positions after each strategy's last decision, the latest at ${formatEventTime(r.decided_at)} UTC`;
+  return r.as_of ? `Paper positions at the close of ${r.as_of}` : '';
+}

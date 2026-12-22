@@ -669,22 +669,31 @@ class Book:
         return dict(summary, equity=list(fl.equity), supervisor=self.supervisor_rule(fl), traders_list=traders,
                     leaderboard=[self._summary(x) for x in xs])
 
-    def floor_risk(self, fid: str, limits: dict) -> dict | None:
-        """What the floor holds after its latest close, what that risks and what is hedged (exposure.py)."""
+    def floor_risk(self, fid: str, limits: dict, holding: Any = None) -> dict | None:
+        """What the floor holds, what that risks and what is hedged (exposure.py). `holding` is the live desk's
+        (live/desk.py): a strategy that decided at or after its last mark is shown with what it holds now. It is
+        read here, not kept in the book, so the book need not be rebuilt at every decision."""
         fl = self.floors.get(fid)
         if fl is None:
             return None
-        held = []
+        held, decided = [], None
         for s, r in enumerate(fl.records):
             inside = [tr['sleeve'][-1] * tr['weights'][s] for tr in fl.traders if tr['sleeve'] and tr['weights'].get(s)]
             if inside:
-                held.append(X.Held(id=r.id, name=r.name, dollars=sum(inside), equity=float(r.equity[-1][1]),
-                                   positions=r.positions, traders=len(inside)))
+                equity, positions = float(r.equity[-1][1]), r.positions
+                now_ = holding(r.id) if holding is not None else None
+                marked = dt.datetime.combine(_date(r.equity[-1][0]) + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+                if now_ is not None and now_[0] >= marked and now_[1] > 0:
+                    positions = X.desk_positions(now_[2], equity / now_[1])
+                    decided = now_[0] if decided is None else max(decided, now_[0])
+                held.append(X.Held(id=r.id, name=r.name, dollars=sum(inside), equity=equity,
+                                   positions=positions, traders=len(inside)))
         now = fl.equity[-1][1] if fl.equity else fl.capital
-        return X.floor_risk(FLOOR_NAMES[fid], now, max([fl.capital] + [v for _, v in fl.equity]), held,
-                            dict(limits, min_days=self.fs.min_days),
-                            fl.dates[-1] if fl.dates else None,
-                            hedges=any(r.family in X.HEDGED_FAMILIES for r in fl.records))
+        out = X.floor_risk(FLOOR_NAMES[fid], now, max([fl.capital] + [v for _, v in fl.equity]), held,
+                           dict(limits, min_days=self.fs.min_days),
+                           fl.dates[-1] if fl.dates else None,
+                           hedges=any(r.family in X.HEDGED_FAMILIES for r in fl.records))
+        return dict(out, decided_at=decided)
 
     def fund_equity(self) -> list[tuple[dt.date, float]]:
         dates = sorted({d for fl in self.floors.values() for d, _ in fl.equity})

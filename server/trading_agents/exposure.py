@@ -9,7 +9,7 @@ Positions are what each strategy held at its last daily mark, one dict per leg:
     entry_price, mark_price   null where the run does not say
 
 `lab/forward.py` `open_positions` gives them for lab strategies and `seed_positions` below for the
-paper trials. [] is flat; None is unknown, and unknown is always reported, never shown as flat.
+paper trials; with the live desk on, `desk_positions` gives what it holds now. [] is flat; None is unknown, and unknown is always reported, never shown as flat.
 
 A hedge is one strategy holding both sides of one coin (carry: long spot, short perp), because it was
 built to. Two strategies that happen to be on opposite sides of a coin also cancel out, but either can
@@ -63,6 +63,13 @@ def seed_positions(trial: Any, trades: list) -> list[dict] | None:
         out.append(dict(symbol=p.symbol, market=market, side=p.side, value=value, entry_time=p.entry_time,
                         entry_price=entry, mark_price=mark))
     return out
+
+
+def desk_positions(legs: list[dict], scale: float) -> list[dict]:
+    """The live desk's legs in this module's form. `scale` is the strategy's marked equity over its equity on the
+    desk, so a leg stays the same share of the strategy when it is divided by the marked equity."""
+    return [dict(symbol=p['symbol'], market=p['market'], side=p['side'], value=p['notional'] * scale,
+                 entry_time=p['entry_time'], entry_price=p['entry_price'], mark_price=p['mark_price']) for p in legs]
 
 
 def _usd(x: float) -> str:

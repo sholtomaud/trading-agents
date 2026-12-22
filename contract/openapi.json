@@ -3685,6 +3685,19 @@
             ],
             "title": "As Of"
           },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At",
+            "description": "The newest live decision counted here; null when everything is from the daily close"
+          },
           "summary": {
             "type": "string",
             "title": "Summary",
@@ -3826,7 +3839,7 @@
           "limits"
         ],
         "title": "FloorRisk",
-        "description": "What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."
+        "description": "What a floor holds, what that puts at risk and how it is hedged (exposure.py): at the last daily close, or\nwith the live desk on at each strategy's last decision since."
       },
       "FloorSnapshot": {
         "properties": {

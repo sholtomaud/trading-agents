@@ -812,8 +812,13 @@ class FloorLimit(Model):
 
 
 class FloorRisk(Model):
-    """What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."""
+    """What a floor holds, what that puts at risk and how it is hedged (exposure.py): at the last daily close, or
+    with the live desk on at each strategy's last decision since."""
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
     as_of: dt.date | None
+    decided_at: dt.datetime | None = Field(None, description='The newest live decision counted here; null when '
+                                                             'everything is from the daily close')
     summary: str = Field(description='The whole picture in plain words')
     stance: Literal['flat', 'hedged', 'partly_hedged', 'unhedged', 'unknown']
     equity: float
