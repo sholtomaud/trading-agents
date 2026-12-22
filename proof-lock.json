@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "0f29e9cbb138cc3a6f09f0067512c5ba3043d65285a9cdb345a3c59025bd30b53052cc858e6ed42d695bde67afd62fe3",
+  "rootDigest": "4c6b11041fba9a2439bca61ffaabd9e515378d218468d4e2e5dd41eb06a3db02243142a14ed91e51a04880f2e68b6e59",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -43,6 +43,11 @@
       "path": "client/e2e/assistant.spec.ts",
       "zone": "tests",
       "digest": "c992b97dd907cfc46956618f9080937f007fc3d7609b9be3e6f803bf2560f87a36e740832b88ded844a27eceba79df99"
+    },
+    {
+      "path": "client/e2e/briefing.spec.ts",
+      "zone": "tests",
+      "digest": "0ab8705669ff2855b22fff5c294a014489696b61c01da7382826eb36d255a915fad667959d620516bcc613ed8c169301"
     },
     {
       "path": "client/e2e/candidates.spec.ts",
@@ -203,6 +208,11 @@
       "path": "client/tests/axis-share.test.ts",
       "zone": "tests",
       "digest": "b3baad4084cf476f2b46113b8e3278f100e508793b5758da5ed4e7c5f34b0d297c9af5c33bc1df99fdfcb0f65d11150e"
+    },
+    {
+      "path": "client/tests/briefing-view.test.ts",
+      "zone": "tests",
+      "digest": "f36121a4ae1b394af15b7f08c028c4a3824f6e647966fddb4ba62a04e24fe4da62c1149819825185d1e8d26f4a0d2d1f"
     },
     {
       "path": "client/tests/candidates-view.test.ts",
@@ -545,6 +555,11 @@
       "digest": "f6917987b58e3d6519377f46857192699e9505a416b6a360527dec6c081f461841f09979677a30028081d5b4fc8fd42b"
     },
     {
+      "path": "server/tests/test_briefing.py",
+      "zone": "tests",
+      "digest": "c2bc3665f02bd0aca42ceea864a0036ba4c5c21c37528802c33467ad8d859a5c473d0c431b8602727d2bfd6cfddd2017"
+    },
+    {
       "path": "server/tests/test_candidates.py",
       "zone": "tests",
       "digest": "542d7ac20add9c85f2164f39d158530a01633adf79168752ceed48edd1023d419afe0e5640f0e0a5920e62e94b503f4a"
@@ -663,6 +678,11 @@
       "path": "server/tests/test_glossary.py",
       "zone": "tests",
       "digest": "16e9782f0db8a756fc04dd6017058604fa0be45ece5ffe434b39b845d7d42f29182d52ee6de0579ba5a007f536bfd775"
+    },
+    {
+      "path": "server/tests/test_headline_plain.py",
+      "zone": "tests",
+      "digest": "5e908daad1a601948b81d2e4f0169906ff592569b2bb7c6d4c195ec593bc3c5e02eddf3d3524eaf8dfca5079d3c24468"
     },
     {
       "path": "server/tests/test_headline.py",
