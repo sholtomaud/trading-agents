@@ -80,7 +80,7 @@ make up                       # http://127.0.0.1:8000
 
 `make up` starts the `container` services (`container system start`), builds the runtime image (server plus built client), and runs it detached as `trading-agents`, published on `127.0.0.1:8000` only. The first build takes a few minutes; later ones use the cache. Run `make up` again after `git pull` to rebuild and restart.
 
-The app replays the three frozen paper trials from the public Binance archive (data.binance.vision) into a SQLite store, checks for a new complete day every hour, and shows live prices from Binance's public stream. No keys are needed: it is paper trading only.
+The app replays the three frozen paper trials from the public Binance archive (data.binance.vision) into a SQLite store, checks for a new complete day every hour, and streams live prices from Binance's public sockets to the page about once a second, with an estimate of what the open positions have gained or lost since the last daily mark. No keys are needed: it is paper trading only.
 
 | | |
 | --- | --- |
