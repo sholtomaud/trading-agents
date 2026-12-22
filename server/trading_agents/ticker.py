@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import threading
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from .models import PriceData
 
@@ -39,8 +39,12 @@ class Ticker:
                 self.symbols.append(s)
         self._items: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
+        # Called with (symbol, price) for every price, also for symbols the header does not show.
+        self.listeners: list[Callable[[str, float], None]] = []
 
     def update(self, symbol: str, price: float, open_24h: float | None, t: dt.datetime | None) -> None:
+        for listen in self.listeners:
+            listen(symbol, float(price))
         if symbol not in self.symbols:
             return
         with self._lock:

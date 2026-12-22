@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS strategies (
     forward_start TEXT NOT NULL, trial_id TEXT, backtest TEXT NOT NULL, history_start TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS forward (
     strategy_id TEXT PRIMARY KEY, end_day TEXT NOT NULL, equity TEXT NOT NULL, benchmark TEXT, trades INTEGER NOT NULL,
-    note TEXT, updated_at TEXT NOT NULL);
+    note TEXT, updated_at TEXT NOT NULL, positions TEXT);
 CREATE TABLE IF NOT EXISTS tuning (
     name TEXT PRIMARY KEY, value REAL NOT NULL, set_by TEXT NOT NULL, changed_at TEXT, reason TEXT);
 CREATE TABLE IF NOT EXISTS tuning_log (
@@ -94,6 +94,8 @@ class PoolStore:
         if path != ':memory:':
             self.db.execute('PRAGMA journal_mode=WAL')
         self.db.executescript(SCHEMA)
+        if 'positions' not in {r['name'] for r in self.db.execute('PRAGMA table_info(forward)')}:
+            self.db.execute('ALTER TABLE forward ADD COLUMN positions TEXT')    # a file from before /ws/live
         self.db.commit()
         self._lock = threading.RLock()
         self.version = 0
@@ -133,11 +135,11 @@ class PoolStore:
     def set_forward(self, sid: str, end: dt.date, out: dict, now: dt.datetime) -> None:
         note = out.get('error') or out.get('warming') or (
             'missing data: ' + ', '.join(out['missing']) if out.get('missing') else None)
-        self._write('INSERT OR REPLACE INTO forward (strategy_id, end_day, equity, benchmark, trades, note, updated_at)'
-                    ' VALUES (?, ?, ?, ?, ?, ?, ?)',
+        self._write('INSERT OR REPLACE INTO forward (strategy_id, end_day, equity, benchmark, trades, note, updated_at,'
+                    ' positions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                     (sid, end.isoformat(), json.dumps(out.get('equity') or []),
                      json.dumps(out['benchmark']) if out.get('benchmark') else None, int(out.get('trades') or 0),
-                     note, now.isoformat()))
+                     note, now.isoformat(), json.dumps(out.get('positions'))))
 
     def forward(self, sid: str) -> dict | None:
         with self._lock:
@@ -146,7 +148,9 @@ class PoolStore:
             return None
         return dict(end_day=dt.date.fromisoformat(r['end_day']), equity=json.loads(r['equity']),
                     benchmark=json.loads(r['benchmark']) if r['benchmark'] else None, trades=r['trades'],
-                    note=r['note'], updated_at=_parse_ts(r['updated_at']))
+                    note=r['note'], updated_at=_parse_ts(r['updated_at']),
+                    positions=json.loads(r['positions']) if r['positions'] else None,
+                    has_positions=r['positions'] is not None)
 
     def tuned(self) -> dict[str, dict]:
         with self._lock:
@@ -309,7 +313,8 @@ class FundService:
         out = []
         for s in self.store.strategies('lab'):
             f = self.store.forward(s['id'])
-            if f is None or f['end_day'] < end:
+            # A curve stored before positions were is replayed once more, to learn what it holds.
+            if f is None or f['end_day'] < end or not f['has_positions']:
                 out.append(s['id'])
                 continue
             last = B._date(f['equity'][-1][0]) if f['equity'] else None
