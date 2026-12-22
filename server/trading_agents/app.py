@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import __version__, contract
 from . import floor as F
+from . import livefeed as LV
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
@@ -42,6 +43,7 @@ class Context:
     fund: Any = None   # the strategy pool, traders, floors and fund (docs/rooms-plan.md, "Strategy pool")
     ticker: Any = None # the header ticker's latest prices
     desk: Any = None   # live.desk.Desk when [desk] is on (set by __main__.build): strategies trading live
+    live: Any = None   # livefeed.LiveService: /ws/live, set by create_app
     ceo: Any = None    # treasury, runway, headline, alerts, directives (docs/ceo-plan.md)
     assistant: Any = None  # the assistant panel's server side (docs/ceo-plan.md, work package 23)
 
@@ -85,6 +87,9 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     hub.listeners.append(ctx.floor.on_publish)
     ctx.ticker = TK.Ticker(list(settings.ticker_symbols) + TK.trial_symbols(source))
     hub.listeners.append(ctx.ticker.on_publish)
+    ctx.live = LV.LiveService(ctx, feed_kind=settings.feed)
+    ctx.ticker.listeners.append(ctx.live.on_tick)
+    hub.listeners.append(ctx.live.on_publish)
     from .pool import FundService
     ctx.fund = FundService(ctx)
     from .ceo.service import CeoService
@@ -396,6 +401,30 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
             pass
         finally:
             hub.unsubscribe(q)
+
+    @app.websocket('/ws/live')
+    async def ws_live(socket: WebSocket) -> None:
+        await socket.accept()
+        q = ctx.live.subscribe()
+
+        async def send() -> None:
+            await socket.send_text(ctx.live.message().model_dump_json())
+            while True:
+                await socket.send_text(await q.get())
+
+        async def gone() -> None:
+            while (await socket.receive())['type'] != 'websocket.disconnect':
+                pass
+
+        # Watch for the client leaving too: with no price moving there may be nothing to send it.
+        tasks = [asyncio.create_task(send()), asyncio.create_task(gone())]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            ctx.live.unsubscribe(q)
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:

@@ -888,6 +888,73 @@ export interface LedgerRow {
   basis: string;
 }
 
+export interface LiveFloor {
+  id: "directional" | "market_neutral";
+  name: string;
+  mark_equity: number;
+  pnl: number | null;
+  equity: number | null;
+}
+
+/** The fund's last daily marks, moved by live prices. An estimate: official marks stay daily. */
+export interface LiveFund {
+  mark_date: string | null;
+  mark_equity: number;
+  /** Estimated gain since the last daily mark, USD; null when a held position has no price */
+  pnl: number | null;
+  equity: number | null;
+  floors: LiveFloor[];
+  /** Open positions, the fund's largest holdings first, capped */
+  strategies: LiveStrategy[];
+  /** Strategies with an open position */
+  open: number;
+  /** Strategies holding nothing */
+  flat: number;
+  /** Strategies whose open positions are not known */
+  unknown: number;
+}
+
+/** Every message on /ws/live. Each one is complete, so there is no sequence number and nothing to resync. */
+export interface LiveMessage {
+  v: 0;
+  ts: string;
+  feed: "ok" | "lagging" | "down";
+  feed_kind: "binance" | "fake" | "none";
+  /** True for the fake feed: recorded closes replayed, not live prices */
+  simulated: boolean;
+  /** The feed is up and at least one price is fresh */
+  live: boolean;
+  prices: TickerItem[];
+  /** Null until the positions have been read */
+  fund: LiveFund | null;
+}
+
+export interface LivePosition {
+  symbol: string;
+  side: "long" | "short";
+  units: number;
+  /** Latest price; null without a fresh one */
+  price: number | null;
+  /** Units times price, USD */
+  exposure: number | null;
+}
+
+/** A strategy holding a position at its last daily mark, on its own paper capital. */
+export interface LiveStrategy {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  /** Long and short legs of the same coin, both priced at spot, so they cancel out */
+  hedged: boolean;
+  mark_equity: number;
+  /** What the fund's traders have in it, USD; 0 when nobody holds it */
+  fund_dollars: number;
+  /** Estimated gain since the last daily mark, USD; null without a fresh price */
+  pnl: number | null;
+  return_pct: number | null;
+  positions: LivePosition[];
+}
+
 export interface MarkData {
   trial_id: string;
   date: string;

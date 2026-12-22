@@ -298,7 +298,8 @@ class Running(Base):
             def __init__(self, market, keys, on_bar, on_connect):
                 opened.append((market, set(keys)))
                 self.on_bar, self.on_connect = on_bar, on_connect
-                Socket.last = self
+                if market == 'perp':
+                    Socket.perp = self
 
             async def run(self):
                 self.on_connect()
@@ -306,12 +307,12 @@ class Running(Base):
         d.live, d.socket = True, Socket
         task = asyncio.create_task(d.run())
         try:
-            await self.until(lambda: opened and d.state('fast') and d.state('fast')['last_decision_at'])
+            await self.until(lambda: len(opened) == 2 and d.state('fast') and d.state('fast')['last_decision_at'])
             key = ('BTCUSDT', '1h', 'perp')
-            self.assertEqual(opened, [('perp', {key})])
+            self.assertEqual(sorted(opened), [('perp', {key}), ('spot', {('BTCUSDT', '1h', 'spot')})])
             self.now = ms('2024-02-10T01:00:00')
             a = MARKET.bars(*key).data
-            Socket.last.on_bar(key, a[a[:, 0] == ms('2024-02-10')][0].tolist())
+            Socket.perp.on_bar(key, a[a[:, 0] == ms('2024-02-10')][0].tolist())
             await self.until(lambda: d.state('fast')['last_decision_at'].timestamp() * 1000 == self.now)
         finally:
             task.cancel()

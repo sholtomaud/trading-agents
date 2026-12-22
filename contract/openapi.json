@@ -6294,6 +6294,349 @@
         "title": "LedgerRow",
         "description": "Cash in and out for one trial (trial_id null: the whole floor)."
       },
+      "LiveFloor": {
+        "properties": {
+          "id": {
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "mark_equity": {
+            "title": "Mark Equity",
+            "type": "number"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mark_equity",
+          "pnl",
+          "equity"
+        ],
+        "title": "LiveFloor",
+        "type": "object"
+      },
+      "LiveFund": {
+        "description": "The fund's last daily marks, moved by live prices. An estimate: official marks stay daily.",
+        "properties": {
+          "mark_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Date"
+          },
+          "mark_equity": {
+            "title": "Mark Equity",
+            "type": "number"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estimated gain since the last daily mark, USD; null when a held position has no price",
+            "title": "Pnl"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/LiveFloor"
+            },
+            "title": "Floors",
+            "type": "array"
+          },
+          "strategies": {
+            "description": "Open positions, the fund's largest holdings first, capped",
+            "items": {
+              "$ref": "#/components/schemas/LiveStrategy"
+            },
+            "title": "Strategies",
+            "type": "array"
+          },
+          "open": {
+            "description": "Strategies with an open position",
+            "title": "Open",
+            "type": "integer"
+          },
+          "flat": {
+            "description": "Strategies holding nothing",
+            "title": "Flat",
+            "type": "integer"
+          },
+          "unknown": {
+            "description": "Strategies whose open positions are not known",
+            "title": "Unknown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mark_date",
+          "mark_equity",
+          "pnl",
+          "equity",
+          "floors",
+          "strategies",
+          "open",
+          "flat",
+          "unknown"
+        ],
+        "title": "LiveFund",
+        "type": "object"
+      },
+      "LiveMessage": {
+        "description": "Every message on /ws/live. Each one is complete, so there is no sequence number and nothing to resync.",
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "feed": {
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed",
+            "type": "string"
+          },
+          "feed_kind": {
+            "enum": [
+              "binance",
+              "fake",
+              "none"
+            ],
+            "title": "Feed Kind",
+            "type": "string"
+          },
+          "simulated": {
+            "description": "True for the fake feed: recorded closes replayed, not live prices",
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "live": {
+            "description": "The feed is up and at least one price is fresh",
+            "title": "Live",
+            "type": "boolean"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/TickerItem"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "fund": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveFund"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until the positions have been read"
+          }
+        },
+        "required": [
+          "v",
+          "ts",
+          "feed",
+          "feed_kind",
+          "simulated",
+          "live",
+          "prices",
+          "fund"
+        ],
+        "title": "LiveMessage",
+        "type": "object"
+      },
+      "LivePosition": {
+        "properties": {
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "number"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest price; null without a fresh one",
+            "title": "Price"
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Units times price, USD",
+            "title": "Exposure"
+          }
+        },
+        "required": [
+          "symbol",
+          "side",
+          "units",
+          "price",
+          "exposure"
+        ],
+        "title": "LivePosition",
+        "type": "object"
+      },
+      "LiveStrategy": {
+        "description": "A strategy holding a position at its last daily mark, on its own paper capital.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "floor": {
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor",
+            "type": "string"
+          },
+          "hedged": {
+            "description": "Long and short legs of the same coin, both priced at spot, so they cancel out",
+            "title": "Hedged",
+            "type": "boolean"
+          },
+          "mark_equity": {
+            "title": "Mark Equity",
+            "type": "number"
+          },
+          "fund_dollars": {
+            "description": "What the fund's traders have in it, USD; 0 when nobody holds it",
+            "title": "Fund Dollars",
+            "type": "number"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estimated gain since the last daily mark, USD; null without a fresh price",
+            "title": "Pnl"
+          },
+          "return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Pct"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/LivePosition"
+            },
+            "title": "Positions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "hedged",
+          "mark_equity",
+          "fund_dollars",
+          "pnl",
+          "return_pct",
+          "positions"
+        ],
+        "title": "LiveStrategy",
+        "type": "object"
+      },
       "MarkData": {
         "properties": {
           "trial_id": {

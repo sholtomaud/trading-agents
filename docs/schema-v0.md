@@ -227,8 +227,32 @@ the archive market).
   can differ until then.
 - `legs` are what the strategy holds, in dollars of its own $10,000 book. `equity` already includes each leg at
   its `ref_price`. Other parts of the server read them with `ctx.desk.positions(id)` (`None` before the first
-  decision, `[]` when flat).
+  decision, `[]` when flat); the live fund value uses them.
 - `live` is false on the recorded market: it decides to the end of the recording and stops.
+
+### Live prices: `/ws/live`
+
+A second socket for what only matters at its newest value. The server sends one `LiveMessage` on connect,
+then one about once a second while prices change (every 15 s when nothing does). Each message is complete:
+there is no `seq`, nothing to resync, and a slow client gets the newest message rather than a backlog.
+`/ws` is unchanged and still carries the app's state.
+
+| Field | Notes |
+| --- | --- |
+| `feed`, `feed_kind`, `simulated`, `live` | The feed's state. `live` is false while it is down or no price is newer than 120 s |
+| `prices` | Every `[feed] ticker_symbols` symbol and trial symbol, as in `GET /api/ticker` |
+| `fund` | `LiveFund`: the last daily marks moved by live prices, for the fund, each floor and up to 12 strategies with an open position (the fund's largest holdings first; `open`, `flat` and `unknown` count them all). Null until the positions have been read |
+
+- **An estimate, never a mark.** Marks, ranks, trades and the trials do not change. The estimate prices the
+  positions held at the last daily mark or, with the desk on, held now, trades closed since the mark included.
+- **Positions.** Seeds: from `floor.py`. Lab strategies: `positions` in the forward replay
+  (`lab/forward.py`, `open_positions`), stored in `[fund] db`. A file from before this column is replayed once.
+- **Prices are spot.** A perp position follows the coin's spot price from its value at the mark, so moves in
+  the perp's premium are not included. A carry pair nets to zero.
+- **No price, no number.** A position without a fresh price leaves its strategy, and any floor with money in
+  it, null.
+- **The feed** subscribes to the symbols strategies hold as they appear, and moves on to Binance's port 443
+  and `data-stream.binance.vision` when an endpoint gives no message.
 
 ## Example
 

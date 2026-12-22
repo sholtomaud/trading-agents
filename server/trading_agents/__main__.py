@@ -11,6 +11,7 @@ from .app import create_app
 from .feed import make_feed
 from .floor import run_floor
 from .live.desk import make_desk, run_desk
+from .livefeed import run_live
 from .ceo.service import run_ceo
 from .pool import run_fund
 from .source import RunDirSource
@@ -46,7 +47,7 @@ def build(settings: config.Settings):
     feed = make_feed(settings)
     pool = make_pool(settings)
     lab = make_lab(settings, pool)
-    feeds = ((feed.run,) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk) + ((pool.run,) if pool is not None else ())
+    feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk) + ((pool.run,) if pool is not None else ())
     if lab is not None and pool is not None:
         feeds += (lab.run,)
     if settings.data_mode != 'store':

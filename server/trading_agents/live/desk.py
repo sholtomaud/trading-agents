@@ -46,6 +46,7 @@ RETRY_CAP = 300.0
 HOLE_DAYS = 35                 # the archive may lack a recent day it will publish later; REST fills from there
 FUNDING_LEAD_DAYS = 31
 TRADES_SHOWN = 50
+SPOT_DAYS = 3                  # spot bars kept beside a perp only to say where spot stood
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS strategies (id TEXT PRIMARY KEY, first_seen_ms INTEGER NOT NULL);
@@ -256,6 +257,9 @@ class Desk:
                     self._starts[key] = start
                     self._stale.discard(key)
                     self.book.drop(key)
+            for s, i, m in d.needs.bars:                 # spot beside a perp leg, for the live price to follow
+                if m == 'perp' and (s, i, 'spot') not in self._starts:
+                    self._starts[s, i, 'spot'] = _day(self.clock()) - dt.timedelta(days=SPOT_DAYS)
             self._deciders[sid] = d
 
     def _held(self, what: Any, now: float) -> bool:
@@ -397,9 +401,31 @@ class Desk:
     def positions(self, strategy_id: str | None = None) -> list[dict] | None:
         """The legs a strategy holds, [] when flat, None before its first decision; every leg with no id."""
         if strategy_id is None:
-            return [leg for sid in sorted(self._views) for leg in self._views[sid].legs]
+            return [leg for sid in sorted(self._views) for leg in self._legs(sid)]
+        h = self.holding(strategy_id)
+        return None if h is None else h[2]
+
+    def holding(self, strategy_id: str) -> tuple[dt.datetime, float, list[dict]] | None:
+        """(when it last decided, its equity then, its legs), all from one decision; None when there is none."""
         v = self._views.get(strategy_id)
-        return None if v is None or v.waiting else list(v.legs)
+        if v is None or v.waiting or v.equity is None:
+            return None
+        return _utc(v.as_of), v.equity, self._legs(strategy_id, v)
+
+    def _legs(self, sid: str, v: View | None = None) -> list[dict]:
+        """A view's legs, a perp's with spot at the same close: that bar may arrive after the decision."""
+        v = v or self._views[sid]
+        interval = self._deciders[sid].interval
+        out = []
+        for leg in v.legs:
+            for i in {interval, *(k[1] for k in self._deciders[sid].needs.bars)}:
+                key = (leg['symbol'], i, 'spot')
+                if leg['market'] == 'perp' and leg['spot_ref_price'] is None and key in self.book:
+                    a = self.book.array(key, v.as_of)
+                    if len(a) and cadence.next_close(a[-1, 0], i) == v.as_of:
+                        leg = dict(leg, spot_ref_price=float(a[-1, 4]))
+            out.append(leg)
+        return out
 
     def equity(self, strategy_id: str) -> float | None:
         v = self._views.get(strategy_id)
@@ -423,7 +449,7 @@ class Desk:
                     interval=d.interval if d else None, cadence=cadence.words(d.interval) if d else None,
                     last_decision_at=_utc(v.as_of) if v else None, next_decision_at=_utc(nxt) if nxt else None,
                     late=bool(self.live_clock and nxt and self.clock() > nxt + LATE_MS), equity=v.equity if v else None,
-                    legs=list(v.legs) if v else [], trade_count=self.store.count(sid))
+                    legs=self._legs(sid, v) if v and d else [], trade_count=self.store.count(sid))
 
     def _loading(self, d: Decider) -> str:
         late = [f'{s} {m}' for s, _, m in (k for k in d.needs.bars if k in self._retry and k not in self.book)]

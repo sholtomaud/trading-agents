@@ -259,6 +259,9 @@ ENTRIES = [
     _e('pnl', 'P&L', 'Profit and loss after fees and funding, in dollars of paper capital.', None, 'USD'),
     _e('unrealised_pnl', 'Unrealised P&L', 'Profit or loss on positions still open, marked to the latest price.',
        None, 'USD'),
+    _e('live_pnl', 'Live estimate', 'What the positions held at the last daily mark have gained or lost since, at the '
+       'latest streamed prices. Trades made after that mark are not in it until Binance publishes the day. Official '
+       'P&L is marked once a day.', 'sum of side x units x (live price - price at the last mark)', 'USD'),
     _e('realised_pnl', 'Realised P&L', 'Profit or loss locked in by closed trades, after fees.', None, 'USD'),
     _e('fees', 'Fees', 'Exchange fees and slippage charged on every trade, as the vendored engines charge them.',
        None, 'USD'),
