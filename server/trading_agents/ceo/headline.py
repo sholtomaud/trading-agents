@@ -42,9 +42,13 @@ def _months(x: float | None, horizon: int) -> str:
     return f'more than {horizon}' if x is None else f'{x:.0f}'
 
 
-def _ind(key: str, value, value_text: str, detail: str, status: str, paper: bool = True) -> dict:
+def _ind(key: str, value, value_text: str, detail: str, status: str, paper: bool = True,
+         status_text: str | None = None) -> dict:
     return dict(key=key, label=LABELS[key], value=value, value_text=value_text, detail=detail, status=status,
-                trend=None, better=BETTER[key], paper=paper, glossary=key, link=LINKS[key])
+                status_text=status_text, trend=None, better=BETTER[key], paper=paper, glossary=key, link=LINKS[key])
+
+
+NO_COSTS = 'Costs not set'
 
 
 def _runway(t, f: dict | None, s: CeoSettings) -> dict:
@@ -58,8 +62,9 @@ def _runway(t, f: dict | None, s: CeoSettings) -> dict:
     detail = (f'{f["p_close_12m"]:.0%} chance of closing within 12 months; {f["evidence_days"]} forward paper days '
               'behind the forecast.')
     if not t.configured:
-        return _ind('runway', med, text, 'Costs are not set in [costs], so the fund spends nothing in the forecast: '
-                    'set them in the .ini. ' + detail, 'unknown')
+        return _ind('runway', med, NO_COSTS, 'No monthly costs (people, hosting, data) are entered in the server\'s '
+                    '[costs] settings, so there is nothing to run out of money on and no runway to show. It appears '
+                    'once they are entered.', 'unknown', status_text='Needs costs')
     p = f['p_close_12m']
     if p > s.p_close_12m_critical or (med is not None and med < s.runway_critical_months):
         status = 'critical'
@@ -77,8 +82,11 @@ def _cash_flow(t, s: CeoSettings) -> dict:
     net = doc['net_cash_flow_30d']
     detail = f'Income {_usd(doc["income_30d"])} (paper) minus costs {_usd(doc["costs_30d"])} (real or configured).'
     if not t.configured:
-        return _ind('net_cash_flow', net, _usd(net), detail + ' Costs are not set in [costs], so this is income only.',
-                    'unknown')
+        inc = doc['income_30d']
+        verb = 'made' if inc >= 0.5 else 'lost' if inc <= -0.5 else 'made'
+        return _ind('net_cash_flow', net, NO_COSTS,
+                    f'In the last 30 days paper trading {verb} {_usd(abs(inc))}. With no costs entered in [costs], '
+                    'that is not a cash flow: there is nothing yet to pay.', 'unknown', status_text='Needs costs')
     k = s.negative_cash_flow_months
     periods = t.net_by_period(k)
     if len(periods) >= k and all(x < 0 for x in periods):
@@ -105,7 +113,7 @@ def _drawdown(t, limit: float, s: CeoSettings) -> dict:
                 f'NAV is {dd:.1%} below its high-water mark of {_usd(hwm)}.', status)
 
 
-def _benchmark(t, bench, s: CeoSettings, min_days: int) -> dict:
+def _benchmark(t, bench, s: CeoSettings, min_days: int, judge_days: int | None = None) -> dict:
     nav = t.nav_series
     if len(nav) < 2:
         return _ind('return_vs_benchmark', None, 'No returns yet', 'Needs two marked days.', 'unknown')
@@ -126,14 +134,22 @@ def _benchmark(t, bench, s: CeoSettings, min_days: int) -> dict:
     since = nav[-1][1] / nav[0][1] - 1 if nav[0][1] > 0 else None
     v = np.array([x for _, x in nav], dtype=float)
     r = v[1:] / v[:-1] - 1 if (v[:-1] > 0).all() else np.array([])
-    if len(r) >= min_days and r.std() > 1e-12:
+    early = judge_days is not None and len(nav) - 1 < judge_days
+    if early:
+        sharpe = f'Sharpe not shown until {judge_days} days'
+    elif len(r) >= min_days and r.std() > 1e-12:
         sharpe = f'Sharpe {r.mean() / r.std() * math.sqrt(YEAR):.2f}'.replace('-', MINUS)
     else:
         sharpe = f'Sharpe needs {min_days} days'
     detail = (f'Fund {_signed_pct(fund)} after costs vs BTC buy-and-hold {_signed_pct(bm)} over {days} days'
               + (f'; {_signed_pct(since)} since inception' if since is not None else '') + f'; {sharpe}.')
-    return _ind('return_vs_benchmark', excess, f'{excess:+.1f} pts'.replace('-', MINUS), detail,
-                'warn' if excess < 0 else 'ok')
+    value_text = f'Fund {_signed_pct(fund)} vs BTC {_signed_pct(bm)}'
+    if early:
+        detail = (f'Fund {_signed_pct(fund)} after costs, BTC buy-and-hold {_signed_pct(bm)}, over {days} days. Too '
+                  f'early to call skill ({len(nav) - 1} of {judge_days} forward days): so far the gap mostly shows how '
+                  'much the fund sat in cash.')
+        return _ind('return_vs_benchmark', excess, value_text, detail, 'unknown', status_text='Too early')
+    return _ind('return_vs_benchmark', excess, value_text, detail, 'warn' if excess < 0 else 'ok')
 
 
 def _directives(directives: list[dict], breaches: list[dict]) -> dict:
@@ -159,9 +175,9 @@ def _trend_value(x: dict, horizon: int | None):
 
 
 def indicators(t, forecast: dict | None, bench, drawdown_limit: float, directives: list[dict], breaches: list[dict],
-               s: CeoSettings, previous: dict | None, min_days: int) -> list[dict]:
+               s: CeoSettings, previous: dict | None, min_days: int, judge_days: int | None = None) -> list[dict]:
     xs = [_runway(t, forecast, s), _cash_flow(t, s), _drawdown(t, drawdown_limit, s),
-          _benchmark(t, bench, s, min_days), _directives(directives, breaches)]
+          _benchmark(t, bench, s, min_days, judge_days), _directives(directives, breaches)]
     h = forecast['horizon_months'] if forecast else None
     for x in xs:
         x['_trend_value'] = _trend_value(x, h)

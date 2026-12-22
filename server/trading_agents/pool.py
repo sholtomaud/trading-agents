@@ -38,6 +38,7 @@ from typing import Any, Callable
 
 from . import fund as B
 from . import trials as T
+from .briefing import briefing
 
 log = logging.getLogger(__name__)
 
@@ -433,7 +434,10 @@ class FundService:
                     trials=sum(int(r.get('trials', 0)) for r in rooms), workers=workers, discovered_7d=new)
 
     def fund(self) -> dict:
-        return dict(self.book().fund(), lab=self.lab_pulse(), tuning=self.tuning()['settings'])
+        book = self.book()
+        judge = self.settings.fund.judge_days
+        return dict(book.fund(), lab=self.lab_pulse(), tuning=self.tuning()['settings'], judge_days=judge,
+                    briefing=briefing(book, judge))
 
     def floors(self) -> list[dict]:
         return self.book().floors_list()

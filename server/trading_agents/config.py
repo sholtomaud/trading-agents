@@ -38,7 +38,8 @@ DEFAULTS = {
             'family_evidence': 'median', 'complexity_cost': '0.02', 'validation_folds': '1',
             'validation_aggregate': 'min', 'min_validation_dsr': '0'},
     'fund': {'directional_capital': '10000', 'market_neutral_capital': '10000', 'traders_per_floor': '5',
-             'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': '', 'events_backfill_days': '7'},
+             'supervisor_every_days': '7', 'min_trader_share': '0.05', 'db': '', 'events_backfill_days': '7',
+             'judge_days': '90'},
     'strategies': {'min_days': '14', 'trail_days': '30', 'probations_to_retire': '3', 'check_seconds': '600'},
     'tuning': {'min_validation_sharpe_lo': '0.5', 'min_validation_sharpe_hi': '2.0', 'gate_min_sharpe_lo': '1.0',
                'gate_min_sharpe_hi': '2.0', 'tests_per_room_per_day': '5', 'drought_days': '14', 'step': '0.1'},
@@ -301,6 +302,7 @@ class FundSettings:
     min_trader_share: float = 0.05         # ... giving each trader at least this share
     db: str = ''                           # empty: <data dir>/fund.sqlite3
     events_backfill_days: int = 7          # on first start, log the pool's decisions from this many days back
+    judge_days: int = 90                   # forward days before the fund's own Sharpe is shown as meaningful
     min_days: int = 14                     # [strategies]: forward days before a strategy is ranked
     trail_days: int = 30                   # probation after trailing buy-and-hold this many days running
     probations_to_retire: int = 3
@@ -327,6 +329,7 @@ def _fund(cp: configparser.ConfigParser, resolve, lab: LabSettings) -> FundSetti
         min_trader_share=cp.getfloat('fund', 'min_trader_share'),
         db=resolve(db) if db else '',
         events_backfill_days=cp.getint('fund', 'events_backfill_days'),
+        judge_days=cp.getint('fund', 'judge_days'),
         min_days=cp.getint('strategies', 'min_days'),
         trail_days=cp.getint('strategies', 'trail_days'),
         probations_to_retire=cp.getint('strategies', 'probations_to_retire'),
@@ -348,6 +351,8 @@ def _fund(cp: configparser.ConfigParser, resolve, lab: LabSettings) -> FundSetti
             raise ValueError(f'{name} = {getattr(f, name)}: expected 1 or more')
     if f.events_backfill_days < 0:
         raise ValueError(f'[fund] events_backfill_days = {f.events_backfill_days}: expected 0 or more')
+    if f.judge_days < 2:
+        raise ValueError(f'[fund] judge_days = {f.judge_days}: expected 2 or more')
     if f.min_days < 2:
         raise ValueError(f'[strategies] min_days = {f.min_days}: expected 2 or more (a Sharpe needs returns)')
     if not 0 <= f.min_trader_share * f.traders_per_floor <= 1:

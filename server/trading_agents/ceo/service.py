@@ -335,7 +335,8 @@ class CeoService:
             today = now.astimezone(dt.timezone.utc).date()
             xs = H.indicators(t, self.latest_forecast(), self._benchmark(book), self._drawdown_limit(),
                               D.listing(self.store, now), D.open_breaches(self.store), self.settings.ceo,
-                              self.store.previous_snapshot(today), self.settings.fund.min_days)
+                              self.store.previous_snapshot(today), self.settings.fund.min_days,
+                              self.settings.fund.judge_days)
             self.store.set_snapshot(today, H.snapshot(xs))
             raised, cleared = H.update_alerts(self.store, xs, now)
             for a in raised:

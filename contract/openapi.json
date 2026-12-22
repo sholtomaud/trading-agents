@@ -2091,6 +2091,113 @@
         ],
         "title": "Breach"
       },
+      "Briefing": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The close the fund is marked to"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "One sentence: day, how much is in the market, up or down"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Forward paper days so far"
+          },
+          "judge_days": {
+            "type": "integer",
+            "title": "Judge Days",
+            "description": "Forward days before risk-adjusted numbers are shown as meaningful"
+          },
+          "in_market_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Market Share",
+            "description": "Share of the fund with strategies that moved in the last few days; null without a marked day"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "summary",
+          "days",
+          "judge_days",
+          "in_market_share",
+          "lines"
+        ],
+        "title": "Briefing",
+        "description": "The fund in plain words, for the top of the CEO page and Home."
+      },
+      "BriefingLine": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "position",
+              "last_change",
+              "why_quiet",
+              "results",
+              "freshness"
+            ],
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "A short heading, e.g. \"Where the money is\""
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "One or two plain sentences"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "The page that shows the detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "text",
+          "link"
+        ],
+        "title": "BriefingLine"
+      },
       "Candidate": {
         "properties": {
           "id": {
@@ -3456,6 +3563,23 @@
             },
             "type": "array",
             "title": "Tuning"
+          },
+          "judge_days": {
+            "type": "integer",
+            "title": "Judge Days",
+            "description": "Forward days before the fund's Sharpe is shown as meaningful",
+            "default": 90
+          },
+          "briefing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Briefing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fund in plain words"
           }
         },
         "type": "object",
@@ -3763,6 +3887,18 @@
               "unknown"
             ],
             "title": "Status"
+          },
+          "status_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Text",
+            "description": "A word for the status when the level alone would mislead, e.g. \"Too early\" or \"Costs not set\"; null for the default"
           },
           "trend": {
             "anyOf": [

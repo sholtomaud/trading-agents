@@ -821,8 +821,28 @@ class TuningState(Model):
     history: list[TuningChange] = Field(description='Most recent first, at most 100')
 
 
+class BriefingLine(Model):
+    key: Literal['position', 'last_change', 'why_quiet', 'results', 'freshness']
+    title: str = Field(description='A short heading, e.g. "Where the money is"')
+    text: str = Field(description='One or two plain sentences')
+    link: str | None = Field(description='The page that shows the detail')
+
+
+class Briefing(Model):
+    """The fund in plain words, for the top of the CEO page and Home."""
+    as_of: dt.date | None = Field(description='The close the fund is marked to')
+    summary: str = Field(description='One sentence: day, how much is in the market, up or down')
+    days: int = Field(description='Forward paper days so far')
+    judge_days: int = Field(description='Forward days before risk-adjusted numbers are shown as meaningful')
+    in_market_share: float | None = Field(description='Share of the fund with strategies that moved in the last '
+                                                       'few days; null without a marked day')
+    lines: list[BriefingLine]
+
+
 class Fund(Model):
     """GET /api/fund: every floor side by side, ranked on forward paper results."""
+    # judge_days and briefing are newer than the rest; clients written before them treat them as absent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
     as_of: dt.date | None
     capital: float
     equity_now: float
@@ -832,6 +852,8 @@ class Fund(Model):
     top_strategies: list[StrategySummary] = Field(description='The best five across floors, by forward rank')
     lab: LabPulse
     tuning: list[GateSetting]
+    judge_days: int = Field(90, description='Forward days before the fund\'s Sharpe is shown as meaningful')
+    briefing: Briefing | None = Field(None, description='The fund in plain words')
 
 
 class TickerItem(Model):
@@ -921,12 +943,16 @@ Level = Literal['ok', 'warn', 'critical', 'unknown']
 
 
 class Indicator(Model):
+    # status_text is new; clients written before it treat it as absent, so it is optional in the types.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
     key: IndicatorKey
     label: str
     value: float | None
     value_text: str = Field(description='The value as the page shows it, e.g. "14 months (8 to 24)"')
     detail: str = Field(description='One line under the value')
     status: Level
+    status_text: str | None = Field(None, description='A word for the status when the level alone would mislead, '
+                                                      'e.g. "Too early" or "Costs not set"; null for the default')
     trend: Literal['up', 'down', 'flat'] | None = Field(description='Since the previous day; null without one')
     better: Literal['up', 'down'] = Field(description='Which direction is good')
     paper: bool = Field(description='True when the number rests on paper trading income')

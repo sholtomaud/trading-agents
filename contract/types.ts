@@ -101,6 +101,31 @@ export interface Breach {
   message: string;
 }
 
+/** The fund in plain words, for the top of the CEO page and Home. */
+export interface Briefing {
+  /** The close the fund is marked to */
+  as_of: string | null;
+  /** One sentence: day, how much is in the market, up or down */
+  summary: string;
+  /** Forward paper days so far */
+  days: number;
+  /** Forward days before risk-adjusted numbers are shown as meaningful */
+  judge_days: number;
+  /** Share of the fund with strategies that moved in the last few days; null without a marked day */
+  in_market_share: number | null;
+  lines: BriefingLine[];
+}
+
+export interface BriefingLine {
+  key: "position" | "last_change" | "why_quiet" | "results" | "freshness";
+  /** A short heading, e.g. "Where the money is" */
+  title: string;
+  /** One or two plain sentences */
+  text: string;
+  /** The page that shows the detail */
+  link: string | null;
+}
+
 /** A frozen candidate definition as stored in velez-agent, without its genome. */
 export interface Candidate {
   id: string;
@@ -350,6 +375,10 @@ export interface Fund {
   top_strategies: StrategySummary[];
   lab: LabPulse;
   tuning: GateSetting[];
+  /** Forward days before the fund's Sharpe is shown as meaningful */
+  judge_days?: number;
+  /** The fund in plain words */
+  briefing?: Briefing | null;
 }
 
 export interface GateSetting {
@@ -410,6 +439,8 @@ export interface Indicator {
   /** One line under the value */
   detail: string;
   status: "ok" | "warn" | "critical" | "unknown";
+  /** A word for the status when the level alone would mislead, e.g. "Too early" or "Costs not set"; null for the default */
+  status_text?: string | null;
   /** Since the previous day; null without one */
   trend: "up" | "down" | "flat" | null;
   /** Which direction is good */
