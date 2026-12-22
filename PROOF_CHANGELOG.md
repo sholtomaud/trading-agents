@@ -188,3 +188,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds tests for floor positions, risk and hedging (server, client unit and browser), on top of the live-prices tests of PR 27. The two floor page screenshots are re-recorded because the page gained a panel. No existing test was changed.
 - **Previous Attestation:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
 - **Attestation SHA-384:** `909a099b8fb51761233950465717cb745353f0c3e9f568703d28302951fc30d6de4bdebaf5981cc0ab3d54f17c122c32`
+
+## 2026-12-22T11:59:46Z — `26d09b9` (PASS)
+
+- **Commit:** `26d09b9`
+- **Timestamp:** `2026-12-22T11:59:46Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `90ac0826d4111c3c4a49891a24cbd189860c0684553d7454d289e49fa77e3aed86246a85073f5d13d594f53af4a97f9b`
+- **Verdict:** `PASS`
+- **Summary:** Seals four new tests for the CEO and Home briefing (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts) after merging main (PRs 28 and 29). No existing test changed; CEO and Home screenshot baselines were re-recorded in the e2e container because both pages now open with the briefing.
+- **Previous Attestation:** `909a099b8fb51761233950465717cb745353f0c3e9f568703d28302951fc30d6de4bdebaf5981cc0ab3d54f17c122c32`
+- **Attestation SHA-384:** `557f132034e55a6e3faa5a4fbb1ed239ab0255ec12e0ca13c0927e988d39ff31be93bacca80785e9178cf141e1328841`
