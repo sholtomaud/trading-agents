@@ -5,7 +5,7 @@ import { open } from './page-helpers.ts';
 // The fund in plain words at the top of the CEO page and Home. On the golden fixtures no strategy has
 // enough forward days to rank, so every trader holds cash: the briefing has to say so, and why.
 
-const brief = (page: Page) => page.getByRole('region', { name: 'Right now' });
+const brief = (page: Page) => page.getByRole('region', { name: 'In plain words' });
 const TITLES = ['Where the money is', 'Last decision', 'Why it is quiet', 'How it is doing', 'How fresh this is'];
 
 for (const path of ['/ceo', '/']) {
@@ -48,4 +48,10 @@ test('the briefing hides when the fund is unavailable', async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('region', { name: 'The fund' })).toBeVisible();
   await expect(brief(page)).toHaveCount(0);
+});
+
+test('the briefing and the live strip have different names, so each can be found on its own', async ({ page }) => {
+  await open(page, '/');
+  await expect(brief(page)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Right now' })).toHaveCount(0); // the live strip, hidden without a feed
 });

@@ -19,7 +19,7 @@ click from the menu or from the page above it.
 
 | Tab | Page | Drills down to |
 | --- | --- | --- |
-| CEO | The briefing ("Right now"), five headline numbers, alerts, directives | Treasury, runway, directives, the fund |
+| CEO | The briefing ("In plain words"), five headline numbers, alerts, directives | Treasury, runway, directives, the fund |
 | Home | The briefing, then the fund: floors ranked, top strategies, lab pulse, gate settings, recent activity | A floor, a strategy, the lab |
 | Directional, Market-neutral | A floor: its pool, its five traders and their capital, its supervisor | A strategy, a trader |
 | Strategies | Leaderboard: the top 100 on forward paper, then the rest 100 at a time | A strategy (parameters, forward and backtest, holders) |
