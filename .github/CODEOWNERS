@@ -1,0 +1,17 @@
+# Protect the proof lock, the verification harness, git hooks and CI workflows.
+# Changes here need maintainer review (and the allow-harness-change or
+# allow-test-change label for the Proof Tamper Gate).
+/proof-lock.json @sholtomaud
+/PROOF_CHANGELOG.md @sholtomaud
+/uplift.config.json @sholtomaud
+/AGENTS.md @sholtomaud
+/.githooks/ @sholtomaud
+/.github/ @sholtomaud
+/.github/CODEOWNERS @sholtomaud
+/.github/workflows/ @sholtomaud
+# Code and data that turn a price series into P&L. Changing these changes every performance number.
+/vendor/ @sholtomaud
+/fixtures/ @sholtomaud
+/tools/fixtures.py @sholtomaud
+# Repo-level tests (the golden replay).
+/tests/ @sholtomaud

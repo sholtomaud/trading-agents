@@ -1,0 +1,59 @@
+# The agent server. Build context is the repository root:
+#   docker build -f server/Containerfile --target test .
+#
+# Stages:
+#   deps     Python with the server's dev requirements (runtime + test client)
+#   test     the whole repo; CMD runs every Python test and the contract staleness check
+#   client   builds the web client (Node) for the runtime image
+#   runtime  the one deployable image: server + built client, non-root, port 8000
+
+ARG PYTHON_VERSION=3.15
+ARG NODE_VERSION=26
+
+FROM python:${PYTHON_VERSION}-slim AS base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+FROM base AS deps
+WORKDIR /repo
+COPY server/requirements.txt server/requirements-dev.txt server/
+RUN pip install -r server/requirements-dev.txt
+
+FROM deps AS test
+COPY . .
+# Golden replay, vendored engine tests, server tests, then the contract check.
+CMD ["sh", "-ec", "\
+python -m unittest discover -s tests; \
+python -m unittest discover -s vendor/velez_research/carry -p 'test_*.py'; \
+python vendor/velez_research/tests/test_research.py; \
+(cd server && python -m unittest discover -s tests -t .); \
+python tools/contract.py --check"]
+
+FROM node:${NODE_VERSION}-slim AS client
+WORKDIR /repo/client
+COPY client/package.json client/package-lock.json ./
+RUN npm ci
+COPY contract /repo/contract
+COPY client /repo/client
+RUN npm run build
+
+FROM base AS runtime
+WORKDIR /app
+COPY server/requirements.txt server/
+RUN pip install -r server/requirements.txt \
+ && useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin app \
+ && mkdir -p /app/var && chown app:app /app/var
+COPY server server
+COPY vendor vendor
+COPY fixtures fixtures
+COPY contract contract
+COPY tools tools
+COPY --from=client /repo/client/dist client/dist
+ENV PYTHONPATH=/app/server \
+    TRADING_AGENTS_CONFIG=/app/server/config.container.ini
+USER app
+WORKDIR /app/server
+EXPOSE 8000
+CMD ["python", "-m", "trading_agents", "--host", "0.0.0.0"]

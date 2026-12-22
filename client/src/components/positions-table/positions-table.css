@@ -1,0 +1,61 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+:host section {
+  height: 100%;
+}
+
+:host ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+:host li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+:host li:first-child {
+  border-top: 0;
+}
+
+:host .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+:host .name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:host .detail {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+:host .side {
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  :host li {
+    grid-template-columns: 8px minmax(0, 1fr);
+  }
+
+  :host .side {
+    grid-column: 2;
+    text-align: left;
+  }
+}

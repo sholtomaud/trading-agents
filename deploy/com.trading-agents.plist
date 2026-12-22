@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: `make install-agent` renders it with tools/launch_agent.py into
+     ~/Library/LaunchAgents/com.trading-agents.plist and loads it with launchctl bootstrap.
+     At login it runs `make up`, which starts the app's container detached and exits. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.trading-agents</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>@MAKE@</string>
+        <string>-C</string>
+        <string>@REPO@</string>
+        <string>up</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>@REPO@</string>
+
+    <!-- Run once at login. Not KeepAlive: `make up` exits once the container is running. -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- launchd's default PATH has no /usr/local/bin, where Apple's `container` lives. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>@LOGS@/agent.log</string>
+    <key>StandardErrorPath</key>
+    <string>@LOGS@/agent.log</string>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

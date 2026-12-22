@@ -1,0 +1,58 @@
+# The web client. Build context is the repository root:
+#   docker build -f client/Containerfile --target test .
+#
+# Stages:
+#   deps   Node with the client's locked dependencies (npm ci)
+#   test   CMD: typecheck and unit tests (node --test)
+#   build  the production bundle in /repo/client/dist (vite build)
+#   e2e    Python + Node + Chromium; CMD: Playwright against the real server
+
+ARG NODE_VERSION=26
+ARG PYTHON_VERSION=3.15
+# Must equal @playwright/test in client/package.json (tests/test_e2e_image.py checks it).
+ARG PLAYWRIGHT_VERSION=1.66.0
+
+# The server's Python, copied into the e2e stage below. Its _ssl needs OpenSSL 3.3 or later,
+# newer than Ubuntu 24.04 ships, so the two OpenSSL libraries come along too.
+FROM python:${PYTHON_VERSION}-slim AS python
+RUN mkdir /openssl && cp /usr/lib/*-linux-gnu/libssl.so.3 /usr/lib/*-linux-gnu/libcrypto.so.3 /openssl/
+
+FROM node:${NODE_VERSION}-slim AS deps
+ENV CI=true
+WORKDIR /repo/client
+COPY client/package.json client/package-lock.json ./
+RUN npm ci
+
+FROM deps AS test
+# tsconfig.json includes ../contract/types.ts, the generated API types.
+COPY contract /repo/contract
+COPY client /repo/client
+CMD ["sh", "-ec", "npm run typecheck; npm test"]
+
+FROM test AS build
+RUN npm run build
+
+# Screenshots only match when the browser build and the fonts are identical, so this stage is
+# Microsoft's Playwright image for the pinned version (Chromium and fonts preinstalled, the same
+# on arm64 Macs and x86-64 CI), with the server's Python copied in. Nothing is installed with apt.
+FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble AS e2e
+ARG PYTHON_VERSION
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    CI=true \
+    PYTHON=python3
+COPY --from=python /usr/local/bin /usr/local/bin
+COPY --from=python /usr/local/lib/python${PYTHON_VERSION} /usr/local/lib/python${PYTHON_VERSION}
+COPY --from=python /usr/local/lib/libpython${PYTHON_VERSION}.so.1.0 /usr/local/lib/
+COPY --from=python /openssl/ /usr/local/lib/
+RUN ldconfig && python3 -c 'import ssl, sqlite3'
+WORKDIR /repo
+COPY server/requirements.txt server/requirements-dev.txt server/
+RUN python3 -m pip install -r server/requirements-dev.txt
+COPY --from=deps /repo/client/node_modules client/node_modules
+COPY . .
+COPY --from=build /repo/client/dist client/dist
+WORKDIR /repo/client
+CMD ["npm", "run", "e2e"]

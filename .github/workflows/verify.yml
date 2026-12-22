@@ -1,0 +1,43 @@
+name: Proof Tamper Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  proof-gate:
+    name: Proof Tamper Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history gives origin/<base> without a credentialed fetch (persist-credentials: false).
+          fetch-depth: 0
+
+      - name: Block skip, focus and disable directives in Python and TypeScript tests
+        # agentic-uplift's gate scans for weakening too; this also covers Playwright's
+        # test.fixme and the vendored engines' tests, and runs on push to main.
+        run: |
+          re='unittest\.skip|@skip|skipTest|expectedFailure|(test|it|describe|suite)\.(skip|only|todo|fixme)|\.only\(|\bt\.(skip|todo)\(|[{,][[:space:]]*(skip|todo|only)[[:space:]]*:'
+          dirs=""
+          for d in tests server/tests client/tests client/e2e vendor/velez_research; do
+            [ -d "$d" ] && dirs="$dirs $d"
+          done
+          # shellcheck disable=SC2086
+          if grep -RnE "$re" $dirs --include='*.py' --include='*.ts'; then
+            echo "::error::Test skip/focus/disable directive found. Use the allow-test-change label if a maintainer approved it."
+            exit 1
+          fi
+
+      - name: Cryptographic PR tamper gate
+        uses: sholtomaud/agentic-uplift/actions/proof-gate@b6e3331f7765c3322263be744707af3447b9b7f2 # main 2026-12-19 (no release tags yet); reads the schema 2 (SHA-384) lock
+        with:
+          base-ref: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD' }}
+          allow-test-change: ${{ contains(github.event.pull_request.labels.*.name, 'allow-test-change') }}
+          allow-harness-change: ${{ contains(github.event.pull_request.labels.*.name, 'allow-harness-change') }}

@@ -46,7 +46,7 @@ The `velez-run/v1` trade object (see `vendor/velez_research/report/RUN_FORMAT.md
 | --- | --- | --- |
 | `seq` | integer | Same counter as the stream envelope |
 | `ts` | datetime | |
-| `kind` | `trial_started` \| `day_closed` \| `position_opened` \| `position_closed` \| `data_late` \| `funding_published` \| `halted` \| `resumed` \| `error` | |
+| `kind` | `trial_started` \| `day_closed` \| `position_opened` \| `position_closed` \| `data_late` \| `funding_published` \| `halted` \| `resumed` \| `error` \| `risk_breach` \| `risk_cleared` | The last two are v0 additions (see below) |
 | `trial_id` | string \| null | |
 | `message` | string | One plain sentence for the activity feed |
 
@@ -97,6 +97,112 @@ state and reconnects (backoff 1 s, 2 s, 4 s, capped at 30 s) to get a fresh snap
 
 `price` never changes a trial's marks: trials are marked from complete archive days only, exactly as the
 frozen methodology defines them.
+
+## v0 additions
+
+Additive changes that keep `v: 0`: a client that ignores them keeps working.
+
+### The trading floor (phase 1)
+
+`GET /api/floor` returns a `FloorSnapshot`, and the `snapshot` message carries the same object in an
+optional `floor` field. It is derived only from the run documents and the `price` messages
+(`server/trading_agents/floor.py` documents every formula):
+
+| Field | Notes |
+| --- | --- |
+| `agents` | `AgentState[]`: `state` is `waiting` (no complete day), `flat` (no open position, or in cash) or `in_position`; the open `positions` (carry: a long spot and a short perp leg per coin), `decision_every_seconds` and `next_decision_at` (velez_gate: the next bar close; trend and carry: the next daily close), `inputs_through`, `waiting_for` |
+| `positions[]` | `units`, `entry_price`, `ref_price` (the price the agent's `base_equity` already includes it at) and `pnl_since` (`entry` or `last_close`); `price`, `exposure` and `unrealised_pnl` are null without a live price |
+| `totals` | Floor equity, peak of the summed daily marks, gross and net exposure, leverage, unrealised P&L, drawdown, worst trial |
+| `ledger` | `LedgerRow[]`, one per trial and a last one (`trial_id` null) for the floor: cash in, fees, realised P&L from closed trades, unrealised, funding (null where it cannot be separated exactly from the marks: carry), deployed and cash |
+| `limits` | The `[risk]` section of the .ini: `max_gross_leverage`, `max_trial_drawdown`, `max_floor_drawdown` |
+| `breaches` | `Breach[]` active now |
+| `live`, `prices`, `price_age_seconds`, `feed_kind`, `simulated_prices` | Intraday numbers are present only while a price is newer than `live_for_seconds` (120) and the feed is not down. `simulated_prices` is true for the fake feed (recorded closes replayed) |
+
+Every intraday number is an estimate from the latest 1-minute close. Official marks stay daily:
+`price` still never changes a trial's marks. Carry legs are both marked at the spot price (the feed
+has no perp price), so each coin's legs net to zero intraday.
+
+The risk manager is advisory: it never trades, halts or resizes anything. It raises one
+`risk_breach` event when a limit is crossed and one `risk_cleared` event when the value is back
+under 95% of the limit (active breaches are held in memory, so a restart raises a still-active
+breach again).
+
+There is no `floor` stream message: adding a message type changes the set of stream messages that
+the sealed contract tests pin. The client gets the floor in the snapshot, marks positions to
+market itself from `price` messages, and fetches `GET /api/floor` again when a `mark`, `trade`,
+`trial`, `status` or `risk_*` event arrives.
+
+### The lab's job pool (rooms plan, work package 8)
+
+`GET /api/lab/pool` returns a `PoolStats`: the adaptive pool that runs the lab's jobs
+(`server/trading_agents/lab/jobs.py`). With `[compute] enabled = false`, the default, it returns
+`enabled: false` with zeros and `load` null.
+
+| Field | Notes |
+| --- | --- |
+| `enabled`, `paused` | Whether `[compute]` is on, and whether the pool is paused |
+| `target`, `hard_max`, `limited_by` | Workers the pool may run now, its hard maximum (`max_workers`, or CPUs minus one), and why `target` is lower: `paused`, `battery`, `quiet_hours`, `memory` (critical: no workers) or `headroom` (shedding under load); null when it is not |
+| `workers`, `running`, `queued`, `done`, `failed` | Worker processes alive, jobs running in them, and job counts by state over all rooms |
+| `rooms` | `PoolRoom[]`: per room its `share` (weight of the pool's slots) and job counts |
+| `load` | `PoolLoad`: the latest reading of CPU and memory headroom (fractions from 0 to 1), the load average, memory sizes and PSI pressure. Inside a container this is the container's VM or cgroup, not the host |
+| `power` | `mains`, `battery` or `unknown` (in a container: treated as mains) |
+| `quiet_hours`, `min_cpu_headroom`, `min_mem_headroom` | The `[compute]` settings that size the pool |
+| `sampled_at` | When `load` was read |
+
+There is no stream message for the pool; clients poll the endpoint.
+
+### The lab: rooms of trainee agents (rooms plan, work packages 11 and 12)
+
+Every number here is a **backtest** on the train, validation or test window of real Binance
+archive data, after full costs. None of it is forward paper evidence; that is only on the trading
+floor. Clients poll these endpoints: there is no stream message for the lab.
+
+| Method and path | Returns |
+| --- | --- |
+| `GET /api/lab/rooms` | `LabRooms`: `enabled` (false, with no rooms, when `[lab]` is off), `running` (the rooms train only while `[compute]` is on; otherwise the lab is shown as it was left), `windows`, the `gate` rules, and per room its `floor`, families, symbol `universe`, `agents` still learning, `states` (agents by state), `trials` (ledger rows), `tests` (gate verdicts), `graduations`, `jobs` by state, `share` and `compute_share` of the pool, and `archive` coverage |
+| `GET /api/lab/agents?room=&state=&family=&sort=&limit=&offset=` | `LabAgentPage`: `total`, `counts` by state and a page of `LabAgentSummary` (generation, trials, best train and validation Sharpe, the latest `test` verdict, strikes, `stagnant`, `note`, `last_activity`). `sort` is `validation` (default), `train`, `trials`, `generation`, `activity` or `id`; `limit` 1 to 500 |
+| `GET /api/lab/agents/{id}` | `LabAgentDetail`: the summary plus its `curve` (per generation: best and median train Sharpe, the selected candidate's validation Sharpe, best validation so far, candidates evaluated and how many were novel), its best `candidates` by validation (with the same candidate's train metrics), the `behaviour` of its best candidate, every `gate` verdict with reasons, the deflated Sharpe ratio and N, `recent` trials, and for a graduate its frozen definition (`graduate`); 404 for an unknown agent |
+| `GET /api/lab/graduates` | `LabGraduate[]`: frozen candidates (family, parameters, symbols, method code hash, `data_cutoff`, windows, validation and test metrics, deflated Sharpe ratio and the room's trial count) |
+
+States: `idle` (waiting for its next generation, or for data: see `note`), `searching` (a
+generation is queued or running), `evaluating` (its best candidate is on the test window),
+`graduated`, `struck` (floor v2) and `retired` (culled after `[lab] cull_after` generations without
+a better validation score; a new agent takes its place). Missing archive data is reported in
+`note` and never filled in.
+
+The gate (`server/trading_agents/lab/gate.py`) is velez-agent's: test Sharpe at least 1.0, at least
+30 test trades, and a total return above buy-and-hold of the same market over the same window,
+all after full costs. Each candidate is scored on the test window once; every verdict is kept.
+Graduates join their floor's strategy pool (below) and are replayed forward from their data cut-off.
+
+### The fund: strategy pool, traders and floors (rooms plan, Amendment 2)
+
+`server/trading_agents/pool.py` keeps the pool in `[fund] db` (default `<data dir>/fund.sqlite3`);
+`server/trading_agents/fund.py` computes everything below from forward equity only. Clients poll.
+
+| Method and path | Returns |
+| --- | --- |
+| `GET /api/fund` | `Fund`: both floors ranked, their curves as multiples of their start, the five best strategies across floors (ranked first, then the ones warming up with the most days), `lab` (`LabPulse`, `enabled` false with the lab off) and the gate `tuning` |
+| `GET /api/floors`, `GET /api/floors/{id}` | `FloorSummary[]`; `FloorDetail` with the floor's equity (the sum of its traders' sleeves), its `supervisor` rule, traders and leaderboard; 404 for an unknown floor |
+| `GET /api/strategies?floor=&status=` | `Leaderboard`: ranked strategies by forward Sharpe, then those warming up, then retired ones |
+| `GET /api/strategies/{id}` | `Strategy`: forward equity and its buy-and-hold benchmark, the frozen backtest (never used to rank), who discovered it and which traders hold it; a seed's `trial_id` links its trial |
+| `GET /api/traders/{id}` | `Trader`: its sleeve's equity, current holdings and up to 30 rebalances, newest first, each with its reason |
+| `GET /api/lab/tuning` | `TuningState`: `min_validation_sharpe`, `gate_min_sharpe` and `gate_min_trades` with their `[tuning]` bounds and who set them, and every change, newest first |
+| `GET /api/ticker` | `Ticker`: the feed state and the latest price (and the price 24 hours before, where the feed gives it) of each `[feed] ticker_symbols` symbol and each trial symbol; nulls until a price arrives |
+
+- **Strategies.** Seeds are the paper trials (`hourly_5x`, `trend_1d` on Directional, `carry_btc_eth`
+  on Market-neutral) with the trials' own equity. Lab strategies are gate graduates (id
+  `<family>-<agent>`), replayed once a day (and at start-up) from their data cut-off to the latest
+  complete archive day with full costs. Forward days are daily returns: a curve of n points has n − 1.
+- **Rank.** Forward Sharpe (annualised daily, after costs) once a strategy has `[strategies] min_days`
+  forward days; before that `warming_up` with `rank` null. A ranked strategy is on `probation` while
+  its drawdown passes `[risk] max_trial_drawdown` or it has trailed buy-and-hold for `trail_days`
+  days running; its `probations_to_retire`-th probation retires it.
+- **Traders** (`<floor>-<style>`) choose at each close from the ranked, active strategies, using only
+  results up to that close; the weights earn from the next day. Before anything is ranked they hold
+  cash, and say so.
+- **Floors** are ranked on forward Sharpe once they have `min_days` forward days, otherwise on
+  forward return (after those ranked on Sharpe); a floor with no forward day has `rank` null.
 
 ## Example
 

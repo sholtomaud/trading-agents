@@ -1,0 +1,543 @@
+:host {
+  display: block;
+}
+
+:host .content {
+  display: grid;
+  gap: 20px;
+}
+
+:host .content[hidden],
+:host .notice:empty {
+  display: none;
+}
+
+:host .banner {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warn);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+:host .banner.backtest {
+  margin-bottom: 20px;
+  border-left-color: var(--accent);
+}
+
+:host .banner.live {
+  border-left-color: var(--up);
+}
+
+:host .banner strong {
+  color: var(--text);
+}
+
+:host .notice code {
+  font: 12.5px var(--mono);
+  color: var(--text);
+}
+
+:host .section-title {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+:host section {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+:host .rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 16px;
+}
+
+:host .room {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+:host .room header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+:host .room h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+:host .families {
+  color: var(--text);
+  font-size: 13px;
+}
+
+:host .sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+:host .families .sub {
+  display: inline;
+}
+
+:host .stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+
+:host .stats dt {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+:host .stats dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+:host .states,
+:host .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:host .chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--panel-raised);
+  white-space: nowrap;
+}
+
+:host .chip strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+:host .jobs {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+:host .table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+:host .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+:host .filters label {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+:host select,
+:host button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: 13px var(--font);
+}
+
+:host button:disabled {
+  color: var(--faint);
+}
+
+:host table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+:host th {
+  padding: 0 12px 8px 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+:host td {
+  padding: 7px 12px 7px 0;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+}
+
+:host th:last-child,
+:host td:last-child {
+  padding-right: 0;
+}
+
+:host th.r,
+:host td.r {
+  text-align: right;
+  white-space: nowrap;
+}
+
+:host td a {
+  color: var(--text);
+  font-weight: 600;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+:host .note {
+  max-width: 260px;
+}
+
+:host .none {
+  padding: 20px 0;
+  color: var(--muted);
+}
+
+:host .pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+:host .state-idle {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+
+:host .state-searching {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+:host .state-evaluating {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+:host .state-graduated {
+  color: var(--up);
+  background: color-mix(in srgb, var(--up) 14%, transparent);
+}
+
+:host .state-struck,
+:host .state-retired {
+  color: var(--down);
+  background: color-mix(in srgb, var(--down) 12%, transparent);
+}
+
+
+:host .crumb {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+}
+
+:host h1 .badge {
+  vertical-align: middle;
+  margin-left: 8px;
+}
+
+:host .notice:not(:empty) {
+  margin-bottom: 20px;
+}
+
+:host .kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+:host .kpi {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  min-width: 0;
+}
+
+:host .kpi .label {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+:host .kpi .value {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+:host .kpi .sub {
+  margin: 0;
+}
+
+:host .caption {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+:host .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+:host .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:host .swatch {
+  width: 16px;
+  border-top: 2px solid currentColor;
+}
+
+:host .swatch.dashed {
+  border-top-style: dashed;
+}
+
+:host .tone-accent {
+  color: var(--accent);
+}
+
+:host .tone-muted {
+  color: var(--muted);
+}
+
+:host .tone-warn {
+  color: var(--warn);
+}
+
+:host .curve svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+:host .curve .grid line {
+  stroke: var(--border);
+}
+
+:host .curve .grid line.zero {
+  stroke: var(--faint);
+}
+
+:host .curve text {
+  fill: var(--faint);
+  font: 11px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+:host .curve .line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+:host .curve .line.train {
+  stroke: var(--accent);
+}
+
+:host .curve .line.median {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+:host .curve .line.validation {
+  stroke: var(--warn);
+}
+
+:host .curve .dot {
+  fill: var(--warn);
+}
+
+:host .split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+}
+
+:host .verdict {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+:host .reasons {
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+:host .reasons li + li {
+  margin-top: 4px;
+}
+
+:host .pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 8px 16px;
+  margin: 0 0 8px;
+}
+
+:host .pairs dt {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+:host .pairs dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+:host .mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+:host .trading .banner {
+  margin-bottom: 12px;
+}
+
+:host td.wide {
+  min-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+:host .bars {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .bars li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 40px;
+  grid-template-areas: 'label track value' '. hint hint';
+  align-items: center;
+  gap: 2px 12px;
+  font-size: 13px;
+}
+
+:host .b-label {
+  grid-area: label;
+  color: var(--muted);
+}
+
+:host .track {
+  grid-area: track;
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+}
+
+:host .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+:host .b-value {
+  grid-area: value;
+  text-align: right;
+}
+
+:host .b-hint {
+  grid-area: hint;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+/* Narrow panels: each row becomes a grid of label and value pairs. */
+@container (max-width: 760px) {
+  :host thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :host table,
+  :host tbody,
+  :host td {
+    display: block;
+  }
+
+  :host tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  :host tbody tr:first-child {
+    border-top: 0;
+  }
+
+  :host td,
+  :host td.r {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :host td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  :host td.wide {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}

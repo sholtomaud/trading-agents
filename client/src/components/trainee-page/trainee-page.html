@@ -1,0 +1,46 @@
+<div class="page-head">
+  <p class="crumb"><a href="/trainees">Trainees</a></p>
+  <h1></h1>
+  <p data-testid="subtitle"></p>
+</div>
+<p class="banner backtest" data-testid="backtest-note">
+  Every number here is a <strong>backtest (train/validation/test)</strong> on real archive data after full costs, and
+  this agent's choices were made among all its trials. Only a forward paper trial on a floor counts as evidence;
+  forward paper results are on the <a href="/floor">Trading floor</a>.
+</p>
+<div class="notice"></div>
+<div class="content" hidden>
+  <div class="kpis num" role="list" aria-label="Agent"></div>
+  <section class="panel" aria-labelledby="curve-title">
+    <h2 class="panel-title" id="curve-title">Training curve</h2>
+    <p class="caption">Sharpe by generation: the best and median candidate on the train window, and the validation score of the candidate each generation picked.</p>
+    <div class="legend" aria-hidden="true">
+      <span class="key tone-accent"><span class="swatch"></span>Best train</span>
+      <span class="key tone-muted"><span class="swatch dashed"></span>Median train</span>
+      <span class="key tone-warn"><span class="swatch"></span>Validation (picked)</span>
+    </div>
+    <div class="curve"></div>
+  </section>
+  <div class="split">
+    <section class="panel" aria-labelledby="gate-title">
+      <h2 class="panel-title" id="gate-title">Test window and gate</h2>
+      <div class="gate"></div>
+    </section>
+    <section class="panel" aria-labelledby="trading-title">
+      <h2 class="panel-title" id="trading-title">Trading</h2>
+      <div class="trading"></div>
+    </section>
+  </div>
+  <section class="panel" aria-labelledby="candidates-title">
+    <h2 class="panel-title" id="candidates-title">Best candidates by validation</h2>
+    <div class="candidates"></div>
+  </section>
+  <section class="panel" aria-labelledby="behaviour-title">
+    <h2 class="panel-title" id="behaviour-title">Behaviour of its best candidate</h2>
+    <div class="behaviour"></div>
+  </section>
+  <section class="panel" aria-labelledby="recent-title">
+    <h2 class="panel-title" id="recent-title">Recent trials</h2>
+    <div class="recent"></div>
+  </section>
+</div>

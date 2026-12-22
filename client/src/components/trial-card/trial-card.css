@@ -1,0 +1,153 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+:host .card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  container-type: inline-size;
+}
+
+:host .head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+:host h2 {
+  font-size: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+:host h2 a {
+  color: var(--text);
+}
+
+:host .badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+:host .value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+:host .equity {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:host .pnl {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+:host .pnl.up {
+  color: var(--up);
+}
+
+:host .pnl.down {
+  color: var(--down);
+}
+
+:host .stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+@container (max-width: 360px) {
+  :host .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+:host .stats div {
+  min-width: 0;
+}
+
+:host dt {
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:host dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:host .progress {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  font-size: 12.5px;
+}
+
+:host .progress .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:host .progress .since {
+  color: var(--faint);
+}
+
+:host .track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+:host .fill {
+  height: 100%;
+  min-width: 4px;
+  background: var(--accent);
+}
+
+:host .caveat {
+  display: flex;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--warn) 75%, var(--text));
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 25%, transparent);
+}
+
+:host .caveat span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+:host .caveat svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn);
+}
+
+:host .waiting {
+  padding: 18px 8px;
+}

@@ -1,0 +1,110 @@
+/* Shared by the CEO pages (headline, treasury, runway, directives). Each component prepends this
+   to its own styles after pool.css, so `:host` scopes it to that component. */
+:host .ceo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+:host .ceo-links a[aria-current='page'] {
+  color: var(--text);
+  font-weight: 650;
+}
+
+:host .badge.paper {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+:host .badge.real {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+:host .status-ok {
+  --status: var(--up);
+}
+
+:host .status-warn {
+  --status: var(--warn);
+}
+
+:host .status-critical {
+  --status: var(--down);
+}
+
+:host .status-unknown {
+  --status: var(--faint);
+}
+
+:host .stat {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--status, var(--border));
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+:host .stat .label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:host .stat .value {
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+:host .stat .value.unknown {
+  color: var(--faint);
+}
+
+:host .stat .sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:host .head-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:host .paper-note {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+:host .as-of {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+:host .none {
+  color: var(--muted);
+}
+
+:host .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Keeps visually hidden text inside a scrolling table from widening the page. */
+:host .scroll {
+  position: relative;
+}

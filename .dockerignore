@@ -1,0 +1,14 @@
+# Build context is the repository root for every Containerfile.
+.git
+.venv
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+client/dist
+client/test-results
+client/playwright-report
+test-results
+playwright-report
+var
+server/config.ini

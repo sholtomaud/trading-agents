@@ -1,0 +1,190 @@
+# Proof Attestation Changelog
+
+Append-only cryptographic proof ledger. Each entry chains its attestation digest to the previous entry so editing or removing historical proof records breaks the chain. Entries before the SHA-384 migration are SHA-256 and stay verifiable; the chain cannot return to SHA-256 once it has moved on.
+
+## 2026-12-16T13:21:36Z — `f5fb838` (PASS)
+
+- **Commit:** `f5fb838`
+- **Timestamp:** `2026-12-16T13:21:36Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `1387ce502adeef583538e96242ca802938c9359e50c5edb427bd7e40d80ea52aafd76529e21ccf09ddf6fedf155134e9`
+- **Verdict:** `PASS`
+- **Summary:** Initial seal: harness, workflows, hooks, vendored engines, fixtures and every test from work packages 0 to 7
+- **Previous Attestation:** `000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000`
+- **Attestation SHA-384:** `4ba10a29e368c4d00fa09d08121cfa66ed105b99422e38c807ef3f490b394ebfca326d32ccca6cbd0c9535a509264870`
+
+## 2026-12-17T08:30:47Z — `ca2c42c` (PASS)
+
+- **Commit:** `ca2c42c`
+- **Timestamp:** `2026-12-17T08:30:47Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `140bdf65e954f61f2b840126193e578fc526ac0fc21037303ea962fb0b4a38c0e3535a41318f4f6c0a21a587f96657a1`
+- **Verdict:** `PASS`
+- **Summary:** Add tests/test_e2e_image.py (new test, nothing weakened); screenshot baselines re-recorded in the pinned Playwright image
+- **Previous Attestation:** `4ba10a29e368c4d00fa09d08121cfa66ed105b99422e38c807ef3f490b394ebfca326d32ccca6cbd0c9535a509264870`
+- **Attestation SHA-384:** `600fbfd9d1cf239a2347c17af29f46252f3370f05b9147687acadb32f2c4100b824f0809d57dff7f00c84d004ee75f2a`
+
+## 2026-12-17T08:36:26Z — `e0d3e10` (PASS)
+
+- **Commit:** `e0d3e10`
+- **Timestamp:** `2026-12-17T08:36:26Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `718ada3813109eccd7570660d80b17af39327343a600ff824fa435c259fe2ba12eec7b3cc4c161ffd9a5627ea9ad9258`
+- **Verdict:** `PASS`
+- **Summary:** Add server/tests/test_refresh_visible.py (new test, nothing weakened)
+- **Previous Attestation:** `600fbfd9d1cf239a2347c17af29f46252f3370f05b9147687acadb32f2c4100b824f0809d57dff7f00c84d004ee75f2a`
+- **Attestation SHA-384:** `4fd7e75b45f5f8e0bf8da7f6c742edcc07e55635a77809f4b5f8ea359c998635c67a0642f1db9e6e1c0a8a1d00f48d17`
+
+## 2026-12-17T11:08:29Z — `8381212` (PASS)
+
+- **Commit:** `8381212`
+- **Timestamp:** `2026-12-17T11:08:29Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `42a67a96876565c3cda532b7b7cefe324be62fb634bc3125a3b0f252a863357c248bb1ffe5b096da1889461c8c973b19`
+- **Verdict:** `PASS`
+- **Summary:** Phase 1 trading floor: new test files only (server/tests/test_floor.py, client floor tests, e2e/floor.spec.ts); trials-list baseline re-recorded in the pinned Playwright image
+- **Previous Attestation:** `4fd7e75b45f5f8e0bf8da7f6c742edcc07e55635a77809f4b5f8ea359c998635c67a0642f1db9e6e1c0a8a1d00f48d17`
+- **Attestation SHA-384:** `e5cd91189cdb47a9c6ab62312f1ebedfb720ef408d5be02bed6cd82e5ccfa45d8e1acc5b85165d52cb994df3410a4d64`
+
+## 2026-12-17T12:08:35Z — `9fce282` (PASS)
+
+- **Commit:** `9fce282`
+- **Timestamp:** `2026-12-17T12:08:35Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `e1dbc26cccf887253dcf9faf7a068c61a1af2d297d0f16b1e3e1be5e75d81b87ac3feb0a52771a5b0ae93c462c11ae81`
+- **Verdict:** `PASS`
+- **Summary:** Lab job pool, data cache, method plug-ins and ledger: new test files only
+- **Previous Attestation:** `e5cd91189cdb47a9c6ab62312f1ebedfb720ef408d5be02bed6cd82e5ccfa45d8e1acc5b85165d52cb994df3410a4d64`
+- **Attestation SHA-384:** `e80a17135591a6b9e62aa8a2b01fa9f1fd9c0fa9834d4f16c8054a732d3c2f5570e68d337b6fcaf0a3e0c67a257c2703`
+
+## 2026-12-17T12:44:14Z — `ce057da` (PASS)
+
+- **Commit:** `ce057da`
+- **Timestamp:** `2026-12-17T12:44:14Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `3ef047003e7d68370dc6767d283a207fd52c95ff603af9138b719af5c7ce16ce1e4479b18975b30dc8078fa81142d849`
+- **Verdict:** `PASS`
+- **Summary:** Rooms, trainee agents, graduation gate and Trainees pages: new test files only
+- **Previous Attestation:** `e80a17135591a6b9e62aa8a2b01fa9f1fd9c0fa9834d4f16c8054a732d3c2f5570e68d337b6fcaf0a3e0c67a257c2703`
+- **Attestation SHA-384:** `872b38d5a2d60523fd8720797c60b34998f0ce66cf43dcc510c352a6fb011b8fde23b8aa4fe9ec3a00aae6b73272cede`
+
+## 2026-12-17T20:56:22Z — `35ad8b5` (PASS)
+
+- **Commit:** `35ad8b5`
+- **Timestamp:** `2026-12-17T20:56:22Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b929efbbee8bc6ee1330ecda057a2bd6d9cab9438987c144f77fdc40b1c220fb238c600962eb54920c230d184776f8fd`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the strategy pool, forward runner, traders, fund API, gate tuning, ticker and world clock, and re-records screenshot baselines because the header grew. No existing test was changed.
+- **Previous Attestation:** `872b38d5a2d60523fd8720797c60b34998f0ce66cf43dcc510c352a6fb011b8fde23b8aa4fe9ec3a00aae6b73272cede`
+- **Attestation SHA-384:** `a180ff6502375a7f432215ad913d82452ae24632888bee3b9342ab7022c6a0f5b910b0f9d44a5ed132bea562548faab8`
+
+## 2026-12-19T09:25:09Z — `c365fd6` (PASS)
+
+- **Commit:** `c365fd6`
+- **Timestamp:** `2026-12-19T09:25:09Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b3854159bc42fe85f9650029a0ce66968a2473693453cf4fdac58b2d63edaa9631caa4424d77e9f82be60e3a601cc92d`
+- **Verdict:** `PASS`
+- **Summary:** Pins the Proof Tamper Gate action to agentic-uplift b6e3331, which reads the schema 2 (SHA-384) lock this repository already uses; the old pin only read schema 1. Only the workflow pin changed; no test was changed.
+- **Previous Attestation:** `a180ff6502375a7f432215ad913d82452ae24632888bee3b9342ab7022c6a0f5b910b0f9d44a5ed132bea562548faab8`
+- **Attestation SHA-384:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
+
+## 2026-12-19T09:53:03Z — `31ee7bf` (PASS)
+
+- **Commit:** `31ee7bf`
+- **Timestamp:** `2026-12-19T09:53:03Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a9276d8619282ad305a14a748a2f091416e6f40ca9fe639e027baa2822274273c7023f97bd2eb15f2aeebe4e60d72210`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the treasury, runway forecast, headline, alerts, directives, glossary, lock order and the CEO pages, and re-records screenshot baselines because the header gained a CEO tab. No sealed test was changed.
+- **Previous Attestation:** `8c0d7d95db428c5433c12249fcda8d07f7ac430db0b2a6f164673c4db0d307a50e88200fc9d0b5a28174ad10d595912e`
+- **Attestation SHA-384:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+
+## 2026-12-21T03:54:40Z — `1acb030` (PASS)
+
+- **Commit:** `1acb030`
+- **Timestamp:** `2026-12-21T03:54:40Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `84582da2b6743db37c20dfc764c20eb81b37ef1529fc97d91d8554f07ed86a0494ac3f100c7c74c5adbd1dae3b670752`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the neuro (NEAT-style) method family, adaptive family selection and the neuro family label. No existing test was changed.
+- **Previous Attestation:** `10fe8289bc0fa4717ec7cc435dbf1435095c6d2741ffa37a6a91b6b29cfdf306ed935799bc43b40495d2ee65878c6398`
+- **Attestation SHA-384:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+
+## 2026-12-21T07:50:53Z — `8e14b98` (PASS)
+
+- **Commit:** `8e14b98`
+- **Timestamp:** `2026-12-21T07:50:53Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a5cced23f209a5ef033ec2bebe13b24d385b34f067286326bba50b8bfb81cb14d0443bca9587eaf3ff118e9ba91e7258`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for the neuro complexity cost and median family evidence. No existing test was changed.
+- **Previous Attestation:** `79c98dc79af9e5fbaac1cfa3f3af778f113bda12ae0c1d91d9c3b0ccb96d4e0e6c1c1dc47cd771107fbd964702cb3dbb`
+- **Attestation SHA-384:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+
+## 2026-12-21T07:57:17Z — `df318ae` (PASS)
+
+- **Commit:** `df318ae`
+- **Timestamp:** `2026-12-21T07:57:17Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b7fd9c0389d8f0acefe67c35f76413365cae0ec9d8d885170f6ae4a293a6a84676a6f44bfefdf1d0d0b9ce3f6a7bd543`
+- **Verdict:** `PASS`
+- **Summary:** Adds new tests for validation folds and deflated-Sharpe promotion, after merging main (PR 14 and 17). No existing test was changed.
+- **Previous Attestation:** `22938372ae027ccf2dfacc0a753027b00f69fbc8f74dd69e6727a83619243efed596558de53b011639b97bad9de0eb8d`
+- **Attestation SHA-384:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
+
+## 2026-12-21T08:11:03Z — `1760064` (PASS)
+
+- **Commit:** `1760064`
+- **Timestamp:** `2026-12-21T08:11:03Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `957113eefd98537ea0853e36a59951ab7ac02a2c1b479b1a15c07171c68512fba415d0ffdc60fdff6428691948003209`
+- **Verdict:** `PASS`
+- **Summary:** Merge main (validation folds, PR 16) into the assistant and map branch. The re-seal adds PR 16's new tests, and covers this branch's own new tests adjusted so they also hold after PR 12: the leaderboard fixture carries the paging fields, and two navigation tests open Strategies rather than Risk. No test on main was changed; the requirements.txt change is this branch's anthropic pin, already flagged for allow-harness-change.
+- **Previous Attestation:** `d7595b4985a65735b94f836a3c1581b46cb5dae6f5be83098f285362354435dd07525d07e4f2bb530f7f335b79804877`
+- **Attestation SHA-384:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
+
+## 2026-12-21T08:17:24Z — `966c8ad` (PASS)
+
+- **Commit:** `966c8ad`
+- **Timestamp:** `2026-12-21T08:17:24Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `d92c3592da3e68e814225d39ddf2d9434129ed161924b139a9f787d566cab2567610b62957e595f0575459dfe818fc40`
+- **Verdict:** `PASS`
+- **Summary:** Merge the assistant and map branch (PR 11) into the page audit branch. The re-seal adds PR 11's tests; the menu test now expects PR 11's Map tab after CEO. No test on main was weakened.
+- **Previous Attestation:** `2c996ee7edc336b4b708622bf4322ade26e0e5b839cb20437bb6a84426ae5d1cd73e84c8ddbab748eb07600281e6b4f0`
+- **Attestation SHA-384:** `62d6f47d1674950b110aa93fdc8c1ea407fb2f4c26c0dd4cbe7fc3f010ccdd061b518d3b2053ff727f93da8d8dca73a1`
+
+## 2026-12-21T12:30:18Z — `593d504` (PASS)
+
+- **Commit:** `593d504`
+- **Timestamp:** `2026-12-21T12:30:18Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `c50a0e6d3e58cb1acf9a660ec978b618b7cbf7f3e9561a6371b53b6c3cb5d1492717ff1fc6e56ad295b5896e399f1f23`
+- **Verdict:** `PASS`
+- **Summary:** Adds a new test for the assistant's glossary tool returning every entry. No existing test was changed.
+- **Previous Attestation:** `62d6f47d1674950b110aa93fdc8c1ea407fb2f4c26c0dd4cbe7fc3f010ccdd061b518d3b2053ff727f93da8d8dca73a1`
+- **Attestation SHA-384:** `98b3b3f5b903ab7f03977f57e24f4d0fca45ebb16d9d2ecf35c6a73244f34f0faa995fa8257f1b95c741231b1486d626`
+
+## 2026-12-21T17:22:48Z — `03c7a3c` (PASS)
+
+- **Commit:** `03c7a3c`
+- **Timestamp:** `2026-12-21T17:22:48Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `7214514170fd1808774882fdf92cc3d92e9b1c00de99e08423af7b48175a52c74e68dcce57d6e4d5153759a58dd8ecf1`
+- **Verdict:** `PASS`
+- **Summary:** Merge main (PRs 11, 12, 16) and the glossary fix (PR 23) into the strategy author branch; the re-seal keeps this branch's new author tests. No existing test was changed.
+- **Previous Attestation:** `98b3b3f5b903ab7f03977f57e24f4d0fca45ebb16d9d2ecf35c6a73244f34f0faa995fa8257f1b95c741231b1486d626`
+- **Attestation SHA-384:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
+
+## 2026-12-22T11:41:55Z — `00987ac` (PASS)
+
+- **Commit:** `00987ac`
+- **Timestamp:** `2026-12-22T11:41:55Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `fed0d058982a88a3e89adb4ab30fd747b556bd6b6aef5ece2a48967ac46c4b52621ef34a15930e6160d3a3455ebe54e0`
+- **Verdict:** `PASS`
+- **Summary:** Seals four new tests for the CEO and Home briefing (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts). No existing test changed; screenshot baselines for CEO and Home were re-recorded in the e2e container because both pages now open with the briefing.
+- **Previous Attestation:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
+- **Attestation SHA-384:** `b5b0b29536ff6311830e690a4747bf6cfdb9d0a9c58077068a4636da293f8f9d07352a113d8aa3d28caa93cdb936e252`

@@ -1,0 +1,1118 @@
+"""Pydantic models for every object in docs/schema-v0.md.
+
+These are the source of truth for the API and the stream. `tools/export_contract.py` turns
+them into contract/openapi.json, contract/asyncapi.json and contract/types.ts.
+"""
+from __future__ import annotations
+
+import datetime as dt
+from typing import Annotated, Any, Literal, Union
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SCHEMA_VERSION = 0
+
+Engine = Literal['velez_gate', 'trend', 'carry']
+TrialStatus = Literal['waiting', 'running', 'finished', 'halted']
+EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_closed', 'data_late',
+                    'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
+                    'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared',
+                    'strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
+                    'capital_split', 'gate_tuned']
+FeedState = Literal['ok', 'lagging', 'down']
+
+
+
+class Model(BaseModel):
+    # Fields with defaults are always present in what the server sends, so the generated
+    # client types mark them required.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+# [date, value]: one point per calendar day, mark-to-market at the close, after fees.
+EquityPoint = tuple[dt.date, float]
+
+
+class Benchmark(Model):
+    name: str
+    equity: list[EquityPoint]
+
+
+class Trade(Model):
+    """A velez-run/v1 trade plus where it came from. Open positions have exit_time, exit_price and pnl null."""
+    model_config = ConfigDict(extra='allow', json_schema_serialization_defaults_required=True)
+
+    trial_id: str
+    index: int = Field(description='Position in the run file\'s trades array')
+    symbol: str = Field(description='BTCUSDT, or the coin for carry legs')
+    entry_time: str
+    exit_time: str | None
+    side: str
+    entry_price: float
+    exit_price: float | None
+    notional: float
+    fee: float
+    pnl: float | None
+
+
+Position = Trade
+
+
+class TrialSummary(Model):
+    """A Trial without its equity and benchmark series (GET /api/trials)."""
+    id: str
+    name: str
+    engine: Engine
+    bar: str | None
+    frozen_on: dt.date
+    trial_start: dt.date
+    planned_days: int
+    why: str
+    caveat: str | None
+    status: TrialStatus
+    start_capital: float
+    open_positions: list[Trade]
+    trade_count: int
+    fees_paid: float
+    data_as_of: dt.date | None
+    estimated: bool
+
+
+class Trial(TrialSummary):
+    """One frozen candidate on forward paper trial."""
+    equity: list[EquityPoint]
+    benchmark: Benchmark | None
+
+
+class Event(Model):
+    seq: int
+    ts: dt.datetime
+    kind: EventKind
+    trial_id: str | None
+    message: str
+
+
+class Status(Model):
+    version: str
+    mode: Literal['paper'] = 'paper'
+    started_at: dt.datetime
+    data_as_of: dt.date | None
+    feed: FeedState
+    next_refresh_at: dt.datetime | None
+
+
+class Candidate(Model):
+    """A frozen candidate definition as stored in velez-agent, without its genome."""
+    model_config = ConfigDict(extra='allow', json_schema_serialization_defaults_required=True)
+
+    id: str
+    name: str
+    engine: Engine
+    trial_start: dt.date
+    why: str
+
+
+# ---------------------------------------------------------------- the trading floor (v0 addition)
+
+AgentStateName = Literal['waiting', 'flat', 'in_position']
+
+
+class FloorPosition(Model):
+    """One open position or carry leg, marked to the latest live price when there is one."""
+    trial_id: str
+    symbol: str = Field(description='The price feed symbol it is marked with: BTCUSDT or ETHUSDT')
+    leg: str = Field(description='long, short, or for carry: long spot / short perp')
+    side: Literal['long', 'short']
+    units: float = Field(description='Coins held: notional / price')
+    entry_time: str
+    entry_price: float
+    entry_notional: float
+    ref_price: float = Field(description='The price the agent\'s base_equity already includes this position at')
+    pnl_since: Literal['entry', 'last_close'] = Field(description='What unrealised_pnl is measured from')
+    note: str | None
+    price: float | None = Field(description='Latest live price; null without a live price')
+    exposure: float | None = Field(description='|units x price|, intraday estimate')
+    unrealised_pnl: float | None = Field(description='Side-aware change since ref_price, intraday estimate')
+
+
+class AgentState(Model):
+    """What one paper-trial agent is doing now, from its run document and the live prices."""
+    trial_id: str
+    name: str
+    engine: Engine
+    status: TrialStatus
+    state: AgentStateName
+    decision_every_seconds: int = Field(description='The engine decides at each close of this many seconds (UTC)')
+    next_decision_at: dt.datetime
+    inputs_through: dt.datetime | None = Field(description='End of the last complete day the agent has been replayed on')
+    waiting_for: str
+    hedged: bool
+    positions: list[FloorPosition]
+    mark_date: dt.date | None
+    mark_equity: float | None
+    peak_equity: float | None
+    base_equity: float | None = Field(description='Equity with every position at its ref_price')
+    equity_basis: str
+    gross_exposure_ref: float = Field(description='Gross exposure at the positions\' ref prices (no live price needed)')
+    net_exposure_ref: float
+    leverage_ref: float | None
+    intraday_equity: float | None
+    unrealised_pnl: float | None
+    gross_exposure: float | None
+    net_exposure: float | None
+    leverage: float | None
+    drawdown: float | None = Field(description='From the peak daily mark, on intraday equity when live, else the mark')
+
+
+class LedgerRow(Model):
+    """Cash in and out for one trial (trial_id null: the whole floor)."""
+    trial_id: str | None
+    name: str
+    cash_in: float = Field(description='Starting capital')
+    fees_paid: float
+    realised_pnl: float | None = Field(description='Closed trades, after fees; null where the engine has none to separate')
+    unrealised_pnl: float | None = Field(description='Intraday estimate; null without live prices')
+    funding: float | None = Field(description='Null where it cannot be separated exactly from the marks')
+    funding_note: str | None
+    equity: float = Field(description='Last daily mark (starting capital before the first)')
+    deployed: float = Field(description='Capital in open positions')
+    cash: float
+    basis: str
+
+
+class RiskLimits(Model):
+    max_gross_leverage: float = 3.0
+    max_trial_drawdown: float = 0.2
+    max_floor_drawdown: float = 0.1
+
+
+class Breach(Model):
+    key: str
+    scope: Literal['trial', 'floor']
+    trial_id: str | None
+    metric: Literal['gross_leverage', 'drawdown']
+    value: float
+    limit: float
+    since: dt.datetime
+    message: str
+
+
+class FloorTotals(Model):
+    mark_equity: float = Field(description='Sum of the last daily marks (starting capital for waiting trials)')
+    peak_equity: float = Field(description='Peak of the summed daily marks')
+    equity: float | None = Field(description='Intraday estimate; null without live prices')
+    unrealised_pnl: float | None
+    gross_exposure: float | None
+    net_exposure: float | None
+    leverage: float | None
+    gross_exposure_ref: float
+    net_exposure_ref: float
+    leverage_ref: float | None
+    drawdown: float
+    worst_trial_id: str | None
+    worst_trial_drawdown: float | None
+
+
+class FloorPrice(Model):
+    symbol: str
+    close: float
+    t: dt.datetime
+    received_at: dt.datetime
+
+
+class FloorSnapshot(Model):
+    """The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager."""
+    as_of: dt.datetime
+    data_as_of: dt.date | None
+    feed: FeedState
+    feed_kind: Literal['binance', 'fake', 'none']
+    simulated_prices: bool = Field(description='True for the fake feed: recorded closes replayed, not live prices')
+    live: bool = Field(description='A price fresher than live_for_seconds and the feed is not down')
+    live_for_seconds: int
+    prices: list[FloorPrice]
+    price_age_seconds: int | None
+    agents: list[AgentState]
+    totals: FloorTotals
+    ledger: list[LedgerRow]
+    limits: RiskLimits
+    breaches: list[Breach]
+    advisory: str
+
+
+# ---------------------------------------------------------------- stream payloads
+
+class SnapshotData(Model):
+    # floor is optional (a v0 addition), so its default must not make it required.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
+    server_id: str
+    status: Status
+    trials: list[Trial]
+    events: list[Event]
+    floor: FloorSnapshot | None = None
+
+
+class MarkData(Model):
+    trial_id: str
+    date: dt.date
+    equity: float
+    benchmark: float | None
+
+
+class TradeData(Model):
+    trial_id: str
+    trade: Trade
+
+
+class PriceData(Model):
+    symbol: str
+    t: dt.datetime
+    close: float
+
+
+class HeartbeatData(Model):
+    pass
+
+
+class _Envelope(Model):
+    v: Literal[0] = SCHEMA_VERSION
+    seq: int
+    ts: dt.datetime
+
+
+class SnapshotMessage(_Envelope):
+    type: Literal['snapshot'] = 'snapshot'
+    data: SnapshotData
+
+
+class MarkMessage(_Envelope):
+    type: Literal['mark'] = 'mark'
+    data: MarkData
+
+
+class TradeMessage(_Envelope):
+    type: Literal['trade'] = 'trade'
+    data: TradeData
+
+
+class TrialMessage(_Envelope):
+    type: Literal['trial'] = 'trial'
+    data: Trial
+
+
+class EventMessage(_Envelope):
+    type: Literal['event'] = 'event'
+    data: Event
+
+
+class PriceMessage(_Envelope):
+    type: Literal['price'] = 'price'
+    data: PriceData
+
+
+class StatusMessage(_Envelope):
+    type: Literal['status'] = 'status'
+    data: Status
+
+
+class HeartbeatMessage(_Envelope):
+    type: Literal['heartbeat'] = 'heartbeat'
+    data: HeartbeatData
+
+
+class PoolLoad(Model):
+    """One reading of the machine (lab/resources.py): inside a container, the container's VM or cgroup."""
+    source: Literal['linux', 'cgroup', 'macos']
+    cpus: float = Field(description='CPUs the pool may use: cores, or the cgroup quota if lower')
+    load1: float | None
+    cpu_headroom: float = Field(description='Free share of CPU, 0 to 1')
+    mem_total: int | None
+    mem_available: int | None
+    mem_headroom: float = Field(description='Free share of memory, 0 to 1')
+    cpu_pressure: float | None = Field(description='PSI "some avg10" as a fraction; null where not available')
+    mem_pressure: float | None
+
+
+class PoolRoom(Model):
+    room_id: str
+    share: float
+    queued: int
+    running: int
+    done: int
+    failed: int
+
+
+class PoolStats(Model):
+    """The lab's job pool (GET /api/lab/pool). `enabled` is false, with zeros, when [compute] is off."""
+    enabled: bool
+    paused: bool = False
+    limited_by: Literal['paused', 'battery', 'quiet_hours', 'memory', 'headroom'] | None = Field(
+        None, description='Why the pool runs fewer workers than its hard maximum, if it does')
+    target: int = Field(0, description='Workers the pool may run now')
+    hard_max: int = 0
+    workers: int = 0
+    running: int = 0
+    queued: int = 0
+    done: int = 0
+    failed: int = 0
+    rooms: list[PoolRoom] = []
+    load: PoolLoad | None = None
+    power: Literal['mains', 'battery', 'unknown'] = 'unknown'
+    quiet_hours: str | None = None
+    min_cpu_headroom: float = 0.0
+    min_mem_headroom: float = 0.0
+    sampled_at: dt.datetime | None = None
+
+
+# -- the lab: rooms of trainee agents (docs/rooms-plan.md, work packages 11 and 12) -------------
+# Every number below is a backtest (train, validation or test window) on real archive data with
+# full costs. None of it is forward paper evidence: that comes only from the trading floor.
+
+AgentStateName = Literal['idle', 'searching', 'evaluating', 'graduated', 'struck', 'retired']
+FloorName = Literal['directional', 'market_neutral']
+
+
+class LabWindow(Model):
+    start: dt.date
+    end: dt.date = Field(description='Exclusive')
+
+
+class LabWindows(Model):
+    train: LabWindow
+    validation: LabWindow
+    test: LabWindow
+
+
+class LabGateRules(Model):
+    min_sharpe: float = Field(description='Test-window Sharpe at least this, after full costs')
+    min_trades: int = Field(description='At least this many test-window trades')
+    min_validation_sharpe: float = Field(description='A candidate goes to the test window only from here')
+    min_validation_trades: int
+
+
+class LabStateCounts(Model):
+    idle: int = 0
+    searching: int = 0
+    evaluating: int = 0
+    graduated: int = 0
+    struck: int = 0
+    retired: int = 0
+
+
+class LabJobCounts(Model):
+    queued: int = 0
+    running: int = 0
+    done: int = 0
+    failed: int = 0
+
+
+class LabArchive(Model):
+    filled: int = Field(description='Cells of the diversity archive holding a candidate')
+    cells: int
+    bins: int = Field(description='Bins per behaviour axis (holding time, turnover, net exposure, long share)')
+
+
+class LabRoom(Model):
+    id: str
+    name: str
+    floor: FloorName
+    families: list[str]
+    universe: list[str]
+    agents: int = Field(description='Agents still learning (idle, searching or evaluating)')
+    states: LabStateCounts
+    trials: int = Field(description='Train and validation evaluations in the ledger')
+    tests: int = Field(description='Candidates scored on the test window (gate verdicts)')
+    graduations: int
+    jobs: LabJobCounts
+    share: float
+    compute_share: float = Field(description="The room's fraction of the pool's slots")
+    archive: LabArchive
+
+
+class LabRooms(Model):
+    """GET /api/lab/rooms. `enabled` is false, with no rooms, when [lab] is off."""
+    enabled: bool
+    running: bool = Field(False, description='The rooms are training ([compute] enabled); false: the lab is shown as it was left')
+    rooms: list[LabRoom] = []
+    windows: LabWindows | None = None
+    gate: LabGateRules | None = None
+    families: list[str] = []
+    generation_seconds: float = 0.0
+    agents_per_room: int = 0
+
+
+class LabTestSummary(Model):
+    passed: bool
+    sharpe: float | None
+    trades: int | None
+    total_return: float | None
+    buy_and_hold_return: float | None
+    deflated_sharpe: float | None
+
+
+class LabAgentSummary(Model):
+    id: str
+    room_id: str
+    family: str
+    state: AgentStateName
+    generation: int
+    trials: int
+    best_train: float | None = Field(description='Best train-window Sharpe (backtest)')
+    best_validation: float | None = Field(description='Best validation-window Sharpe (backtest)')
+    test: LabTestSummary | None = Field(description='Its latest test-window verdict, if any')
+    tests: int
+    strikes: int
+    stagnant: int = Field(description='Generations since its validation score last improved')
+    note: str | None
+    last_activity: str
+
+
+class LabAgentPage(Model):
+    total: int
+    offset: int
+    limit: int
+    counts: LabStateCounts
+    agents: list[LabAgentSummary]
+
+
+class LabCurvePoint(Model):
+    generation: int
+    best_train: float | None
+    median_train: float | None
+    validation: float | None = Field(description="Validation Sharpe of this generation's selected candidate")
+    best_validation: float | None
+    evaluated: int
+    novel: int = Field(description="Candidates that landed in an empty cell of the room's archive")
+    created_at: str
+
+
+class LabMetrics(Model):
+    sharpe: float | None = None
+    total_return: float | None = None
+    max_dd: float | None = None
+    trades: int | None = None
+    win_rate: float | None = None
+    fees: float | None = None
+    buy_and_hold_return: float | None = None
+    days: int | None = None
+
+
+class LabCandidate(Model):
+    trial_id: int
+    window: Literal['train', 'validation']
+    params: str = Field(description='A short summary of the configuration')
+    symbols: list[str]
+    metrics: LabMetrics
+    train: LabMetrics | None = Field(description='The same candidate on the train window (validation rows)')
+    behaviour: list[float]
+    tested: bool
+    created_at: str
+
+
+class LabGateReason(Model):
+    rule: str
+    passed: bool
+    value: float | None
+    threshold: float | None
+    text: str
+
+
+class LabGateVerdict(Model):
+    id: int
+    trial_id: int
+    passed: bool
+    reasons: list[LabGateReason]
+    metrics: LabMetrics | None
+    deflated_sharpe: float | None = Field(description='Probability the true Sharpe beats the best of n_trials no-edge tries')
+    n_trials: int
+    window: dict[str, str]
+    created_at: str
+
+
+class LabGraduate(Model):
+    """A candidate that passed the gate, frozen: it never changes again."""
+    id: int
+    agent_id: str
+    room_id: str
+    floor: FloorName
+    family: str
+    params: dict[str, Any]
+    params_summary: str
+    symbols: list[str]
+    code_hash: str
+    data_cutoff: dt.date = Field(description='End of the test window: the graduate has seen no data after it')
+    windows: LabWindows
+    validation: LabMetrics
+    test: LabMetrics
+    deflated_sharpe: float | None
+    n_trials: int
+    trial_id: int
+    created_at: str
+
+
+class LabRoomRef(Model):
+    id: str
+    name: str
+    floor: FloorName
+    universe: list[str]
+
+
+class LabAgentDetail(LabAgentSummary):
+    seed: int
+    retired_reason: str | None
+    created_at: str
+    next_step_at: str | None
+    parent: str | None = Field(description='Summary of the configuration it is mutating')
+    room: LabRoomRef | None
+    windows: LabWindows
+    curve: list[LabCurvePoint]
+    candidates: list[LabCandidate] = Field(description='Its best candidates by validation Sharpe')
+    behaviour: list[float] | None = Field(description='Behaviour of its best validation candidate')
+    gate: list[LabGateVerdict]
+    recent: list[LabCandidate]
+    graduate: LabGraduate | None
+    room_trials: int
+
+
+
+class LabCandidateRow(Model):
+    """One configuration a trainee scored: backtest numbers only, never a rank (issue #10)."""
+    id: int = Field(description='Its first trial id in the ledger')
+    agent_id: str
+    room_id: str
+    family: str
+    params_summary: str
+    symbols: list[str]
+    train_sharpe: float | None = Field(description='Train-window Sharpe after full costs (backtest)')
+    validation_sharpe: float | None = Field(description='Validation-window Sharpe (backtest); null if never validated')
+    evaluations: int = Field(description='Times it was evaluated (train, validation)')
+    tested: bool = Field(description='Its one test-window score has been spent')
+    graduated: bool = Field(description='It passed the gate and is a strategy')
+    strategy_id: str | None = Field(description='Its strategy, when it graduated')
+    created_at: str
+
+
+class LabCandidatePage(Model):
+    """GET /api/lab/candidates."""
+    total: int = Field(description='Candidates matching the filters')
+    evaluations: int = Field(description='Every evaluation in the ledger (train and validation rows)')
+    offset: int
+    limit: int
+    note: str = Field(description='What these numbers are, in words')
+    candidates: list[LabCandidateRow]
+
+
+class LabEvaluation(Model):
+    trial_id: int
+    window: str
+    start: dt.date
+    end: dt.date
+    metrics: LabMetrics
+    created_at: str
+
+
+class LabCandidateDetail(LabCandidateRow):
+    """GET /api/lab/candidates/{id}: the full configuration and the settings it was scored under."""
+    params: dict[str, Any]
+    code_hash: str
+    room: LabRoomRef | None
+    windows: LabWindows
+    gate_rules: LabGateRules
+    history: list[LabEvaluation] = Field(description='Every evaluation of it, oldest first')
+    gate: LabGateVerdict | None = Field(description='Its test-window verdict, if it reached the gate')
+    room_trials: int = Field(description='Trials run in its room: the count the deflated Sharpe allows for')
+
+STREAM_MESSAGES: tuple[type[_Envelope], ...] = (
+    SnapshotMessage, MarkMessage, TradeMessage, TrialMessage, EventMessage, PriceMessage, StatusMessage,
+    HeartbeatMessage)
+
+StreamMessage = Annotated[Union[SnapshotMessage, MarkMessage, TradeMessage, TrialMessage, EventMessage,
+                                PriceMessage, StatusMessage, HeartbeatMessage], Field(discriminator='type')]
+
+MESSAGE_BY_TYPE: dict[str, type[_Envelope]] = {m.model_fields['type'].default: m for m in STREAM_MESSAGES}
+
+
+def message(type_: str, seq: int, ts: dt.datetime, data: Any) -> _Envelope:
+    """Build a stream envelope of the given type."""
+    return MESSAGE_BY_TYPE[type_](seq=seq, ts=ts, data=data)
+
+
+# -- the strategy pool, traders, floors and the fund (docs/rooms-plan.md, "Strategy pool") --------
+# Strategies are shared within a floor and ranked on forward paper results only. Backtest numbers
+# ride alongside, labelled as such, and never decide a rank.
+
+StrategySource = Literal['seed', 'lab']
+StrategyStatus = Literal['warming_up', 'active', 'probation', 'retired']
+TraderStyle = Literal['top1', 'top3', 'inverse_vol', 'momentum', 'diversifier']
+
+
+class ForwardStats(Model):
+    """Forward paper results from the forward start to the latest complete day, after full costs."""
+    days: int = Field(description='Complete days on forward paper')
+    return_pct: float | None = Field(description='Total return, percent')
+    sharpe: float | None = Field(description='Annualised daily Sharpe; null before min_days')
+    max_drawdown: float | None = Field(description='Largest peak-to-trough fall, a fraction (0.12 = 12%)')
+    vs_benchmark_pct: float | None = Field(description='Return minus buy-and-hold return, percentage points')
+    trades: int = 0
+
+
+class BacktestStats(Model):
+    """The test-window result the strategy was frozen on. Never used to rank."""
+    window_start: dt.date | None
+    window_end: dt.date | None
+    sharpe: float | None
+    return_pct: float | None
+    trades: int | None
+    deflated_sharpe: float | None
+    n_trials: int | None
+
+
+class StrategyRef(Model):
+    id: str
+    name: str
+
+
+class TraderRef(Model):
+    id: str
+    name: str
+    weight: float = Field(description='Share of the trader\'s capital in this strategy, 0 to 1')
+
+
+class StrategySummary(Model):
+    id: str
+    name: str
+    floor: FloorName
+    family: str
+    source: StrategySource
+    discovered_by: str | None = Field(description='Lab agent id, or "velez-agent" for a seed')
+    symbols: list[str]
+    params_summary: str
+    frozen_on: dt.date
+    forward_start: dt.date
+    status: StrategyStatus
+    rank: int | None = Field(description='Place on its floor\'s leaderboard (1 = best); null while warming up')
+    forward: ForwardStats
+    backtest: BacktestStats
+    traders: int = Field(description='Traders holding it now')
+    spark: list[float] = Field(description='Forward equity, last 60 days, as a multiple of the start (1.0)')
+
+
+class Strategy(StrategySummary):
+    params: dict[str, Any]
+    code_hash: str | None
+    trial_id: str | None = Field(description='For a seed: its trial page')
+    equity: list[EquityPoint]
+    benchmark: Benchmark | None
+    held_by: list[TraderRef]
+
+
+class Leaderboard(Model):
+    floor: FloorName | None
+    ranked_on: str = Field(description='What the rank uses, in words')
+    min_days: int = Field(description='Forward days before a strategy is ranked')
+    total: int = Field(0, description='Strategies matching the filters, on every page')
+    ranked_total: int = Field(0, description='Of all strategies on these floors, how many are ranked')
+    offset: int = 0
+    limit: int = 100
+    strategies: list[StrategySummary]
+
+
+class Holding(Model):
+    strategy_id: str
+    strategy_name: str
+    weight: float
+
+
+class TraderSummary(Model):
+    id: str
+    name: str
+    floor: FloorName
+    style: TraderStyle
+    style_description: str
+    capital: float = Field(description='Paper capital the floor supervisor gives it now')
+    capital_share: float = Field(description='Share of the floor\'s capital, 0 to 1')
+    equity_now: float
+    forward: ForwardStats
+    holdings: list[Holding]
+    spark: list[float]
+
+
+class Rebalance(Model):
+    date: dt.date
+    holdings: list[Holding]
+    reason: str
+
+
+class Trader(TraderSummary):
+    equity: list[EquityPoint]
+    rebalances: list[Rebalance] = Field(description='Most recent first, at most 30')
+
+
+class SupervisorRule(Model):
+    """How the floor supervisor splits capital between traders, and when it last did."""
+    rule: str
+    last_rebalance: dt.date | None
+    next_rebalance: dt.date | None
+
+
+class FloorSummary(Model):
+    id: FloorName
+    name: str
+    description: str
+    rank: int | None = Field(description='Place among floors on forward results (1 = best)')
+    capital: float
+    equity_now: float
+    forward: ForwardStats
+    strategies: int
+    active_strategies: int
+    traders: int
+    best_strategy: StrategyRef | None
+    spark: list[float]
+
+
+class FloorDetail(FloorSummary):
+    equity: list[EquityPoint]
+    supervisor: SupervisorRule
+    traders_list: list[TraderSummary]
+    leaderboard: list[StrategySummary]
+
+
+class FloorCurve(Model):
+    floor: FloorName
+    name: str
+    equity: list[EquityPoint] = Field(description='As a multiple of the floor\'s start (1.0), for comparison')
+
+
+class LabPulse(Model):
+    """The lab at a glance, for the fund overview."""
+    enabled: bool
+    agents: int = 0
+    searching: int = 0
+    evaluating: int = 0
+    graduated: int = 0
+    trials: int = 0
+    workers: int = 0
+    discovered_7d: int = Field(0, description='Strategies added to the pool in the last 7 days')
+
+
+class GateSetting(Model):
+    name: Literal['min_validation_sharpe', 'gate_min_sharpe', 'gate_min_trades']
+    label: str
+    value: float
+    lo: float = Field(description='Hard floor from the .ini; the bots never go below it')
+    hi: float = Field(description='Hard ceiling from the .ini')
+    set_by: Literal['config', 'room_manager', 'floor_supervisor']
+    changed_at: dt.datetime | None
+    reason: str | None
+
+
+class TuningChange(Model):
+    ts: dt.datetime
+    name: str
+    old: float
+    new: float
+    by: Literal['room_manager', 'floor_supervisor']
+    reason: str
+
+
+class TuningState(Model):
+    """Gate settings the bots tune within hard bounds, and every change they made."""
+    settings: list[GateSetting]
+    history: list[TuningChange] = Field(description='Most recent first, at most 100')
+
+
+class BriefingLine(Model):
+    key: Literal['position', 'last_change', 'why_quiet', 'results', 'freshness']
+    title: str = Field(description='A short heading, e.g. "Where the money is"')
+    text: str = Field(description='One or two plain sentences')
+    link: str | None = Field(description='The page that shows the detail')
+
+
+class Briefing(Model):
+    """The fund in plain words, for the top of the CEO page and Home."""
+    as_of: dt.date | None = Field(description='The close the fund is marked to')
+    summary: str = Field(description='One sentence: day, how much is in the market, up or down')
+    days: int = Field(description='Forward paper days so far')
+    judge_days: int = Field(description='Forward days before risk-adjusted numbers are shown as meaningful')
+    in_market_share: float | None = Field(description='Share of the fund with strategies that moved in the last '
+                                                       'few days; null without a marked day')
+    lines: list[BriefingLine]
+
+
+class Fund(Model):
+    """GET /api/fund: every floor side by side, ranked on forward paper results."""
+    # judge_days and briefing are newer than the rest; clients written before them treat them as absent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+    as_of: dt.date | None
+    capital: float
+    equity_now: float
+    forward: ForwardStats
+    floors: list[FloorSummary]
+    curves: list[FloorCurve]
+    top_strategies: list[StrategySummary] = Field(description='The best five across floors, by forward rank')
+    lab: LabPulse
+    tuning: list[GateSetting]
+    judge_days: int = Field(90, description='Forward days before the fund\'s Sharpe is shown as meaningful')
+    briefing: Briefing | None = Field(None, description='The fund in plain words')
+
+
+class TickerItem(Model):
+    symbol: str
+    price: float | None
+    open_24h: float | None = Field(description='Price 24 hours ago, where the feed gives it')
+    t: dt.datetime | None
+
+
+class Ticker(Model):
+    """GET /api/ticker: the header ticker's symbols and latest prices (display only)."""
+    feed: FeedState
+    items: list[TickerItem]
+
+
+# -- the CEO's view: treasury, runway, headline, alerts, directives (docs/ceo-plan.md) -------------
+# Costs are real money; trading income is paper until there is real capital. The two are kept as
+# separate lines and every screen says which is which.
+
+CostKind = Literal['hosting', 'salary', 'tokens', 'compute', 'exchange_fees', 'funding', 'tax_provision', 'other']
+
+
+class CostLine(Model):
+    kind: CostKind
+    label: str
+    monthly: float = Field(description='Expected cost per month, USD')
+    last_30d: float = Field(description='Charged in the last 30 days, USD')
+    source: Literal['config', 'metered', 'trades', 'estimate']
+
+
+class CashFlowPoint(Model):
+    date: dt.date
+    income: float = Field(description='Trading income that day, USD (paper)')
+    costs: float = Field(description='Costs that day, USD (real or configured)')
+    net: float
+
+
+class Treasury(Model):
+    """GET /api/treasury: what the fund earns, what it spends, and whether it can pay its bills."""
+    as_of: dt.date | None
+    nav: float = Field(description='Fund equity (paper) after costs paid to date, USD')
+    liquid: float = Field(description='Cash plus positions that can be exited within a day, USD')
+    reserve_required: float = Field(description='What the solvency directive requires to be liquid, USD')
+    reserve_months: float = Field(description='Months of operating costs the reserve covers')
+    costs: list[CostLine]
+    costs_monthly: float
+    income_30d: float = Field(description='Trading income in the last 30 days, USD (paper)')
+    costs_30d: float
+    net_cash_flow_30d: float
+    cost_ratio: float | None = Field(description='Annual costs as a share of NAV (expense-ratio equivalent)')
+    breakeven_return_pct: float | None = Field(description='Annual return needed to cover costs, percent')
+    cash_flow: list[CashFlowPoint] = Field(description='Daily, oldest first, at most 365')
+    paper_note: str
+
+
+class RunwayBandPoint(Model):
+    month: int = Field(description='Months from now')
+    p10: float
+    p50: float
+    p90: float
+
+
+class RunwayForecast(Model):
+    """The Bayesian runway: months until the fund can no longer cover its costs."""
+    run_at: dt.datetime
+    horizon_months: int
+    median_months: float | None = Field(description='Null: the median path survives the whole horizon')
+    p10_months: float | None = Field(description='Pessimistic: 10% of paths close before this')
+    p90_months: float | None
+    p_close_12m: float = Field(description='Share of simulated paths that close within 12 months, 0 to 1')
+    evidence_days: int = Field(description='Forward paper days behind the posterior')
+    paths: int
+    seed: int
+    prior: str = Field(description='The prior, in words')
+    band: list[RunwayBandPoint] = Field(description='Fund capital by month: 10th, 50th and 90th percentile')
+    note: str = Field(description='Why the band is as wide as it is, in words')
+
+
+class RunwayHistory(Model):
+    latest: RunwayForecast | None
+    history: list[RunwayForecast] = Field(description='Earlier nightly forecasts, most recent first, at most 60 '
+                                                      '(their band lists are empty)')
+
+
+IndicatorKey = Literal['runway', 'net_cash_flow', 'drawdown', 'return_vs_benchmark', 'directives']
+Level = Literal['ok', 'warn', 'critical', 'unknown']
+
+
+class Indicator(Model):
+    # status_text is new; clients written before it treat it as absent, so it is optional in the types.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+    key: IndicatorKey
+    label: str
+    value: float | None
+    value_text: str = Field(description='The value as the page shows it, e.g. "14 months (8 to 24)"')
+    detail: str = Field(description='One line under the value')
+    status: Level
+    status_text: str | None = Field(None, description='A word for the status when the level alone would mislead, '
+                                                      'e.g. "Too early" or "Costs not set"; null for the default')
+    trend: Literal['up', 'down', 'flat'] | None = Field(description='Since the previous day; null without one')
+    better: Literal['up', 'down'] = Field(description='Which direction is good')
+    paper: bool = Field(description='True when the number rests on paper trading income')
+    glossary: str = Field(description='Key of its glossary entry')
+    link: str = Field(description='The page to drill into')
+
+
+class Alert(Model):
+    id: int
+    ts: dt.datetime
+    level: Literal['warn', 'critical']
+    indicator: IndicatorKey | None
+    message: str
+    cleared_at: dt.datetime | None
+
+
+class Headline(Model):
+    """GET /api/headline: the CEO's five numbers and the alerts that are open now."""
+    as_of: dt.date | None
+    indicators: list[Indicator]
+    alerts: list[Alert]
+    paper_note: str
+
+
+DirectiveType = Literal['solvency', 'long_hold', 'max_gross_leverage', 'max_drawdown', 'symbol_ban', 'family_ban',
+                        'cost_budget', 'note']
+ScopeKind = Literal['fund', 'floor', 'trader', 'strategy', 'room']
+
+
+class DirectiveIn(Model):
+    """POST /api/directives: a new directive. It applies from the next decision point."""
+    type: DirectiveType
+    scope_kind: ScopeKind = 'fund'
+    scope_id: str | None = None
+    params: dict[str, Any] = {}
+    reason: str = Field(description='The CEO\'s own words')
+    expires_at: dt.datetime | None = None
+
+
+class Directive(DirectiveIn):
+    id: int
+    issued_at: dt.datetime
+    revoked_at: dt.datetime | None
+    active: bool
+    enforced: bool = Field(description='False for notes: shown to people and the assistant, not enforced')
+    summary: str = Field(description='What it does, in words')
+
+
+class DirectiveBreach(Model):
+    id: int
+    directive_id: int
+    ts: dt.datetime
+    message: str
+    cleared_at: dt.datetime | None
+
+
+class DirectiveState(Model):
+    directives: list[Directive] = Field(description='Most recent first, revoked ones included')
+    breaches: list[DirectiveBreach] = Field(description='Most recent first, at most 100')
+
+
+class GlossaryEntry(Model):
+    key: str
+    term: str
+    definition: str
+    formula: str | None
+    unit: str | None
+
+
+# -- page context and the assistant (docs/ceo-plan.md, work packages 22 and 23) ---------------------
+
+NumberKind = Literal['forward_paper', 'backtest', 'estimate', 'real', 'config', 'count']
+
+
+class PageNumber(Model):
+    label: str
+    value_text: str = Field(description='As the page shows it')
+    value: float | None
+    unit: str | None
+    kind: NumberKind = Field(description='Where the number comes from: never mix paper and real')
+    glossary: str | None = Field(description='Key of its glossary entry')
+
+
+class PageEntity(Model):
+    kind: str = Field(description='floor, strategy, trader, agent, trial, directive, alert, room...')
+    id: str
+    name: str
+    link: str | None
+
+
+class PageLink(Model):
+    label: str
+    href: str
+
+
+class PageContext(Model):
+    """What a page shows, for an LLM: published in the page as
+    <script type="application/json" id="page-context"> and sent with each assistant question."""
+    path: str
+    title: str
+    purpose: str
+    as_of: str | None
+    numbers: list[PageNumber]
+    entities: list[PageEntity]
+    links: list[PageLink]
+    notes: list[str] = Field(description='Caveats the page states, e.g. paper vs real')
+
+
+class AssistantTurn(Model):
+    role: Literal['user', 'assistant']
+    text: str
+
+
+class AssistantRequest(Model):
+    question: str = Field(min_length=1, max_length=4000)
+    page: PageContext | None = None
+    history: list[AssistantTurn] = Field([], max_length=20)
+
+
+class ToolCallRecord(Model):
+    name: str
+    summary: str = Field(description='What was looked up, in words')
+    ok: bool
+
+
+class DirectiveProposal(Model):
+    """A directive the assistant suggests. Nothing is issued until the CEO confirms it
+    (POST /api/directives with `directive`)."""
+    directive: DirectiveIn
+    explanation: str
+
+
+class TokenUsage(Model):
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cost_usd: float
+
+
+class AssistantReply(Model):
+    text: str
+    tool_calls: list[ToolCallRecord]
+    proposals: list[DirectiveProposal]
+    usage: TokenUsage
+    model: str
+    stop: Literal['answered', 'refused', 'budget', 'error', 'limit']
+
+
+class AssistantStatus(Model):
+    enabled: bool
+    reason: str | None = Field(description='Why it is off, in words')
+    model: str | None
+    budget_monthly_usd: float | None
+    spent_30d_usd: float
+    within_budget: bool
+
+
+class ToolSpec(Model):
+    """One app function an LLM may call (also served over MCP)."""
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+    writes: bool = Field(description='True only for proposals that a person must confirm')

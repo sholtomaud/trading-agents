@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+:host .track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+:host .fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+:host .fill.over {
+  background: var(--warn);
+}
+
+:host .mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--muted);
+}
+
+:host .scale {
+  position: relative;
+  height: 16px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+:host .scale span {
+  position: absolute;
+  top: 0;
+}
+
+:host .scale .one {
+  transform: translateX(-50%);
+}
+
+:host .scale .max {
+  right: 0;
+}

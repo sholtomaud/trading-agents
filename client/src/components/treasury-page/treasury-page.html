@@ -1,0 +1,45 @@
+<div class="page-head">
+  <h1>Treasury</h1>
+  <p data-testid="subtitle">What the fund earns, what it spends, and whether it can pay its bills.</p>
+  <p class="ceo-links">
+    <a href="/ceo">Headline</a><a href="/ceo/treasury" aria-current="page">Treasury</a><a href="/ceo/runway">Runway</a
+    ><a href="/ceo/directives">Directives</a>
+  </p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner warn">
+    <strong>Costs are real; trading income is paper.</strong> Every figure marked <span class="badge paper">paper</span>
+    rests on what the strategies would have earned live. Costs marked <span class="badge real">real</span> are money the
+    fund actually spends. <span class="tr-paper-note"></span>
+  </p>
+
+  <section aria-labelledby="tr-cash-title">
+    <h2 class="section-title" id="tr-cash-title">Last 30 days</h2>
+    <div class="tiles tr-cash" data-testid="cash-tiles"></div>
+  </section>
+
+  <section aria-labelledby="tr-solvency-title">
+    <h2 class="section-title" id="tr-solvency-title">Solvency</h2>
+    <p class="lead">Liquid capital (cash plus positions that can be exited within a day) against the reserve the solvency directive requires.</p>
+    <div class="tiles tr-solvency" data-testid="solvency-tiles"></div>
+    <div class="panel coverage" data-testid="coverage">
+      <div class="head-row"><span class="label"></span><span class="status"></span></div>
+      <div class="bar" role="meter" aria-label="Reserve coverage" aria-valuemin="0" aria-valuemax="1"><span class="fill"></span></div>
+      <p class="sub"></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="tr-chart-title">
+    <h2 class="section-title" id="tr-chart-title">Daily cash flow</h2>
+    <p class="lead">Trading income (paper), costs (real) and the net, per day.</p>
+    <line-chart class="tr-chart"></line-chart>
+    <p class="none tr-chart-none" hidden>No day of cash flow recorded yet.</p>
+  </section>
+
+  <section aria-labelledby="tr-costs-title">
+    <h2 class="section-title" id="tr-costs-title">Cost lines</h2>
+    <p class="lead">Every cost the fund pays. Configured costs come from the .ini; metered ones are measured; fees and funding come from trades.</p>
+    <div class="scroll"><table class="tr-costs" aria-label="Cost lines"></table></div>
+  </section>
+</div>

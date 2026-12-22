@@ -1,0 +1,73 @@
+name: Paper data
+
+# Replays the three frozen paper trials from the public Binance archive with the vendored
+# engines and commits runs/forward_*.json to the `data` branch: the record of truth when the
+# Mac is off. Writes only to `data` (an orphan branch, created on the first run), never to main.
+
+on:
+  schedule:
+    - cron: '30 3 * * *'   # daily, after Binance publishes the previous day's candles
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-data
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A virtualenv: `python -I` ignores the user site-packages a plain pip install falls back to.
+      - name: Install numpy and numba
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --quiet -r vendor/velez_research/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch recent public Binance data
+        env:
+          VELEZ_PAPER_DATA: ${{ runner.temp }}/paper
+        run: python -I vendor/velez_research/realdata/paper.py fetch
+
+      - name: Replay the frozen candidates from their trial start
+        env:
+          VELEZ_PAPER_DATA: ${{ runner.temp }}/paper
+        run: |
+          python -I vendor/velez_research/realdata/paper.py run --out "$RUNNER_TEMP/runs"
+          python -I vendor/velez_research/carry/paper_carry.py run --out "$RUNNER_TEMP/runs"
+          ls -l "$RUNNER_TEMP"/runs/forward_*.json
+
+      - name: Commit runs/forward_*.json to the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          dir="$RUNNER_TEMP/data-branch"
+          git init -q "$dir" && cd "$dir"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          if git -c http.extraheader="$auth" fetch -q --depth 1 origin data; then
+            git checkout -q -b data FETCH_HEAD
+          else
+            git checkout -q --orphan data
+            printf '%s\n' '# data' '' \
+              'Written by .github/workflows/paper-data.yml: the forward paper trials replayed daily from' \
+              'the public Binance archive with the vendored engines. velez-run/v1 files in runs/.' > README.md
+            git add README.md
+          fi
+          mkdir -p runs
+          cp "$RUNNER_TEMP"/runs/forward_*.json runs/
+          git add runs/forward_*.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "data: paper trial runs $(date -u +%F)" -m "From $GITHUB_REPOSITORY@$SOURCE_SHA, run $GITHUB_RUN_ID."
+          git -c http.extraheader="$auth" push -q origin HEAD:refs/heads/data

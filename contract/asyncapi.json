@@ -1,0 +1,1822 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "Trading Agents stream",
+    "version": "0.1.0",
+    "description": "Server-to-client stream on /ws. The first message on every connection is a snapshot; seq increases by one per broadcast message for the life of the server process. See docs/schema-v0.md."
+  },
+  "defaultContentType": "application/json",
+  "channels": {
+    "stream": {
+      "address": "/ws",
+      "messages": {
+        "snapshot": {
+          "$ref": "#/components/messages/snapshot"
+        },
+        "mark": {
+          "$ref": "#/components/messages/mark"
+        },
+        "trade": {
+          "$ref": "#/components/messages/trade"
+        },
+        "trial": {
+          "$ref": "#/components/messages/trial"
+        },
+        "event": {
+          "$ref": "#/components/messages/event"
+        },
+        "price": {
+          "$ref": "#/components/messages/price"
+        },
+        "status": {
+          "$ref": "#/components/messages/status"
+        },
+        "heartbeat": {
+          "$ref": "#/components/messages/heartbeat"
+        }
+      }
+    }
+  },
+  "operations": {
+    "receiveStream": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/stream"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/stream/messages/snapshot"
+        },
+        {
+          "$ref": "#/channels/stream/messages/mark"
+        },
+        {
+          "$ref": "#/channels/stream/messages/trade"
+        },
+        {
+          "$ref": "#/channels/stream/messages/trial"
+        },
+        {
+          "$ref": "#/channels/stream/messages/event"
+        },
+        {
+          "$ref": "#/channels/stream/messages/price"
+        },
+        {
+          "$ref": "#/channels/stream/messages/status"
+        },
+        {
+          "$ref": "#/channels/stream/messages/heartbeat"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "snapshot": {
+        "name": "snapshot",
+        "title": "SnapshotMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/SnapshotMessage"
+        }
+      },
+      "mark": {
+        "name": "mark",
+        "title": "MarkMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/MarkMessage"
+        }
+      },
+      "trade": {
+        "name": "trade",
+        "title": "TradeMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/TradeMessage"
+        }
+      },
+      "trial": {
+        "name": "trial",
+        "title": "TrialMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/TrialMessage"
+        }
+      },
+      "event": {
+        "name": "event",
+        "title": "EventMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/EventMessage"
+        }
+      },
+      "price": {
+        "name": "price",
+        "title": "PriceMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/PriceMessage"
+        }
+      },
+      "status": {
+        "name": "status",
+        "title": "StatusMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/StatusMessage"
+        }
+      },
+      "heartbeat": {
+        "name": "heartbeat",
+        "title": "HeartbeatMessage",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/HeartbeatMessage"
+        }
+      }
+    },
+    "schemas": {
+      "AgentState": {
+        "description": "What one paper-trial agent is doing now, from its run document and the live prices.",
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "halted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "flat",
+              "in_position"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "decision_every_seconds": {
+            "description": "The engine decides at each close of this many seconds (UTC)",
+            "title": "Decision Every Seconds",
+            "type": "integer"
+          },
+          "next_decision_at": {
+            "format": "date-time",
+            "title": "Next Decision At",
+            "type": "string"
+          },
+          "inputs_through": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "End of the last complete day the agent has been replayed on",
+            "title": "Inputs Through"
+          },
+          "waiting_for": {
+            "title": "Waiting For",
+            "type": "string"
+          },
+          "hedged": {
+            "title": "Hedged",
+            "type": "boolean"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/FloorPosition"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "mark_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Date"
+          },
+          "mark_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Equity"
+          },
+          "peak_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Equity"
+          },
+          "base_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Equity with every position at its ref_price",
+            "title": "Base Equity"
+          },
+          "equity_basis": {
+            "title": "Equity Basis",
+            "type": "string"
+          },
+          "gross_exposure_ref": {
+            "description": "Gross exposure at the positions' ref prices (no live price needed)",
+            "title": "Gross Exposure Ref",
+            "type": "number"
+          },
+          "net_exposure_ref": {
+            "title": "Net Exposure Ref",
+            "type": "number"
+          },
+          "leverage_ref": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage Ref"
+          },
+          "intraday_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intraday Equity"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealised Pnl"
+          },
+          "gross_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Exposure"
+          },
+          "net_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Exposure"
+          },
+          "leverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage"
+          },
+          "drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the peak daily mark, on intraday equity when live, else the mark",
+            "title": "Drawdown"
+          }
+        },
+        "required": [
+          "trial_id",
+          "name",
+          "engine",
+          "status",
+          "state",
+          "decision_every_seconds",
+          "next_decision_at",
+          "inputs_through",
+          "waiting_for",
+          "hedged",
+          "positions",
+          "mark_date",
+          "mark_equity",
+          "peak_equity",
+          "base_equity",
+          "equity_basis",
+          "gross_exposure_ref",
+          "net_exposure_ref",
+          "leverage_ref",
+          "intraday_equity",
+          "unrealised_pnl",
+          "gross_exposure",
+          "net_exposure",
+          "leverage",
+          "drawdown"
+        ],
+        "title": "AgentState",
+        "type": "object"
+      },
+      "Benchmark": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "equity": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Equity",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "equity"
+        ],
+        "title": "Benchmark",
+        "type": "object"
+      },
+      "Breach": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "trial",
+              "floor"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id"
+          },
+          "metric": {
+            "enum": [
+              "gross_leverage",
+              "drawdown"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "number"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "scope",
+          "trial_id",
+          "metric",
+          "value",
+          "limit",
+          "since",
+          "message"
+        ],
+        "title": "Breach",
+        "type": "object"
+      },
+      "Event": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "trial_started",
+              "day_closed",
+              "position_opened",
+              "position_closed",
+              "data_late",
+              "funding_published",
+              "halted",
+              "resumed",
+              "error",
+              "risk_breach",
+              "risk_cleared",
+              "alert_raised",
+              "alert_cleared",
+              "directive_breach",
+              "directive_cleared",
+              "strategy_joined",
+              "strategy_ranked",
+              "strategy_probation",
+              "strategy_retired",
+              "rebalanced",
+              "capital_split",
+              "gate_tuned"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "ts",
+          "kind",
+          "trial_id",
+          "message"
+        ],
+        "title": "Event",
+        "type": "object"
+      },
+      "EventMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "event",
+            "default": "event",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Event"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "EventMessage",
+        "type": "object"
+      },
+      "FloorPosition": {
+        "description": "One open position or carry leg, marked to the latest live price when there is one.",
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "symbol": {
+            "description": "The price feed symbol it is marked with: BTCUSDT or ETHUSDT",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "leg": {
+            "description": "long, short, or for carry: long spot / short perp",
+            "title": "Leg",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "units": {
+            "description": "Coins held: notional / price",
+            "title": "Units",
+            "type": "number"
+          },
+          "entry_time": {
+            "title": "Entry Time",
+            "type": "string"
+          },
+          "entry_price": {
+            "title": "Entry Price",
+            "type": "number"
+          },
+          "entry_notional": {
+            "title": "Entry Notional",
+            "type": "number"
+          },
+          "ref_price": {
+            "description": "The price the agent's base_equity already includes this position at",
+            "title": "Ref Price",
+            "type": "number"
+          },
+          "pnl_since": {
+            "description": "What unrealised_pnl is measured from",
+            "enum": [
+              "entry",
+              "last_close"
+            ],
+            "title": "Pnl Since",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest live price; null without a live price",
+            "title": "Price"
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "|units x price|, intraday estimate",
+            "title": "Exposure"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Side-aware change since ref_price, intraday estimate",
+            "title": "Unrealised Pnl"
+          }
+        },
+        "required": [
+          "trial_id",
+          "symbol",
+          "leg",
+          "side",
+          "units",
+          "entry_time",
+          "entry_price",
+          "entry_notional",
+          "ref_price",
+          "pnl_since",
+          "note",
+          "price",
+          "exposure",
+          "unrealised_pnl"
+        ],
+        "title": "FloorPosition",
+        "type": "object"
+      },
+      "FloorPrice": {
+        "properties": {
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "close": {
+            "title": "Close",
+            "type": "number"
+          },
+          "t": {
+            "format": "date-time",
+            "title": "T",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "close",
+          "t",
+          "received_at"
+        ],
+        "title": "FloorPrice",
+        "type": "object"
+      },
+      "FloorSnapshot": {
+        "description": "The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "feed": {
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed",
+            "type": "string"
+          },
+          "feed_kind": {
+            "enum": [
+              "binance",
+              "fake",
+              "none"
+            ],
+            "title": "Feed Kind",
+            "type": "string"
+          },
+          "simulated_prices": {
+            "description": "True for the fake feed: recorded closes replayed, not live prices",
+            "title": "Simulated Prices",
+            "type": "boolean"
+          },
+          "live": {
+            "description": "A price fresher than live_for_seconds and the feed is not down",
+            "title": "Live",
+            "type": "boolean"
+          },
+          "live_for_seconds": {
+            "title": "Live For Seconds",
+            "type": "integer"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/FloorPrice"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "price_age_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Age Seconds"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentState"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FloorTotals"
+          },
+          "ledger": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerRow"
+            },
+            "title": "Ledger",
+            "type": "array"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/RiskLimits"
+          },
+          "breaches": {
+            "items": {
+              "$ref": "#/components/schemas/Breach"
+            },
+            "title": "Breaches",
+            "type": "array"
+          },
+          "advisory": {
+            "title": "Advisory",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "data_as_of",
+          "feed",
+          "feed_kind",
+          "simulated_prices",
+          "live",
+          "live_for_seconds",
+          "prices",
+          "price_age_seconds",
+          "agents",
+          "totals",
+          "ledger",
+          "limits",
+          "breaches",
+          "advisory"
+        ],
+        "title": "FloorSnapshot",
+        "type": "object"
+      },
+      "FloorTotals": {
+        "properties": {
+          "mark_equity": {
+            "description": "Sum of the last daily marks (starting capital for waiting trials)",
+            "title": "Mark Equity",
+            "type": "number"
+          },
+          "peak_equity": {
+            "description": "Peak of the summed daily marks",
+            "title": "Peak Equity",
+            "type": "number"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Intraday estimate; null without live prices",
+            "title": "Equity"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealised Pnl"
+          },
+          "gross_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Exposure"
+          },
+          "net_exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Exposure"
+          },
+          "leverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage"
+          },
+          "gross_exposure_ref": {
+            "title": "Gross Exposure Ref",
+            "type": "number"
+          },
+          "net_exposure_ref": {
+            "title": "Net Exposure Ref",
+            "type": "number"
+          },
+          "leverage_ref": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage Ref"
+          },
+          "drawdown": {
+            "title": "Drawdown",
+            "type": "number"
+          },
+          "worst_trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Trial Id"
+          },
+          "worst_trial_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Trial Drawdown"
+          }
+        },
+        "required": [
+          "mark_equity",
+          "peak_equity",
+          "equity",
+          "unrealised_pnl",
+          "gross_exposure",
+          "net_exposure",
+          "leverage",
+          "gross_exposure_ref",
+          "net_exposure_ref",
+          "leverage_ref",
+          "drawdown",
+          "worst_trial_id",
+          "worst_trial_drawdown"
+        ],
+        "title": "FloorTotals",
+        "type": "object"
+      },
+      "HeartbeatData": {
+        "properties": {},
+        "title": "HeartbeatData",
+        "type": "object"
+      },
+      "HeartbeatMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "heartbeat",
+            "default": "heartbeat",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HeartbeatData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "HeartbeatMessage",
+        "type": "object"
+      },
+      "LedgerRow": {
+        "description": "Cash in and out for one trial (trial_id null: the whole floor).",
+        "properties": {
+          "trial_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "cash_in": {
+            "description": "Starting capital",
+            "title": "Cash In",
+            "type": "number"
+          },
+          "fees_paid": {
+            "title": "Fees Paid",
+            "type": "number"
+          },
+          "realised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Closed trades, after fees; null where the engine has none to separate",
+            "title": "Realised Pnl"
+          },
+          "unrealised_pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Intraday estimate; null without live prices",
+            "title": "Unrealised Pnl"
+          },
+          "funding": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null where it cannot be separated exactly from the marks",
+            "title": "Funding"
+          },
+          "funding_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Note"
+          },
+          "equity": {
+            "description": "Last daily mark (starting capital before the first)",
+            "title": "Equity",
+            "type": "number"
+          },
+          "deployed": {
+            "description": "Capital in open positions",
+            "title": "Deployed",
+            "type": "number"
+          },
+          "cash": {
+            "title": "Cash",
+            "type": "number"
+          },
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trial_id",
+          "name",
+          "cash_in",
+          "fees_paid",
+          "realised_pnl",
+          "unrealised_pnl",
+          "funding",
+          "funding_note",
+          "equity",
+          "deployed",
+          "cash",
+          "basis"
+        ],
+        "title": "LedgerRow",
+        "type": "object"
+      },
+      "MarkData": {
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "equity": {
+            "title": "Equity",
+            "type": "number"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          }
+        },
+        "required": [
+          "trial_id",
+          "date",
+          "equity",
+          "benchmark"
+        ],
+        "title": "MarkData",
+        "type": "object"
+      },
+      "MarkMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "mark",
+            "default": "mark",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MarkData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "MarkMessage",
+        "type": "object"
+      },
+      "PriceData": {
+        "properties": {
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "t": {
+            "format": "date-time",
+            "title": "T",
+            "type": "string"
+          },
+          "close": {
+            "title": "Close",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "t",
+          "close"
+        ],
+        "title": "PriceData",
+        "type": "object"
+      },
+      "PriceMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "price",
+            "default": "price",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PriceData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "PriceMessage",
+        "type": "object"
+      },
+      "RiskLimits": {
+        "properties": {
+          "max_gross_leverage": {
+            "default": 3.0,
+            "title": "Max Gross Leverage",
+            "type": "number"
+          },
+          "max_trial_drawdown": {
+            "default": 0.2,
+            "title": "Max Trial Drawdown",
+            "type": "number"
+          },
+          "max_floor_drawdown": {
+            "default": 0.1,
+            "title": "Max Floor Drawdown",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_gross_leverage",
+          "max_trial_drawdown",
+          "max_floor_drawdown"
+        ],
+        "title": "RiskLimits",
+        "type": "object"
+      },
+      "SnapshotData": {
+        "properties": {
+          "server_id": {
+            "title": "Server Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "title": "Trials",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FloorSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "server_id",
+          "status",
+          "trials",
+          "events"
+        ],
+        "title": "SnapshotData",
+        "type": "object"
+      },
+      "SnapshotMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "snapshot",
+            "default": "snapshot",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SnapshotData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "SnapshotMessage",
+        "type": "object"
+      },
+      "Status": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "mode": {
+            "const": "paper",
+            "default": "paper",
+            "title": "Mode",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "feed": {
+            "enum": [
+              "ok",
+              "lagging",
+              "down"
+            ],
+            "title": "Feed",
+            "type": "string"
+          },
+          "next_refresh_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Refresh At"
+          }
+        },
+        "required": [
+          "version",
+          "mode",
+          "started_at",
+          "data_as_of",
+          "feed",
+          "next_refresh_at"
+        ],
+        "title": "Status",
+        "type": "object"
+      },
+      "StatusMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "status",
+            "default": "status",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "StatusMessage",
+        "type": "object"
+      },
+      "Trade": {
+        "additionalProperties": true,
+        "description": "A velez-run/v1 trade plus where it came from. Open positions have exit_time, exit_price and pnl null.",
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "index": {
+            "description": "Position in the run file's trades array",
+            "title": "Index",
+            "type": "integer"
+          },
+          "symbol": {
+            "description": "BTCUSDT, or the coin for carry legs",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "entry_time": {
+            "title": "Entry Time",
+            "type": "string"
+          },
+          "exit_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Time"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "entry_price": {
+            "title": "Entry Price",
+            "type": "number"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "notional": {
+            "title": "Notional",
+            "type": "number"
+          },
+          "fee": {
+            "title": "Fee",
+            "type": "number"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          }
+        },
+        "required": [
+          "trial_id",
+          "index",
+          "symbol",
+          "entry_time",
+          "exit_time",
+          "side",
+          "entry_price",
+          "exit_price",
+          "notional",
+          "fee",
+          "pnl"
+        ],
+        "title": "Trade",
+        "type": "object"
+      },
+      "TradeData": {
+        "properties": {
+          "trial_id": {
+            "title": "Trial Id",
+            "type": "string"
+          },
+          "trade": {
+            "$ref": "#/components/schemas/Trade"
+          }
+        },
+        "required": [
+          "trial_id",
+          "trade"
+        ],
+        "title": "TradeData",
+        "type": "object"
+      },
+      "TradeMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "trade",
+            "default": "trade",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TradeData"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "TradeMessage",
+        "type": "object"
+      },
+      "Trial": {
+        "description": "One frozen candidate on forward paper trial.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "velez_gate",
+              "trend",
+              "carry"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar"
+          },
+          "frozen_on": {
+            "format": "date",
+            "title": "Frozen On",
+            "type": "string"
+          },
+          "trial_start": {
+            "format": "date",
+            "title": "Trial Start",
+            "type": "string"
+          },
+          "planned_days": {
+            "title": "Planned Days",
+            "type": "integer"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          },
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "halted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "start_capital": {
+            "title": "Start Capital",
+            "type": "number"
+          },
+          "open_positions": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "title": "Open Positions",
+            "type": "array"
+          },
+          "trade_count": {
+            "title": "Trade Count",
+            "type": "integer"
+          },
+          "fees_paid": {
+            "title": "Fees Paid",
+            "type": "number"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "equity": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Equity",
+            "type": "array"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Benchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "bar",
+          "frozen_on",
+          "trial_start",
+          "planned_days",
+          "why",
+          "caveat",
+          "status",
+          "start_capital",
+          "open_positions",
+          "trade_count",
+          "fees_paid",
+          "data_as_of",
+          "estimated",
+          "equity",
+          "benchmark"
+        ],
+        "title": "Trial",
+        "type": "object"
+      },
+      "TrialMessage": {
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "type": {
+            "const": "trial",
+            "default": "trial",
+            "title": "Type",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Trial"
+          }
+        },
+        "required": [
+          "v",
+          "seq",
+          "ts",
+          "type",
+          "data"
+        ],
+        "title": "TrialMessage",
+        "type": "object"
+      }
+    }
+  }
+}

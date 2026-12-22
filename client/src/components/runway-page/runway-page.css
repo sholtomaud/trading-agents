@@ -1,0 +1,17 @@
+:host .rw-note {
+  margin: 4px 0 12px;
+}
+
+:host .tiles .tile .label {
+  position: relative;
+}
+
+:host .rw-latest {
+  display: grid;
+  gap: 22px;
+}
+
+:host .rw-latest[hidden],
+:host .rw-none[hidden] {
+  display: none;
+}

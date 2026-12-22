@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Layer 1 local guardrail (sealed in proof-lock.json Zone A).
+# Blocks new test-weakening directives in staged tests, then runs the fast unit tests.
+# CI (verify.yml) remains the unbypassable wall. Turn on with: make hooks
+# Uses Apple `container` by default; on Linux export CONTAINER=docker.
+echo "[agentic-uplift] pre-commit: scanning staged tests for skip/disable directives..."
+staged_tests=$(git diff --cached --name-only --diff-filter=ACM -- \
+  'tests/*.py' 'tests/**/*.py' 'server/tests/*.py' 'server/tests/**/*.py' \
+  'vendor/velez_research/*.py' 'vendor/velez_research/**/*.py' \
+  'client/tests/*.ts' 'client/tests/**/*.ts' 'client/e2e/*.ts' 'client/e2e/**/*.ts' || true)
+# Python unittest and node:test / Playwright directives that skip, disable or focus tests.
+skip_re='unittest\.skip|@skip|skipTest|expectedFailure|(test|it|describe|suite)\.(skip|only|todo|fixme)|\.only\(|\bt\.(skip|todo)\(|[{,][[:space:]]*(skip|todo|only)[[:space:]]*:'
+if [ -n "$staged_tests" ]; then
+  # shellcheck disable=SC2086
+  if git diff --cached -U0 -- $staged_tests | grep -E '^\+' | grep -v '^+++' | grep -E "$skip_re"; then
+    echo "[agentic-uplift] pre-commit: BLOCKED — new skip/disable directive in a test file." >&2
+    echo "  Ask a maintainer for the allow-test-change label instead of skipping tests." >&2
+    exit 1
+  fi
+fi
+echo "[agentic-uplift] pre-commit: make test-fast..."
+make test-fast

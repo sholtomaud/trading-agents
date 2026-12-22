@@ -1,0 +1,23 @@
+<div class="page-head">
+  <h1>Strategies</h1>
+  <p data-testid="subtitle">Every strategy in every floor's pool, ranked on forward paper results</p>
+</div>
+<div class="sp-tabs"></div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner sp-ranked"></p>
+  <p class="banner sp-why" data-testid="why" hidden></p>
+  <section class="panel" aria-labelledby="sp-title">
+    <div class="sp-head">
+      <h2 class="section-title" id="sp-title">Leaderboard</h2>
+      <span class="muted" data-testid="count"></span>
+    </div>
+    <div class="filters" role="group" aria-label="Filter and sort">
+      <label>Floor <select name="floor" aria-label="Floor"></select></label>
+      <label>Status <select name="status" aria-label="Status"></select></label>
+      <label>Sort by <select name="sort" aria-label="Sort by"></select></label>
+    </div>
+    <leaderboard-table class="sp-table"></leaderboard-table>
+    <div class="sp-pager"></div>
+  </section>
+</div>

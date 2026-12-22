@@ -147,4 +147,4 @@ All on `ubuntu-latest`, each under 5 minutes. A bot never pushes to `main`: it p
 
 - **Phone access.** For now the site runs on macOS for UAT only; reaching it from a phone needs either the Mac's LAN address or hosting with a login.
 - **Secrets.** Exchange keys come later. The plan is the macOS Keychain on the Mac and the host's secret store on a VPS, never `.ini` files or the repo.
-- **GitHub Actions billing.** Every workflow is blocked until the account's spending limit is fixed, so no package can show green CI until then.
+
