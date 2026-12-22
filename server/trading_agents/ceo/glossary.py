@@ -272,7 +272,12 @@ ENTRIES = [
     _e('price_age', 'Price age', 'How long ago the live price used for the intraday estimate arrived. Old prices make '
        'the estimate stale; official marks are daily.', None, 'seconds'),
     _e('next_decision', 'Next decision', 'When the agent next decides: the next bar close for an hourly strategy, the '
-       'next daily close for the others. It is replayed once Binance publishes that day\'s data.', None, None),
+       'next daily close for the others. It is replayed once Binance publishes that day\'s data; with the live desk on, '
+       'the strategy also decides at the close itself.', None, None),
+    _e('cadence', 'Decides', 'How often the strategy may trade: at the close of each of its own bars, such as every hour, '
+       'every 4 hours or every day. Its frozen rules set this, and at most closes it changes nothing.', None, None),
+    _e('desk_equity', 'Paper book now', 'The strategy\'s own $10,000 paper book at its last decision, after costs. An '
+       'estimate between daily marks; ranks use the daily marks.', None, 'USD'),
     _e('engine', 'Engine', 'The vendored velez-agent code that turns prices into the trial\'s trades and P&L.', None,
        None),
     _e('planned_days', 'Planned days', 'How long the paper trial is meant to run before a verdict.', None, 'days'),

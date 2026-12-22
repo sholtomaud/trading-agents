@@ -993,6 +993,71 @@
         }
       }
     },
+    "/api/desk/strategies": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Desk",
+        "description": "The live desk: when each strategy last decided and decides next, and what it holds. Paper only; official\nmarks and ranks come from the daily replay.",
+        "operationId": "get_desk_api_desk_strategies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Desk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/desk/strategies/{strategy_id}": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Desk Strategy",
+        "description": "One strategy on the live desk, with its newest recorded trades.",
+        "operationId": "get_desk_strategy_api_desk_strategies__strategy_id__get",
+        "parameters": [
+          {
+            "name": "strategy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Strategy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/traders/{trader_id}": {
       "get": {
         "tags": [
@@ -2213,6 +2278,506 @@
           "source"
         ],
         "title": "CostLine"
+      },
+      "Desk": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/DeskStrategy"
+            },
+            "type": "array",
+            "title": "Strategies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "live",
+          "strategies"
+        ],
+        "title": "Desk"
+      },
+      "DeskDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "flat",
+              "waiting"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "While waiting: what for"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval",
+            "description": "Its bar: 1h, 4h, 1d, ..."
+          },
+          "cadence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence",
+            "description": "The same in words: every 4 hours"
+          },
+          "last_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Decision At"
+          },
+          "next_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Decision At"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "The next decision is overdue: its prices have not arrived"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Of its own paper book at the last decision; an estimate until the daily mark"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/DeskLeg"
+            },
+            "type": "array",
+            "title": "Legs"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "description": "False on recorded data"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/DeskTrade"
+            },
+            "type": "array",
+            "title": "Trades",
+            "description": "Newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "status",
+          "reason",
+          "interval",
+          "cadence",
+          "last_decision_at",
+          "next_decision_at",
+          "late",
+          "equity",
+          "legs",
+          "trade_count",
+          "live",
+          "trades"
+        ],
+        "title": "DeskDetail"
+      },
+      "DeskLeg": {
+        "properties": {
+          "strategy_id": {
+            "type": "string",
+            "title": "Strategy Id"
+          },
+          "floor": {
+            "type": "string",
+            "title": "Floor"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "spot",
+              "perp"
+            ],
+            "title": "Market"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "notional": {
+            "type": "number",
+            "title": "Notional"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Value over the strategy's equity; above 1 with leverage"
+          },
+          "entry_time": {
+            "type": "string",
+            "title": "Entry Time"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "mark_price": {
+            "type": "number",
+            "title": "Mark Price"
+          },
+          "ref_price": {
+            "type": "number",
+            "title": "Ref Price",
+            "description": "The price at which `equity` already includes this leg"
+          },
+          "spot_ref_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot Ref Price",
+            "description": "For a perp leg: spot at the same close, when known"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_id",
+          "floor",
+          "symbol",
+          "market",
+          "side",
+          "units",
+          "notional",
+          "share",
+          "entry_time",
+          "entry_price",
+          "mark_price",
+          "ref_price",
+          "spot_ref_price",
+          "as_of"
+        ],
+        "title": "DeskLeg",
+        "description": "One thing a strategy holds, in dollars of its own $10,000 paper book, at its last decision."
+      },
+      "DeskStrategy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "flat",
+              "waiting"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "While waiting: what for"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval",
+            "description": "Its bar: 1h, 4h, 1d, ..."
+          },
+          "cadence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence",
+            "description": "The same in words: every 4 hours"
+          },
+          "last_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Decision At"
+          },
+          "next_decision_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Decision At"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "The next decision is overdue: its prices have not arrived"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Of its own paper book at the last decision; an estimate until the daily mark"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/DeskLeg"
+            },
+            "type": "array",
+            "title": "Legs"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "status",
+          "reason",
+          "interval",
+          "cadence",
+          "last_decision_at",
+          "next_decision_at",
+          "late",
+          "equity",
+          "legs",
+          "trade_count"
+        ],
+        "title": "DeskStrategy",
+        "description": "A strategy on the live desk. It decides at the close of its own bars, whatever their size."
+      },
+      "DeskTrade": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "entry_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Entry At"
+          },
+          "exit_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit At"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "notional": {
+            "type": "number",
+            "title": "Notional"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl"
+          },
+          "exposure_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure After",
+            "description": "For a strategy that rebalances: the share invested after this trade"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "When the desk recorded it; later than the trade if the server was off"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "side",
+          "entry_at",
+          "exit_at",
+          "entry_price",
+          "exit_price",
+          "notional",
+          "pnl",
+          "exposure_after",
+          "recorded_at"
+        ],
+        "title": "DeskTrade"
       },
       "Directive": {
         "properties": {

@@ -1,8 +1,9 @@
-import type { Strategy } from '../../../../contract/types.ts';
+import type { DeskDetail, Strategy } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { publishContext } from '../../services/page-context-dom.ts';
 import { strategyPart, unavailablePart } from '../../services/page-context.ts';
 import { Api } from '../../services/api.ts';
+import { deskFacts, deskLine, deskTrades } from '../../services/desk-view.ts';
 import { escapeHtml as e, trend } from '../../services/format.ts';
 import {
   MIN_DAYS_DEFAULT,
@@ -54,6 +55,7 @@ export class StrategyPage extends BaseComponent {
 
   private async load() {
     const id = this.params.id ?? '';
+    void this.loadDesk(id);
     const r = await this.api.strategy(id);
     const key = JSON.stringify(r);
     if (key === this.last) return;
@@ -72,6 +74,27 @@ export class StrategyPage extends BaseComponent {
     this.querySelector<HTMLElement>('.content')!.hidden = false;
     this.render(r.data);
     publishContext(this, 'strategy', strategyPart(r.data));
+  }
+
+  /** The live desk's view, shown only when the desk runs this strategy. */
+  private async loadDesk(id: string) {
+    const d = await this.api.deskStrategy(id).catch(() => undefined);
+    if (d === undefined || !this.isConnected) return; // no answer: keep what is shown
+    this.querySelector<HTMLElement>('.sg-desk')!.hidden = d === null;
+    if (d) this.renderDesk(d);
+  }
+
+  private renderDesk(d: DeskDetail) {
+    this.querySelector('[data-testid="desk-line"]')!.textContent = deskLine(d);
+    this.querySelector('.sg-desk-facts')!.innerHTML = deskFacts(d).map((f) => fact(f.label, e(f.value))).join('');
+    const trades = deskTrades(d);
+    this.querySelector('.sg-desk-trades')!.innerHTML = trades.length
+      ? '<thead><tr><th scope="col">Side</th><th scope="col">Symbols</th><th scope="col">Entry</th><th scope="col">Exit</th><th scope="col" class="r">P&amp;L</th></tr></thead><tbody>' +
+        trades
+          .map((t) => `<tr><td>${e(t.side)}</td><td>${e(t.symbol)}</td><td class="num">${e(t.entry)}</td><td class="num">${e(t.exit)}</td><td class="r num ${t.tone}">${e(t.pnl)}</td></tr>`)
+          .join('') +
+        '</tbody>'
+      : '<tbody><tr><td class="none">No trades yet: its rules have not called for one.</td></tr></tbody>';
   }
 
   private render(s: Strategy) {

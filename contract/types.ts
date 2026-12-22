@@ -130,6 +130,97 @@ export interface CostLine {
   source: "config" | "metered" | "trades" | "estimate";
 }
 
+export interface Desk {
+  enabled: boolean;
+  live: boolean;
+  strategies: DeskStrategy[];
+}
+
+export interface DeskDetail {
+  id: string;
+  name: string;
+  floor: string;
+  family: string;
+  status: "holding" | "flat" | "waiting";
+  /** While waiting: what for */
+  reason: string | null;
+  /** Its bar: 1h, 4h, 1d, ... */
+  interval: string | null;
+  /** The same in words: every 4 hours */
+  cadence: string | null;
+  last_decision_at: string | null;
+  next_decision_at: string | null;
+  /** The next decision is overdue: its prices have not arrived */
+  late: boolean;
+  /** Of its own paper book at the last decision; an estimate until the daily mark */
+  equity: number | null;
+  legs: DeskLeg[];
+  trade_count: number;
+  /** False on recorded data */
+  live: boolean;
+  /** Newest first */
+  trades: DeskTrade[];
+}
+
+/** One thing a strategy holds, in dollars of its own $10,000 paper book, at its last decision. */
+export interface DeskLeg {
+  strategy_id: string;
+  floor: string;
+  symbol: string;
+  market: "spot" | "perp";
+  side: "long" | "short";
+  units: number;
+  notional: number;
+  /** Value over the strategy's equity; above 1 with leverage */
+  share: number;
+  entry_time: string;
+  entry_price: number;
+  mark_price: number;
+  /** The price at which `equity` already includes this leg */
+  ref_price: number;
+  /** For a perp leg: spot at the same close, when known */
+  spot_ref_price: number | null;
+  as_of: string;
+}
+
+/** A strategy on the live desk. It decides at the close of its own bars, whatever their size. */
+export interface DeskStrategy {
+  id: string;
+  name: string;
+  floor: string;
+  family: string;
+  status: "holding" | "flat" | "waiting";
+  /** While waiting: what for */
+  reason: string | null;
+  /** Its bar: 1h, 4h, 1d, ... */
+  interval: string | null;
+  /** The same in words: every 4 hours */
+  cadence: string | null;
+  last_decision_at: string | null;
+  next_decision_at: string | null;
+  /** The next decision is overdue: its prices have not arrived */
+  late: boolean;
+  /** Of its own paper book at the last decision; an estimate until the daily mark */
+  equity: number | null;
+  legs: DeskLeg[];
+  trade_count: number;
+}
+
+export interface DeskTrade {
+  symbol: string;
+  side: string;
+  entry_at: string;
+  exit_at: string | null;
+  entry_price: number;
+  exit_price: number | null;
+  notional: number;
+  pnl: number | null;
+  /** For a strategy that rebalances: the share invested after this trade */
+  exposure_after: number | null;
+  /** When the desk recorded it; later than the trade if the server was off */
+  recorded_at: string;
+}
+
 export interface Directive {
   type: "solvency" | "long_hold" | "max_gross_leverage" | "max_drawdown" | "symbol_ban" | "family_ban" | "cost_budget" | "note";
   scope_kind: "fund" | "floor" | "trader" | "strategy" | "room";
