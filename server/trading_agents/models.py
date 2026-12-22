@@ -18,7 +18,7 @@ EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_
                     'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
                     'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared',
                     'strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
-                    'capital_split', 'gate_tuned']
+                    'capital_split', 'gate_tuned', 'risk_call']
 FeedState = Literal['ok', 'lagging', 'down']
 
 
@@ -839,6 +839,34 @@ class FloorRisk(Model):
     limits: list[FloorLimit]
 
 
+class RiskCall(Model):
+    """One trader's own decision about its risk at one daily close (risk_calls.py)."""
+    date: dt.date
+    trader_id: str
+    trader_name: str
+    action: Literal['hold', 'hedge', 'cut']
+    reason: str
+    kept: float = Field(description='Share of the positions its style chose that it keeps, 0 to 1')
+    hedge: float = Field(description='BTC it is short as a hedge, over its equity')
+    hedge_usd: float = Field(description='The same in USD at that close')
+    invested: float = Field(description='Share of its equity its style put in strategies, before this decision')
+    fall: float = Field(description='Below its peak, or its floor\'s peak when that is further, 0 to 1')
+    drawdown_limit: float
+    leverage: float | None = Field(description='Its positions over its equity before the decision; null when not known')
+    leverage_limit: float
+
+
+class FloorRiskCalls(Model):
+    """How a floor's traders manage its risk: what each last decided and why. The agents decide; nobody is asked."""
+    floor: FloorName
+    deciding: bool
+    since: dt.date | None = Field(description='The first close they decide at; earlier results never change')
+    summary: str
+    traders: list[RiskCall] = Field(description='Each trader\'s latest decision')
+    history: list[RiskCall] = Field(description='The closes at which a decision changed, newest first, at most 30')
+    rules: list[str] = Field(description='How they decide')
+
+
 class FloorDetail(FloorSummary):
     equity: list[EquityPoint]
     supervisor: SupervisorRule
@@ -890,8 +918,28 @@ class TuningState(Model):
     history: list[TuningChange] = Field(description='Most recent first, at most 100')
 
 
+class BriefingLine(Model):
+    key: Literal['position', 'last_change', 'why_quiet', 'results', 'freshness']
+    title: str = Field(description='A short heading, e.g. "Where the money is"')
+    text: str = Field(description='One or two plain sentences')
+    link: str | None = Field(description='The page that shows the detail')
+
+
+class Briefing(Model):
+    """The fund in plain words, for the top of the CEO page and Home."""
+    as_of: dt.date | None = Field(description='The close the fund is marked to')
+    summary: str = Field(description='One sentence: day, how much is in the market, up or down')
+    days: int = Field(description='Forward paper days so far')
+    judge_days: int = Field(description='Forward days before risk-adjusted numbers are shown as meaningful')
+    in_market_share: float | None = Field(description='Share of the fund with strategies that moved in the last '
+                                                       'few days; null without a marked day')
+    lines: list[BriefingLine]
+
+
 class Fund(Model):
     """GET /api/fund: every floor side by side, ranked on forward paper results."""
+    # judge_days and briefing are newer than the rest; clients written before them treat them as absent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
     as_of: dt.date | None
     capital: float
     equity_now: float
@@ -901,6 +949,8 @@ class Fund(Model):
     top_strategies: list[StrategySummary] = Field(description='The best five across floors, by forward rank')
     lab: LabPulse
     tuning: list[GateSetting]
+    judge_days: int = Field(90, description='Forward days before the fund\'s Sharpe is shown as meaningful')
+    briefing: Briefing | None = Field(None, description='The fund in plain words')
 
 
 class DeskLeg(Model):
@@ -1106,12 +1156,16 @@ Level = Literal['ok', 'warn', 'critical', 'unknown']
 
 
 class Indicator(Model):
+    # status_text is new; clients written before it treat it as absent, so it is optional in the types.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
     key: IndicatorKey
     label: str
     value: float | None
     value_text: str = Field(description='The value as the page shows it, e.g. "14 months (8 to 24)"')
     detail: str = Field(description='One line under the value')
     status: Level
+    status_text: str | None = Field(None, description='A word for the status when the level alone would mislead, '
+                                                      'e.g. "Too early" or "Costs not set"; null for the default')
     trend: Literal['up', 'down', 'flat'] | None = Field(description='Since the previous day; null without one')
     better: Literal['up', 'down'] = Field(description='Which direction is good')
     paper: bool = Field(description='True when the number rests on paper trading income')

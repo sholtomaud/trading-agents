@@ -4,6 +4,7 @@ import { formatLongDate } from '../../services/format.ts';
 import { markedToLine, recentActivity } from '../../services/home-view.ts';
 import type { AppState } from '../../services/stream-client.ts';
 import '../activity-list/activity-list.ts';
+import '../fund-briefing/fund-briefing.ts';
 import '../fund-overview/fund-overview.ts';
 import '../live-fund/live-fund.ts';
 import type { ActivityList } from '../activity-list/activity-list.ts';

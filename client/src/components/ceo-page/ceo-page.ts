@@ -16,6 +16,7 @@ import { escapeHtml as e, formatEventTime } from '../../services/format.ts';
 import { glossaryAttrs } from '../../services/glossary.ts';
 import { rankFloors } from '../../services/pool-view.ts';
 import { messageHtml } from '../pool-markup.ts';
+import '../fund-briefing/fund-briefing.ts';
 import '../live-fund/live-fund.ts';
 import pool from '../../styles/pool.css?raw';
 import ceo from '../../styles/ceo.css?raw';

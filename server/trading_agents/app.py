@@ -19,7 +19,7 @@ from . import ticker as TK
 from . import trials as T
 from .config import Settings
 from .models import (AssistantReply, AssistantRequest, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, Treasury,
-                     Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
+                     Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
@@ -264,6 +264,14 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         if d is None:
             raise HTTPException(404, f'no floor {floor_id!r}')
         return FloorRisk.model_validate(d)
+
+    @app.get('/api/floors/{floor_id}/risk-calls', response_model=FloorRiskCalls, tags=['fund'])
+    def get_floor_risk_calls(floor_id: str) -> FloorRiskCalls:
+        """What each of the floor's traders last decided about its risk (hold, hedge or cut), and why."""
+        d = fund_or_503().risk_calls(floor_id)
+        if d is None:
+            raise HTTPException(404, f'no floor {floor_id!r}')
+        return FloorRiskCalls.model_validate(d)
 
     @app.get('/api/strategies', response_model=Leaderboard, tags=['fund'])
     def get_strategies(floor: FloorName | None = None, status: StrategyStatus | None = None,

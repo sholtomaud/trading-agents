@@ -14,7 +14,7 @@ import {
   pctPoints,
   rankFloors,
 } from '../../services/pool-view.ts';
-import { sharpe } from '../../services/trainees-view.ts';
+import { sharpeTile } from '../../services/briefing-view.ts';
 import { fundTiles } from '../../services/page-views.ts';
 import '../line-chart/line-chart.ts';
 import '../leaderboard-table/leaderboard-table.ts';
@@ -77,7 +77,7 @@ export class FundOverview extends BaseComponent {
   private render(f: Fund) {
     const ret = f.forward.return_pct;
     this.querySelector('.fo-tiles')!.innerHTML = tilesHtml(fundTiles(f), 'fo-tile');
-    this.renderFloors(rankFloors(f.floors));
+    this.renderFloors(rankFloors(f.floors), f.judge_days);
 
     const series = curveSeries(f.curves).filter((s) => s.points.length >= 2);
     const chart = this.querySelector<LineChart>('.fo-chart')!;
@@ -115,7 +115,7 @@ export class FundOverview extends BaseComponent {
       : '<tbody><tr><td class="none">No gate settings reported.</td></tr></tbody>';
   }
 
-  private renderFloors(floors: FloorSummary[]) {
+  private renderFloors(floors: FloorSummary[], judgeDays: number | undefined) {
     const box = this.querySelector('.fo-floors')!;
     box.innerHTML = floors
       .map((fl) => {
@@ -129,7 +129,7 @@ export class FundOverview extends BaseComponent {
           <dl class="stats">
             ${stat('Equity now', e(money(fl.equity_now)))}
             ${stat('Forward return', e(pctPoints(r)), tone(r))}
-            ${stat('Sharpe', e(sharpe(fl.forward.sharpe)))}
+            ${stat('Sharpe', e(sharpeTile(fl.forward.sharpe, fl.forward.days, judgeDays).value))}
             ${stat('Max drawdown', e(ddText(fl.forward.max_drawdown)))}
             ${stat('Strategies', `${fl.active_strategies} active / ${fl.strategies}`)}
             ${stat('Traders', String(fl.traders))}

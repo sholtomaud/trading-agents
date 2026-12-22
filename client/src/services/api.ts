@@ -19,7 +19,7 @@ import type {
   DeskDetail,
   Event,
   FloorDetail,
-  FloorRisk,
+  FloorRisk, FloorRiskCalls,
   FloorSnapshot,
   FloorSummary,
   Fund,
@@ -188,6 +188,11 @@ export class Api {
   /** What a floor holds, what that puts at risk and how it is hedged. */
   floorRisk(id: string): Promise<Loaded<FloorRisk>> {
     return this.load<FloorRisk>(`api/floors/${encodeURIComponent(id)}/risk`);
+  }
+
+  /** What each of a floor's traders last decided about its risk, and why. */
+  floorRiskCalls(id: string): Promise<Loaded<FloorRiskCalls>> {
+    return this.load<FloorRiskCalls>(`api/floors/${encodeURIComponent(id)}/risk-calls`);
   }
 
   strategies(filter: StrategyFilter = {}): Promise<Loaded<Leaderboard>> {

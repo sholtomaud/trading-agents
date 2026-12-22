@@ -19,7 +19,7 @@ from pydantic import ValidationError
 
 from .. import trials as T
 from ..ceo import directives as D
-from ..models import (Alert, DirectiveIn, DirectiveState, FloorDetail, FloorName, FloorRisk, Fund, GlossaryEntry, Headline,
+from ..models import (Alert, DirectiveIn, DirectiveState, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, Fund, GlossaryEntry, Headline,
                       LabAgentDetail, LabAgentPage, LabRooms, Leaderboard, PoolStats, RunwayHistory, Strategy,
                       StrategyStatus, Trader, Treasury)
 
@@ -158,7 +158,8 @@ def _glossary(ctx, a, now):
 def _floor(ctx, a, now):
     fid = a['floor_id']
     return dict(_dump(FloorDetail, _found(_fund(ctx).floor(fid), f'floor {fid!r}')),
-                risk=_dump(FloorRisk, _fund(ctx).floor_risk(fid)))
+                risk=_dump(FloorRisk, _fund(ctx).floor_risk(fid)),
+                risk_calls=_dump(FloorRiskCalls, _fund(ctx).risk_calls(fid)))
 
 
 def _trials(ctx, a, now):
@@ -258,7 +259,8 @@ TOOLS: tuple[Tool, ...] = (
          'strategies, the lab at a glance and the gate settings.', {}, (),
          lambda c, a, n: _dump(Fund, _fund(c).fund()), lambda a: 'Read the fund overview'),
     Tool('get_floor', 'One floor: its traders, its strategy leaderboard, how its supervisor splits capital, and '
-         'under `risk` the positions it holds, what they put at risk and how they are hedged.',
+         'under `risk` the positions it holds, what they put at risk and how they are hedged, and under `risk_calls` what each trader decided about its '
+         'risk and why.',
          {'floor_id': _str('The floor', get_args(FloorName))}, ('floor_id',),
          _floor,
          lambda a: f'Read the {a.get("floor_id")} floor'),

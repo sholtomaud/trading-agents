@@ -140,8 +140,11 @@ ENTRIES = [
        'The rest is with strategies waiting for a signal, or with no strategy, and does not move with prices.',
        'sum of trader capital x weight over strategies holding a position', 'USD'),
     _e('floor_hedged', 'Hedged', 'The share of the floor\'s positions protected by an equal position on the other side of '
-       'the same coin, held by the same strategy. 100% means a price move cancels out; 0% means nothing is hedged.',
-       '2 x matched long / gross exposure', 'percent'),
+       'the same coin in the same strategy, or by a BTC short its traders hold as a hedge. 100% means a price move cancels out; 0% means nothing is hedged.',
+       '2 x hedged long / gross exposure', 'percent'),
+    _e('risk_call', 'Risk decision', 'What a trader decided at the daily close about its own risk. Kept: it holds what its '
+       'strategies hold. Hedged: it keeps them and shorts BTC against them. Cut: it sold part, or all, to cash. The '
+       'traders decide; directives set the limits they work to.', None, None),
     _e('floor_scenario', 'If prices move', 'What the positions held now would gain or lose in that move. Arithmetic on '
        'today\'s positions, not a forecast, and it assumes nobody trades on the way.', 'net exposure x move', 'USD'),
     _e('floor_market', 'Market', 'Coin means the coin itself was bought. Future means a perpetual future: a contract that '

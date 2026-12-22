@@ -101,6 +101,31 @@ export interface Breach {
   message: string;
 }
 
+/** The fund in plain words, for the top of the CEO page and Home. */
+export interface Briefing {
+  /** The close the fund is marked to */
+  as_of: string | null;
+  /** One sentence: day, how much is in the market, up or down */
+  summary: string;
+  /** Forward paper days so far */
+  days: number;
+  /** Forward days before risk-adjusted numbers are shown as meaningful */
+  judge_days: number;
+  /** Share of the fund with strategies that moved in the last few days; null without a marked day */
+  in_market_share: number | null;
+  lines: BriefingLine[];
+}
+
+export interface BriefingLine {
+  key: "position" | "last_change" | "why_quiet" | "results" | "freshness";
+  /** A short heading, e.g. "Where the money is" */
+  title: string;
+  /** One or two plain sentences */
+  text: string;
+  /** The page that shows the detail */
+  link: string | null;
+}
+
 /** A frozen candidate definition as stored in velez-agent, without its genome. */
 export interface Candidate {
   id: string;
@@ -296,7 +321,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call";
   trial_id: string | null;
   message: string;
 }
@@ -416,6 +441,21 @@ export interface FloorRisk {
   limits: FloorLimit[];
 }
 
+/** How a floor's traders manage its risk: what each last decided and why. The agents decide; nobody is asked. */
+export interface FloorRiskCalls {
+  floor: "directional" | "market_neutral";
+  deciding: boolean;
+  /** The first close they decide at; earlier results never change */
+  since: string | null;
+  summary: string;
+  /** Each trader's latest decision */
+  traders: RiskCall[];
+  /** The closes at which a decision changed, newest first, at most 30 */
+  history: RiskCall[];
+  /** How they decide */
+  rules: string[];
+}
+
 /** The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager. */
 export interface FloorSnapshot {
   as_of: string;
@@ -499,6 +539,10 @@ export interface Fund {
   top_strategies: StrategySummary[];
   lab: LabPulse;
   tuning: GateSetting[];
+  /** Forward days before the fund's Sharpe is shown as meaningful */
+  judge_days?: number;
+  /** The fund in plain words */
+  briefing?: Briefing | null;
 }
 
 export interface GateSetting {
@@ -580,6 +624,8 @@ export interface Indicator {
   /** One line under the value */
   detail: string;
   status: "ok" | "warn" | "critical" | "unknown";
+  /** A word for the status when the level alone would mislead, e.g. "Too early" or "Costs not set"; null for the default */
+  status_text?: string | null;
   /** Since the previous day; null without one */
   trend: "up" | "down" | "flat" | null;
   /** Which direction is good */
@@ -1154,6 +1200,29 @@ export interface Rebalance {
   date: string;
   holdings: Holding[];
   reason: string;
+}
+
+/** One trader's own decision about its risk at one daily close (risk_calls.py). */
+export interface RiskCall {
+  date: string;
+  trader_id: string;
+  trader_name: string;
+  action: "hold" | "hedge" | "cut";
+  reason: string;
+  /** Share of the positions its style chose that it keeps, 0 to 1 */
+  kept: number;
+  /** BTC it is short as a hedge, over its equity */
+  hedge: number;
+  /** The same in USD at that close */
+  hedge_usd: number;
+  /** Share of its equity its style put in strategies, before this decision */
+  invested: number;
+  /** Below its peak, or its floor's peak when that is further, 0 to 1 */
+  fall: number;
+  drawdown_limit: number;
+  /** Its positions over its equity before the decision; null when not known */
+  leverage: number | null;
+  leverage_limit: number;
 }
 
 export interface RiskLimits {

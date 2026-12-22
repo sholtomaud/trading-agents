@@ -126,6 +126,7 @@ export const LABEL_KEYS: Record<string, string> = {
 
   'In the market': 'floor_in_market',
   'Hedged': 'floor_hedged',
+  'Decision': 'risk_call',
   'If every coin falls 10%': 'floor_scenario',
   'If every coin rises 10%': 'floor_scenario',
   'Market': 'floor_market',
@@ -177,7 +178,9 @@ export const LABEL_KEYS: Record<string, string> = {
 /** Labels that name a row or a column of names, not an indicator: no bubble. */
 export const PLAIN = new Set(
   ['Date', 'Value', 'Kind', 'Side', 'Entry', 'Exit', 'Bar', 'Strategy name', 'Name', 'Issued', 'Expires',
-    'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates', 'Opened', 'Opening price', 'Last close'].map((s) => s.toLowerCase())
+    'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates', 'Opened', 'Opening price', 'Last close',
+    // the briefing's headings: questions, not indicators
+    'Where the money is', 'Last decision', 'Why it is quiet', 'How it is doing', 'How fresh this is'].map((s) => s.toLowerCase())
 );
 
 const INDEX = new Map(Object.entries(LABEL_KEYS).map(([label, key]) => [norm(label), key]));

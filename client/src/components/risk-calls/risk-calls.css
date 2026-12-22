@@ -1,0 +1,49 @@
+:host {
+  display: block;
+}
+
+:host .rc-summary {
+  max-width: 78ch;
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+
+:host .rc-body {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+:host .rc-body:empty {
+  display: none;
+}
+
+:host .rc-why {
+  min-width: 260px;
+  max-width: 78ch;
+  color: var(--muted);
+}
+
+:host .rc-did {
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+:host .rc-did.warn {
+  color: var(--warn);
+}
+
+:host summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+:host details ul {
+  display: grid;
+  gap: 6px;
+  max-width: 78ch;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}

@@ -879,6 +879,49 @@
         }
       }
     },
+    "/api/floors/{floor_id}/risk-calls": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floor Risk Calls",
+        "description": "What each of the floor's traders last decided about its risk (hold, hedge or cut), and why.",
+        "operationId": "get_floor_risk_calls_api_floors__floor_id__risk_calls_get",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Floor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorRiskCalls"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strategies": {
       "get": {
         "tags": [
@@ -2199,6 +2242,113 @@
         ],
         "title": "Breach"
       },
+      "Briefing": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The close the fund is marked to"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "One sentence: day, how much is in the market, up or down"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Forward paper days so far"
+          },
+          "judge_days": {
+            "type": "integer",
+            "title": "Judge Days",
+            "description": "Forward days before risk-adjusted numbers are shown as meaningful"
+          },
+          "in_market_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Market Share",
+            "description": "Share of the fund with strategies that moved in the last few days; null without a marked day"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "summary",
+          "days",
+          "judge_days",
+          "in_market_share",
+          "lines"
+        ],
+        "title": "Briefing",
+        "description": "The fund in plain words, for the top of the CEO page and Home."
+      },
+      "BriefingLine": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "position",
+              "last_change",
+              "why_quiet",
+              "results",
+              "freshness"
+            ],
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "A short heading, e.g. \"Where the money is\""
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "One or two plain sentences"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "The page that shows the detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "text",
+          "link"
+        ],
+        "title": "BriefingLine"
+      },
       "Candidate": {
         "properties": {
           "id": {
@@ -3244,7 +3394,8 @@
               "strategy_retired",
               "rebalanced",
               "capital_split",
-              "gate_tuned"
+              "gate_tuned",
+              "risk_call"
             ],
             "title": "Kind"
           },
@@ -3841,6 +3992,75 @@
         "title": "FloorRisk",
         "description": "What a floor holds, what that puts at risk and how it is hedged (exposure.py): at the last daily close, or\nwith the live desk on at each strategy's last decision since."
       },
+      "FloorRiskCalls": {
+        "properties": {
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "deciding": {
+            "type": "boolean",
+            "title": "Deciding"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "The first close they decide at; earlier results never change"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "traders": {
+            "items": {
+              "$ref": "#/components/schemas/RiskCall"
+            },
+            "type": "array",
+            "title": "Traders",
+            "description": "Each trader's latest decision"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/RiskCall"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "The closes at which a decision changed, newest first, at most 30"
+          },
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rules",
+            "description": "How they decide"
+          }
+        },
+        "type": "object",
+        "required": [
+          "floor",
+          "deciding",
+          "since",
+          "summary",
+          "traders",
+          "history",
+          "rules"
+        ],
+        "title": "FloorRiskCalls",
+        "description": "How a floor's traders manage its risk: what each last decided and why. The agents decide; nobody is asked."
+      },
       "FloorSnapshot": {
         "properties": {
           "as_of": {
@@ -4312,6 +4532,23 @@
             },
             "type": "array",
             "title": "Tuning"
+          },
+          "judge_days": {
+            "type": "integer",
+            "title": "Judge Days",
+            "description": "Forward days before the fund's Sharpe is shown as meaningful",
+            "default": 90
+          },
+          "briefing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Briefing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fund in plain words"
           }
         },
         "type": "object",
@@ -4715,6 +4952,18 @@
               "unknown"
             ],
             "title": "Status"
+          },
+          "status_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Text",
+            "description": "A word for the status when the level alone would mislead, e.g. \"Too early\" or \"Costs not set\"; null for the default"
           },
           "trend": {
             "anyOf": [
@@ -7664,6 +7913,99 @@
           "reason"
         ],
         "title": "Rebalance"
+      },
+      "RiskCall": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "trader_id": {
+            "type": "string",
+            "title": "Trader Id"
+          },
+          "trader_name": {
+            "type": "string",
+            "title": "Trader Name"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "hold",
+              "hedge",
+              "cut"
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "kept": {
+            "type": "number",
+            "title": "Kept",
+            "description": "Share of the positions its style chose that it keeps, 0 to 1"
+          },
+          "hedge": {
+            "type": "number",
+            "title": "Hedge",
+            "description": "BTC it is short as a hedge, over its equity"
+          },
+          "hedge_usd": {
+            "type": "number",
+            "title": "Hedge Usd",
+            "description": "The same in USD at that close"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested",
+            "description": "Share of its equity its style put in strategies, before this decision"
+          },
+          "fall": {
+            "type": "number",
+            "title": "Fall",
+            "description": "Below its peak, or its floor's peak when that is further, 0 to 1"
+          },
+          "drawdown_limit": {
+            "type": "number",
+            "title": "Drawdown Limit"
+          },
+          "leverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage",
+            "description": "Its positions over its equity before the decision; null when not known"
+          },
+          "leverage_limit": {
+            "type": "number",
+            "title": "Leverage Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "trader_id",
+          "trader_name",
+          "action",
+          "reason",
+          "kept",
+          "hedge",
+          "hedge_usd",
+          "invested",
+          "fall",
+          "drawdown_limit",
+          "leverage",
+          "leverage_limit"
+        ],
+        "title": "RiskCall",
+        "description": "One trader's own decision about its risk at one daily close (risk_calls.py)."
       },
       "RiskLimits": {
         "properties": {
