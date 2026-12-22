@@ -177,3 +177,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Merge main (PRs 11, 12, 16) and the glossary fix (PR 23) into the strategy author branch; the re-seal keeps this branch's new author tests. No existing test was changed.
 - **Previous Attestation:** `98b3b3f5b903ab7f03977f57e24f4d0fca45ebb16d9d2ecf35c6a73244f34f0faa995fa8257f1b95c741231b1486d626`
 - **Attestation SHA-384:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
+
+## 2026-12-22T11:34:18Z — `501fb1b` (PASS)
+
+- **Commit:** `501fb1b`
+- **Timestamp:** `2026-12-22T11:34:18Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `a4e0a42631159bc5864f53ec790cdab8d15ac267b8183aeb6491ab74695f9be5967d01235a5ac4811e5a557e1f0c997a`
+- **Verdict:** `PASS`
+- **Summary:** Adds tests for floor positions, risk and hedging (server, client unit and browser), on top of the live-prices tests of PR 27. The two floor page screenshots are re-recorded because the page gained a panel. No existing test was changed.
+- **Previous Attestation:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
+- **Attestation SHA-384:** `909a099b8fb51761233950465717cb745353f0c3e9f568703d28302951fc30d6de4bdebaf5981cc0ab3d54f17c122c32`
