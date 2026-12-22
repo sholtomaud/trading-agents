@@ -879,6 +879,49 @@
         }
       }
     },
+    "/api/floors/{floor_id}/risk-calls": {
+      "get": {
+        "tags": [
+          "fund"
+        ],
+        "summary": "Get Floor Risk Calls",
+        "description": "What each of the floor's traders last decided about its risk (hold, hedge or cut), and why.",
+        "operationId": "get_floor_risk_calls_api_floors__floor_id__risk_calls_get",
+        "parameters": [
+          {
+            "name": "floor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Floor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorRiskCalls"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strategies": {
       "get": {
         "tags": [
@@ -3351,7 +3394,8 @@
               "strategy_retired",
               "rebalanced",
               "capital_split",
-              "gate_tuned"
+              "gate_tuned",
+              "risk_call"
             ],
             "title": "Kind"
           },
@@ -3792,6 +3836,19 @@
             ],
             "title": "As Of"
           },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At",
+            "description": "The newest live decision counted here; null when everything is from the daily close"
+          },
           "summary": {
             "type": "string",
             "title": "Summary",
@@ -3933,7 +3990,76 @@
           "limits"
         ],
         "title": "FloorRisk",
-        "description": "What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."
+        "description": "What a floor holds, what that puts at risk and how it is hedged (exposure.py): at the last daily close, or\nwith the live desk on at each strategy's last decision since."
+      },
+      "FloorRiskCalls": {
+        "properties": {
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "deciding": {
+            "type": "boolean",
+            "title": "Deciding"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "The first close they decide at; earlier results never change"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "traders": {
+            "items": {
+              "$ref": "#/components/schemas/RiskCall"
+            },
+            "type": "array",
+            "title": "Traders",
+            "description": "Each trader's latest decision"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/RiskCall"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "The closes at which a decision changed, newest first, at most 30"
+          },
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rules",
+            "description": "How they decide"
+          }
+        },
+        "type": "object",
+        "required": [
+          "floor",
+          "deciding",
+          "since",
+          "summary",
+          "traders",
+          "history",
+          "rules"
+        ],
+        "title": "FloorRiskCalls",
+        "description": "How a floor's traders manage its risk: what each last decided and why. The agents decide; nobody is asked."
       },
       "FloorSnapshot": {
         "properties": {
@@ -7787,6 +7913,99 @@
           "reason"
         ],
         "title": "Rebalance"
+      },
+      "RiskCall": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "trader_id": {
+            "type": "string",
+            "title": "Trader Id"
+          },
+          "trader_name": {
+            "type": "string",
+            "title": "Trader Name"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "hold",
+              "hedge",
+              "cut"
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "kept": {
+            "type": "number",
+            "title": "Kept",
+            "description": "Share of the positions its style chose that it keeps, 0 to 1"
+          },
+          "hedge": {
+            "type": "number",
+            "title": "Hedge",
+            "description": "BTC it is short as a hedge, over its equity"
+          },
+          "hedge_usd": {
+            "type": "number",
+            "title": "Hedge Usd",
+            "description": "The same in USD at that close"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested",
+            "description": "Share of its equity its style put in strategies, before this decision"
+          },
+          "fall": {
+            "type": "number",
+            "title": "Fall",
+            "description": "Below its peak, or its floor's peak when that is further, 0 to 1"
+          },
+          "drawdown_limit": {
+            "type": "number",
+            "title": "Drawdown Limit"
+          },
+          "leverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leverage",
+            "description": "Its positions over its equity before the decision; null when not known"
+          },
+          "leverage_limit": {
+            "type": "number",
+            "title": "Leverage Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "trader_id",
+          "trader_name",
+          "action",
+          "reason",
+          "kept",
+          "hedge",
+          "hedge_usd",
+          "invested",
+          "fall",
+          "drawdown_limit",
+          "leverage",
+          "leverage_limit"
+        ],
+        "title": "RiskCall",
+        "description": "One trader's own decision about its risk at one daily close (risk_calls.py)."
       },
       "RiskLimits": {
         "properties": {

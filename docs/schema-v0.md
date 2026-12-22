@@ -204,6 +204,27 @@ Graduates join their floor's strategy pool (below) and are replayed forward from
 - **Floors** are ranked on forward Sharpe once they have `min_days` forward days, otherwise on
   forward return (after those ranked on Sharpe); a floor with no forward day has `rank` null.
 
+### The traders' risk decisions
+
+`GET /api/floors/{id}/risk-calls` is `FloorRiskCalls`: what each trader last decided about its risk (`hold`,
+`hedge` or `cut`), why, the earlier changes and the rules. The agents decide; nobody is asked. The limits are
+`[risk] max_floor_drawdown` and `max_gross_leverage`, tightened by the directives in force at that close.
+
+- **When**: at each daily close, after the trader has picked its strategies, from results up to that close. They
+  begin at `since`, the first close after a server first runs with them (kept in `fund.sqlite3`), so no
+  earlier result changes. Each change is a `risk_call` event.
+- **What** (`server/trading_agents/risk_calls.py`): under half the drawdown limit a trader holds. From half it takes
+  25% of the risk off, from three quarters 50%. At or past the limit it keeps at most 25%, and only while its strategies
+  made money over the last 14 days. It hedges instead of selling when its strategies follow BTC (R² of at least
+  0.5 over 30 days), have beaten that move by more than the hedge costs, and it is known to be net long.
+- **A hedge** is a paper BTC short the trader holds until the next close. Its result is the opposite of the BTC
+  buy-and-hold curve the engines produce. It pays 0.12% on every change and is charged funding of 0.03% a day, though a
+  short usually earns funding. A cut pays 0.12% on what it sells, and again on what it buys back.
+- **Limits of this**: a hedge is resized once a day, so a strategy that trades in between changes what it covers. A
+  strategy whose positions at a close are not known cannot be hedged or held to the leverage limit at that close.
+- `FloorRisk` counts the hedge as a position with an empty `strategy_id`, and its limits are `enforced`. The live fund
+  value follows it from BTC's last daily close.
+
 ### The desk: strategies trading live (issue #25)
 
 `GET /api/desk/strategies` is `{enabled, live, strategies}`; `GET /api/desk/strategies/{id}` adds the
@@ -227,7 +248,7 @@ the archive market).
   can differ until then.
 - `legs` are what the strategy holds, in dollars of its own $10,000 book. `equity` already includes each leg at
   its `ref_price`. Other parts of the server read them with `ctx.desk.positions(id)` (`None` before the first
-  decision, `[]` when flat); the live fund value uses them.
+  decision, `[]` when flat); the live fund value and the floor risk view use them (`decided_at` in `FloorRisk` says from when).
 - `live` is false on the recorded market: it decides to the end of the recording and stops.
 
 ### Live prices: `/ws/live`

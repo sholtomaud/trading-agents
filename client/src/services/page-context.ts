@@ -7,7 +7,7 @@
 import type {
   DirectiveState,
   FloorDetail,
-  FloorRisk,
+  FloorRisk, FloorRiskCalls,
   Fund,
   Headline,
   Leaderboard,
@@ -37,6 +37,7 @@ import {
   type TileView,
 } from './page-views.ts';
 import { floorLabel, leaderboardRow, pctPoints, rankFloors } from './pool-view.ts';
+import { callRows } from './risk-calls-view.ts';
 import { riskTiles } from './floor-risk-view.ts';
 import { riskKpis } from './risk-view.ts';
 import { costRows } from './treasury-view.ts';
@@ -264,8 +265,16 @@ export function floorRiskPart(r: FloorRisk): ContextPart {
   return {
     as_of: r.as_of,
     numbers: tileNumbers(riskTiles(r)),
-    entities: r.positions.map((p) => strategyEntity(p.strategy_id, p.strategy_name)),
+    entities: r.positions.filter((p) => p.strategy_id).map((p) => strategyEntity(p.strategy_id, p.strategy_name)),
     notes: [r.summary, r.hedging, ...r.remaining, ...r.controls],
+  };
+}
+
+/** What each trader decided about its risk, and why. */
+export function riskCallsPart(r: FloorRiskCalls): ContextPart {
+  return {
+    entities: r.traders.map((c) => traderEntity(c.trader_id, c.trader_name)),
+    notes: [r.summary, ...callRows(r.traders).map((c) => `${c.trader}: ${c.decision}. ${c.reason}`), ...r.rules],
   };
 }
 

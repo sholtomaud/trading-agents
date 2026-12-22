@@ -18,7 +18,7 @@ EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_
                     'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
                     'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared',
                     'strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
-                    'capital_split', 'gate_tuned']
+                    'capital_split', 'gate_tuned', 'risk_call']
 FeedState = Literal['ok', 'lagging', 'down']
 
 
@@ -812,8 +812,13 @@ class FloorLimit(Model):
 
 
 class FloorRisk(Model):
-    """What a floor holds, what that puts at risk and how it is hedged, at the last daily close (exposure.py)."""
+    """What a floor holds, what that puts at risk and how it is hedged (exposure.py): at the last daily close, or
+    with the live desk on at each strategy's last decision since."""
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
     as_of: dt.date | None
+    decided_at: dt.datetime | None = Field(None, description='The newest live decision counted here; null when '
+                                                             'everything is from the daily close')
     summary: str = Field(description='The whole picture in plain words')
     stance: Literal['flat', 'hedged', 'partly_hedged', 'unhedged', 'unknown']
     equity: float
@@ -832,6 +837,34 @@ class FloorRisk(Model):
     remaining: list[str] = Field(description='What a hedge here does not cover')
     controls: list[str] = Field(description='Rules that act by themselves to limit losses')
     limits: list[FloorLimit]
+
+
+class RiskCall(Model):
+    """One trader's own decision about its risk at one daily close (risk_calls.py)."""
+    date: dt.date
+    trader_id: str
+    trader_name: str
+    action: Literal['hold', 'hedge', 'cut']
+    reason: str
+    kept: float = Field(description='Share of the positions its style chose that it keeps, 0 to 1')
+    hedge: float = Field(description='BTC it is short as a hedge, over its equity')
+    hedge_usd: float = Field(description='The same in USD at that close')
+    invested: float = Field(description='Share of its equity its style put in strategies, before this decision')
+    fall: float = Field(description='Below its peak, or its floor\'s peak when that is further, 0 to 1')
+    drawdown_limit: float
+    leverage: float | None = Field(description='Its positions over its equity before the decision; null when not known')
+    leverage_limit: float
+
+
+class FloorRiskCalls(Model):
+    """How a floor's traders manage its risk: what each last decided and why. The agents decide; nobody is asked."""
+    floor: FloorName
+    deciding: bool
+    since: dt.date | None = Field(description='The first close they decide at; earlier results never change')
+    summary: str
+    traders: list[RiskCall] = Field(description='Each trader\'s latest decision')
+    history: list[RiskCall] = Field(description='The closes at which a decision changed, newest first, at most 30')
+    rules: list[str] = Field(description='How they decide')
 
 
 class FloorDetail(FloorSummary):

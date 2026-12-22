@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "1bb8f9af5629f5ad40fe9e7428e54dddae7932425488f37c5056f7fc9e3d62fbe0b5520e4e3c4d49fed969b769bfcf53",
+  "rootDigest": "0f29e9cbb138cc3a6f09f0067512c5ba3043d65285a9cdb345a3c59025bd30b53052cc858e6ed42d695bde67afd62fe3",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -43,11 +43,6 @@
       "path": "client/e2e/assistant.spec.ts",
       "zone": "tests",
       "digest": "c992b97dd907cfc46956618f9080937f007fc3d7609b9be3e6f803bf2560f87a36e740832b88ded844a27eceba79df99"
-    },
-    {
-      "path": "client/e2e/briefing.spec.ts",
-      "zone": "tests",
-      "digest": "0ab8705669ff2855b22fff5c294a014489696b61c01da7382826eb36d255a915fad667959d620516bcc613ed8c169301"
     },
     {
       "path": "client/e2e/candidates.spec.ts",
@@ -130,6 +125,11 @@
       "digest": "085851aaf6e5c60b48656766672799991b6445ef9728d6df9d31d1c4ed784f19c125d0b5f88438e03cd3c15f8b10b044"
     },
     {
+      "path": "client/e2e/risk-calls.spec.ts",
+      "zone": "tests",
+      "digest": "13ea7c432964c58b311a1f2f27c1841e97a49de49d1a110272484259bbd70cdda8b7f42e09ba205255ac145accea772b"
+    },
+    {
       "path": "client/e2e/risk.spec.ts",
       "zone": "tests",
       "digest": "c5e18e59ac00cc05fdf425378b07c5e57360bd6bdad4e11e03140a404e793fca08764bdf4954d2a9fdaf027c6123ff2e"
@@ -205,11 +205,6 @@
       "digest": "b3baad4084cf476f2b46113b8e3278f100e508793b5758da5ed4e7c5f34b0d297c9af5c33bc1df99fdfcb0f65d11150e"
     },
     {
-      "path": "client/tests/briefing-view.test.ts",
-      "zone": "tests",
-      "digest": "f36121a4ae1b394af15b7f08c028c4a3824f6e647966fddb4ba62a04e24fe4da62c1149819825185d1e8d26f4a0d2d1f"
-    },
-    {
       "path": "client/tests/candidates-view.test.ts",
       "zone": "tests",
       "digest": "32e6785aaff10e961f9fe2d97505394426064f9aed4e55ea936eeba41ebcfbcc7d6bda7c144e81d2ec520317eb91317c"
@@ -268,6 +263,11 @@
       "path": "client/tests/family-labels.test.ts",
       "zone": "tests",
       "digest": "4afa7b0e8d23038fa435283c2a90ccb80d1083273258fa0c8cc25dab076b2d0b797095b928a97404c9debc5c9b24525f"
+    },
+    {
+      "path": "client/tests/floor-risk-time.test.ts",
+      "zone": "tests",
+      "digest": "b3fc79b39b992ed5c582ef9422873de7eb3514baad90e37127eb2180d7443bc46ace68e465efec19702a41dc3092374d"
     },
     {
       "path": "client/tests/floor-risk-view.test.ts",
@@ -363,6 +363,11 @@
       "path": "client/tests/pool-view.test.ts",
       "zone": "tests",
       "digest": "44228f8282c15ebac5d007f0d5773d8e7eb170b4d1da76b3af170428f79fd442b9c5734d5833bdb908b3a6bdc4ecb66c"
+    },
+    {
+      "path": "client/tests/risk-calls-view.test.ts",
+      "zone": "tests",
+      "digest": "30c994d4979b2bfa6bc894ef38b41f39cf7aee345402a395c89230bdea8f8dea9c0e34f18d9f0ae13dc54e371f44a9cb"
     },
     {
       "path": "client/tests/risk-view.test.ts",
@@ -540,11 +545,6 @@
       "digest": "f6917987b58e3d6519377f46857192699e9505a416b6a360527dec6c081f461841f09979677a30028081d5b4fc8fd42b"
     },
     {
-      "path": "server/tests/test_briefing.py",
-      "zone": "tests",
-      "digest": "c2bc3665f02bd0aca42ceea864a0036ba4c5c21c37528802c33467ad8d859a5c473d0c431b8602727d2bfd6cfddd2017"
-    },
-    {
       "path": "server/tests/test_candidates.py",
       "zone": "tests",
       "digest": "542d7ac20add9c85f2164f39d158530a01633adf79168752ceed48edd1023d419afe0e5640f0e0a5920e62e94b503f4a"
@@ -663,11 +663,6 @@
       "path": "server/tests/test_glossary.py",
       "zone": "tests",
       "digest": "16e9782f0db8a756fc04dd6017058604fa0be45ece5ffe434b39b845d7d42f29182d52ee6de0579ba5a007f536bfd775"
-    },
-    {
-      "path": "server/tests/test_headline_plain.py",
-      "zone": "tests",
-      "digest": "5e908daad1a601948b81d2e4f0169906ff592569b2bb7c6d4c195ec593bc3c5e02eddf3d3524eaf8dfca5079d3c24468"
     },
     {
       "path": "server/tests/test_headline.py",
@@ -815,6 +810,11 @@
       "digest": "a93d245a1509e25acdaecf3540d2b40483925cd0fd2f43e7e9922445647c271b2e7a86d6d73012ac6ab240952a2286b6"
     },
     {
+      "path": "server/tests/test_live_desk_risk.py",
+      "zone": "tests",
+      "digest": "b08cd5ff65d64ff202a975ad764ec9e6c2725b674efcd76fa2cecfaef8d2d727e839a4963c6a932cab1be97dcddefaa4"
+    },
+    {
       "path": "server/tests/test_live_desk.py",
       "zone": "tests",
       "digest": "f1f23176ea1d98c72382a2839e1f452f3cbad527d84a6265e76bcc30d0d8a6f27493ae29477ad31cd41fd1677bef99a4"
@@ -878,6 +878,16 @@
       "path": "server/tests/test_refresh.py",
       "zone": "tests",
       "digest": "e5e1474ff17cd18bcd631d55fdaaa7d4aa80ea76f87142a34b0ef6462f267aa215c17f38e980b3224b6ae145382e7bc1"
+    },
+    {
+      "path": "server/tests/test_risk_calls_api.py",
+      "zone": "tests",
+      "digest": "cb18534bdcf7fde9f7082cd61e7eea7a2f10b5e48227f558426750c20216b747e4a4429995f5cac9cf0c111327e735e2"
+    },
+    {
+      "path": "server/tests/test_risk_calls.py",
+      "zone": "tests",
+      "digest": "2432a52db701fe21d087510072a00cbc35d027de5985f6402d69185b5e8345521e1229005166b8666772edccf87bd6e7"
     },
     {
       "path": "server/tests/test_runway.py",

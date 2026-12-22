@@ -1,7 +1,7 @@
 import type { FloorRisk } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import type { Loaded } from '../../services/api.ts';
-import { coinRows, limitText, positionRow, riskTiles, scenarioRows, stanceView } from '../../services/floor-risk-view.ts';
+import { asOfText, coinRows, limitText, positionRow, riskTiles, scenarioRows, stanceView } from '../../services/floor-risk-view.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import { glossaryAttrs } from '../../services/glossary.ts';
 import { tilesHtml } from '../pool-markup.ts';
@@ -37,7 +37,7 @@ export class FloorRiskPanel extends BaseComponent {
     const badge = this.querySelector('.fr-stance')!;
     badge.textContent = stance?.label ?? '';
     badge.className = `fr-stance ${stance?.tone ?? ''}`;
-    this.querySelector('.fr-asof')!.textContent = r?.as_of ? `Paper positions at the close of ${r.as_of}` : '';
+    this.querySelector('.fr-asof')!.textContent = r ? asOfText(r) : '';
     summary.textContent = r ? r.summary : 'What this floor holds could not be read. Retrying…';
     this.querySelector('.fr-body')!.innerHTML = r ? this.body(r) : '';
   }
@@ -73,7 +73,7 @@ export class FloorRiskPanel extends BaseComponent {
         .map(positionRow)
         .map(
           (p) => `<tr><td><strong>${e(p.name)}</strong></td><td>${e(p.market)}</td><td class="r num">${e(p.value)}</td><td class="r num">${e(p.share)}</td>
-          <td>${e(p.hedged)}</td><td><a class="name" href="${e(p.href)}">${e(p.strategy)}</a><span class="fr-sub">held by ${e(p.traders)}</span></td>
+          <td>${e(p.hedged)}</td><td>${p.href ? `<a class="name" href="${e(p.href)}">${e(p.strategy)}</a>` : `<strong>${e(p.strategy)}</strong>`}<span class="fr-sub">held by ${e(p.traders)}</span></td>
           <td class="num">${e(p.opened)}</td><td class="r num">${e(p.entry)}</td>${marks ? `<td class="r num">${e(p.mark)}</td>` : ''}</tr>`
         )
         .join('')}</tbody></table></div>`;

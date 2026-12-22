@@ -126,6 +126,7 @@ export const LABEL_KEYS: Record<string, string> = {
 
   'In the market': 'floor_in_market',
   'Hedged': 'floor_hedged',
+  'Decision': 'risk_call',
   'If every coin falls 10%': 'floor_scenario',
   'If every coin rises 10%': 'floor_scenario',
   'Market': 'floor_market',

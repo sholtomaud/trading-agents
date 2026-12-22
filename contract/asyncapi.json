@@ -542,7 +542,8 @@
               "strategy_retired",
               "rebalanced",
               "capital_split",
-              "gate_tuned"
+              "gate_tuned",
+              "risk_call"
             ],
             "title": "Kind",
             "type": "string"
