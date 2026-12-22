@@ -30,6 +30,7 @@ from typing import Any, Callable
 from . import floor as FL
 from .fund import FLOOR_NAMES
 from .models import LiveMessage
+from .risk_calls import SYMBOL
 
 log = logging.getLogger(__name__)
 
@@ -69,6 +70,7 @@ class Basis:
     strategies: list[Held] = field(default_factory=list)
     unknown: int = 0        # strategies whose open positions are not known
     unknown_floors: frozenset[str] = frozenset()    # floors with money in one of those
+    hedges: list[tuple[str, Pos]] = field(default_factory=list)    # the BTC each floor's traders are short (risk_calls.py)
 
 
 def _seed(trial: Any, trades: list[Any]) -> tuple[list[Pos], float, bool]:
@@ -94,13 +96,19 @@ def _desk(ctx: Any, sid: str, day: dt.date, mark: float) -> tuple[list[Pos], flo
 def build_basis(ctx: Any) -> Basis:
     """Read the book, the trials and the stored forward positions. Slow enough to run off the event loop."""
     book = ctx.fund.book()
-    floors, out, unknown, unknown_floors, last = [], [], 0, set(), None
+    floors, out, unknown, unknown_floors, last, hedges = [], [], 0, set(), None, []
     for fl in book.floors.values():
         floors.append((fl.id, FLOOR_NAMES[fl.id], fl.equity[-1][1] if fl.equity else fl.capital))
         if not fl.dates:
             continue
         day = fl.dates[-1]
         last = day if last is None else max(last, day)
+        short = book.hedge_usd(fl.id)
+        if short > 0:
+            if book.btc_close and book.btc_close[0] == day:
+                hedges.append((fl.id, Pos(SYMBOL, 'short', short / book.btc_close[1], book.btc_close[1])))
+            else:
+                unknown_floors.add(fl.id)
         dollars: dict[int, float] = {}
         for tr in fl.traders:
             for s, w in tr['weights'].items():
@@ -131,7 +139,7 @@ def build_basis(ctx: Any) -> Basis:
                 continue
             out.append(Held(id=r.id, name=r.name, floor=fl.id, mark_equity=float(mark), dollars=money,
                             positions=positions, offset=offset, hedged=hedged))
-    return Basis(last, floors, out, unknown, frozenset(unknown_floors))
+    return Basis(last, floors, out, unknown, frozenset(unknown_floors), hedges)
 
 
 def _side(p: Pos) -> int:
@@ -141,6 +149,10 @@ def _side(p: Pos) -> int:
 def mark(basis: Basis, prices: dict[str, float]) -> dict[str, Any]:
     """The basis marked to `prices` (fresh ones only), as LiveFund's fields."""
     gain: dict[str, float | None] = {f: (None if f in basis.unknown_floors else 0.0) for f, _, _ in basis.floors}
+    for f, p in basis.hedges:
+        so_far = gain[f]
+        gain[f] = (None if so_far is None or p.symbol not in prices
+                   else so_far + _side(p) * p.units * (prices[p.symbol] - p.ref_price))
     rows = []
     for h in basis.strategies:
         if not h.positions:                      # flat, but what it closed since the mark still counts
@@ -208,7 +220,7 @@ class LiveService:
     def wanted(self) -> list[str]:
         """The symbols the strategies hold, for the feed to subscribe to."""
         b = self.basis
-        return sorted({p.symbol for h in b.strategies for p in h.positions}) if b else []
+        return sorted({p.symbol for h in b.strategies for p in h.positions} | {p.symbol for _, p in b.hedges}) if b else []
 
     # -- output
 

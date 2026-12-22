@@ -296,7 +296,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call";
   trial_id: string | null;
   message: string;
 }
@@ -414,6 +414,21 @@ export interface FloorRisk {
   /** Rules that act by themselves to limit losses */
   controls: string[];
   limits: FloorLimit[];
+}
+
+/** How a floor's traders manage its risk: what each last decided and why. The agents decide; nobody is asked. */
+export interface FloorRiskCalls {
+  floor: "directional" | "market_neutral";
+  deciding: boolean;
+  /** The first close they decide at; earlier results never change */
+  since: string | null;
+  summary: string;
+  /** Each trader's latest decision */
+  traders: RiskCall[];
+  /** The closes at which a decision changed, newest first, at most 30 */
+  history: RiskCall[];
+  /** How they decide */
+  rules: string[];
 }
 
 /** The trading floor: agents, intraday exposure, the cash ledger and the advisory risk manager. */
@@ -1154,6 +1169,29 @@ export interface Rebalance {
   date: string;
   holdings: Holding[];
   reason: string;
+}
+
+/** One trader's own decision about its risk at one daily close (risk_calls.py). */
+export interface RiskCall {
+  date: string;
+  trader_id: string;
+  trader_name: string;
+  action: "hold" | "hedge" | "cut";
+  reason: string;
+  /** Share of the positions its style chose that it keeps, 0 to 1 */
+  kept: number;
+  /** BTC it is short as a hedge, over its equity */
+  hedge: number;
+  /** The same in USD at that close */
+  hedge_usd: number;
+  /** Share of its equity its style put in strategies, before this decision */
+  invested: number;
+  /** Below its peak, or its floor's peak when that is further, 0 to 1 */
+  fall: number;
+  drawdown_limit: number;
+  /** Its positions over its equity before the decision; null when not known */
+  leverage: number | null;
+  leverage_limit: number;
 }
 
 export interface RiskLimits {
