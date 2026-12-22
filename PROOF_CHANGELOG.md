@@ -188,3 +188,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds tests for floor positions, risk and hedging (server, client unit and browser), on top of the live-prices tests of PR 27. The two floor page screenshots are re-recorded because the page gained a panel. No existing test was changed.
 - **Previous Attestation:** `ae0964c20fb94a8bbdf81e4a20ff73b62015d4b27105f91b992ceea0a64649b741c845cd3d30ecdd0a522d4a24326df8`
 - **Attestation SHA-384:** `909a099b8fb51761233950465717cb745353f0c3e9f568703d28302951fc30d6de4bdebaf5981cc0ab3d54f17c122c32`
+
+## 2026-12-22T12:06:38Z — `b98c507` (PASS)
+
+- **Commit:** `b98c507`
+- **Timestamp:** `2026-12-22T12:06:38Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `0f29e9cbb138cc3a6f09f0067512c5ba3043d65285a9cdb345a3c59025bd30b53052cc858e6ed42d695bde67afd62fe3`
+- **Verdict:** `PASS`
+- **Summary:** Adds tests for the traders' risk decisions (server, client unit and browser). The two floor page screenshots are re-recorded because the page gained a panel. No existing test was changed.
+- **Previous Attestation:** `909a099b8fb51761233950465717cb745353f0c3e9f568703d28302951fc30d6de4bdebaf5981cc0ab3d54f17c122c32`
+- **Attestation SHA-384:** `377a750e26fb95628e61a3804926222b70875d9f08a6225f4577c269796498ea06915f480d2dfdd91e01ccfb4fb44404`
