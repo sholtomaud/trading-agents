@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "90ac0826d4111c3c4a49891a24cbd189860c0684553d7454d289e49fa77e3aed86246a85073f5d13d594f53af4a97f9b",
+  "rootDigest": "1bb8f9af5629f5ad40fe9e7428e54dddae7932425488f37c5056f7fc9e3d62fbe0b5520e4e3c4d49fed969b769bfcf53",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -47,7 +47,7 @@
     {
       "path": "client/e2e/briefing.spec.ts",
       "zone": "tests",
-      "digest": "eb51fd45e4fa4cdec45e26652ddeaf5b5b4db84026fc122c580d7ab3c87af09b45de93470b31f5f93ed4e5c6375d4c72"
+      "digest": "0ab8705669ff2855b22fff5c294a014489696b61c01da7382826eb36d255a915fad667959d620516bcc613ed8c169301"
     },
     {
       "path": "client/e2e/candidates.spec.ts",
