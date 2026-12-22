@@ -242,6 +242,7 @@ class VelezGateStepper:
         self.log = [list(r) for r in s.get('log', [])]
         self.days = [list(r) for r in s.get('days', [])]  # [date, equity, benchmark] at each day's last bar
         self.last = s.get('last')                         # [t, close] of the newest bar
+        self.signal = None                                # the newest entry signal, traded past +-self.et
 
     # -- state
 
@@ -295,6 +296,7 @@ class VelezGateStepper:
             for k, hk in enumerate(hid):
                 s += w[k] * hk
             out.append(math.tanh(s))
+        self.signal = out[0]
         if side == 0:
             s = 0
             if out[0] > self.et:

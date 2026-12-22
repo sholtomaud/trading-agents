@@ -60,6 +60,9 @@ class Held:
     positions: list[Pos]
     offset: float = 0.0
     hedged: bool = False
+    trades: int = 0         # opened or closed since the mark, on the live desk
+    waiting_for: str | None = None      # while it holds nothing: what would open a trade
+    next_decision_at: dt.datetime | None = None
 
 
 @dataclass
@@ -84,13 +87,32 @@ def _seed(trial: Any, trades: list[Any]) -> tuple[list[Pos], float, bool]:
 def _desk(ctx: Any, sid: str, day: dt.date, mark: float) -> tuple[list[Pos], float, bool] | None:
     """What the live desk says a strategy holds, once it has decided at or after the mark; else None."""
     held = ctx.desk.holding(sid) if ctx.desk is not None else None
-    if held is None or held[0] < dt.datetime.combine(day + dt.timedelta(days=1), dt.time(), dt.timezone.utc):
+    end = _end(day)
+    if held is None or held[0] < end:
         return None
+    # The desk has the month's real funding and the mark an estimate of it until Binance publishes the month.
+    # That difference is not a gain since the mark, so measure from the desk's own equity at the mark.
+    at_mark = getattr(ctx.desk, 'equity_on', lambda *_: None)(sid, end)
     positions = []
     for leg in held[2]:                          # the live feed is spot: a perp leg follows it from spot's close
         ref = leg['spot_ref_price'] if leg['spot_ref_price'] is not None else leg['ref_price']
         positions.append(Pos(leg['symbol'], leg['side'], leg['notional'] / ref, ref))
-    return positions, held[1] - mark, {p.side for p in positions} == {'long', 'short'}
+    return positions, held[1] - (mark if at_mark is None else at_mark), {p.side for p in positions} == {'long', 'short'}
+
+
+def _end(day: dt.date) -> dt.datetime:
+    return dt.datetime.combine(day + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+
+
+def _doing(ctx: Any, sid: str, day: dt.date) -> dict[str, Any]:
+    """What the desk has done with a strategy since the mark, and what it waits for."""
+    state = getattr(ctx.desk, 'state', lambda _: None)(sid)
+    if state is None:
+        return {}
+    end = _end(day)
+    since = [t for t in ctx.desk.trades(sid)
+             if dt.datetime.fromisoformat(t['exit_at'] or t['entry_at']) > end]
+    return dict(trades=len(since), waiting_for=state['waiting_for'], next_decision_at=state['next_decision_at'])
 
 
 def build_basis(ctx: Any) -> Basis:
@@ -138,7 +160,8 @@ def build_basis(ctx: Any) -> Basis:
                     unknown_floors.add(fl.id)
                 continue
             out.append(Held(id=r.id, name=r.name, floor=fl.id, mark_equity=float(mark), dollars=money,
-                            positions=positions, offset=offset, hedged=hedged))
+                            positions=positions, offset=offset, hedged=hedged,
+                            **(_doing(ctx, r.id, mark_day) if live is not None else {})))
     return Basis(last, floors, out, unknown, frozenset(unknown_floors), hedges)
 
 
@@ -153,11 +176,14 @@ def mark(basis: Basis, prices: dict[str, float]) -> dict[str, Any]:
         so_far = gain[f]
         gain[f] = (None if so_far is None or p.symbol not in prices
                    else so_far + _side(p) * p.units * (prices[p.symbol] - p.ref_price))
-    rows = []
+    rows, idle = [], []
     for h in basis.strategies:
         if not h.positions:                      # flat, but what it closed since the mark still counts
             if h.offset and h.dollars and gain[h.floor] is not None:
                 gain[h.floor] += h.dollars * h.offset / h.mark_equity
+            idle.append(dict(id=h.id, name=h.name, floor=h.floor, fund_dollars=h.dollars, trades=h.trades,
+                             fund_pnl=h.dollars * h.offset / h.mark_equity, waiting_for=h.waiting_for,
+                             next_decision_at=h.next_decision_at))
             continue
         known = all(p.symbol in prices for p in h.positions)
         pnl = h.offset + sum(_side(p) * p.units * (prices[p.symbol] - p.ref_price) for p in h.positions) if known else None
@@ -171,13 +197,15 @@ def mark(basis: Basis, prices: dict[str, float]) -> dict[str, Any]:
                             exposure=abs(p.units * prices[p.symbol]) if p.symbol in prices else None)
                        for p in h.positions]))
     rows.sort(key=lambda r: (-r['fund_dollars'], r['hedged'], r['id']))
+    idle.sort(key=lambda r: (-r['fund_dollars'], r['id']))
     floors = [dict(id=f, name=n, mark_equity=v, pnl=gain[f], equity=None if gain[f] is None else v + gain[f])
               for f, n, v in basis.floors]
     total = sum(v for _, _, v in basis.floors)
     pnl = None if any(g is None for g in gain.values()) else sum(gain.values())
     return dict(mark_date=basis.mark_date, mark_equity=total, pnl=pnl, equity=None if pnl is None else total + pnl,
                 floors=floors, strategies=rows[:STRATEGIES_SHOWN], open=len(rows),
-                flat=len(basis.strategies) - len(rows), unknown=basis.unknown)
+                flat=len(basis.strategies) - len(rows), unknown=basis.unknown,
+                idle=idle[:STRATEGIES_SHOWN], trades=sum(h.trades for h in basis.strategies))
 
 
 class LiveService:

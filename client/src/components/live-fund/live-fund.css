@@ -30,3 +30,8 @@
 :host .scroll {
   margin-top: 10px;
 }
+
+:host .lf-why {
+  min-width: 220px;
+  white-space: normal;
+}

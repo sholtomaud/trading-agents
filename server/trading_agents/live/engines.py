@@ -43,6 +43,7 @@ class View:
     trades: list[dict] = field(default_factory=list)      # velez-run/v1 trades, each with its `symbol`
     legs: list[dict] = field(default_factory=list)        # what it holds now; [] is flat
     waiting: str | None = None                            # why it has not decided anything yet
+    waiting_for: str | None = None                        # while it holds nothing: what would open a trade
 
 
 def _iso(t_ms: float) -> str:
@@ -175,7 +176,10 @@ class VelezGateDecider(Decider):
             # Priced on spot bars, but it can be short and leveraged and pays funding: a perpetual position.
             legs.append(self._leg(equity, at, sym, 'perp', pos['side'], value, pos['close'], trades[-1]['entry_time'],
                                   pos['entry_price'], pos['close']))
-        return View(at, equity, trades, legs)
+        why = None
+        if not legs and s.signal is not None:
+            why = f'its model signal is {s.signal:+.2f}; it goes long above {s.et:+.2f} and short below {-s.et:+.2f}'
+        return View(at, equity, trades, legs, waiting_for=why)
 
 
 class TrendDecider(Decider):
@@ -205,7 +209,11 @@ class TrendDecider(Decider):
                     since = i
             legs.append(self._leg(pos['equity'], at, sym, 'spot', 'long', pos['exposure'] * pos['equity'], pos['close'],
                                   trades[since]['entry_time'], trades[since]['entry_price']))
-        return View(at, pos['equity'], trades, legs)
+        why = None
+        if not legs and s.target is not None:
+            why = (f'its trend score asks for {s.target:.0%} in {_coin(sym)}; it buys when that passes {s.band:.0%}, '
+                   'after a sustained rise')
+        return View(at, pos['equity'], trades, legs, waiting_for=why)
 
 
 class CarryDecider(Decider):
@@ -280,7 +288,20 @@ class EvaluateDecider(Decider):
                 value = float(t['notional']) * close[sym] / float(t['entry_price'])
                 legs.append(self._leg(equity, at, sym, market.get(sym, 'perp'), t['side'], value, close[sym],
                                       t['entry_time'], float(t['entry_price'])))
-        return View(at, equity, trades, legs)
+        return View(at, equity, trades, legs, waiting_for=None if legs else self._levels(bars))
+
+    def _levels(self, bars: list[Bars]) -> str | None:
+        """The next closes that would open a breakout (lab/methods/breakout.py); other families name no price."""
+        p = self.params
+        if self.row['family'] != 'breakout' or len(bars[0].data) < p['entry_n']:
+            return None
+        last = bars[0].data[-p['entry_n']:]
+        text = f"it buys {_coin(p['symbol'])} if a {p['interval']} bar closes above ${last[:, 2].max():,.2f}"
+        return text + (f' and goes short below ${last[:, 3].min():,.2f}' if p['direction'] == 'both' else '')
+
+
+def _coin(symbol: str) -> str:
+    return symbol.removesuffix('USDT')
 
 
 def _day_ms(day: dt.date) -> int:

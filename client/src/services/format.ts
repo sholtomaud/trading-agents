@@ -104,3 +104,6 @@ const longDate = new Intl.DateTimeFormat('en-US', {
 export function formatLongDate(ms: number): string {
   return longDate.format(ms);
 }
+
+/** A clause from the server as a sentence: capital first letter, one full stop. */
+export const sentence = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.$/, '')}.`;

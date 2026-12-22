@@ -973,6 +973,9 @@ class DeskLeg(Model):
 
 class DeskStrategy(Model):
     """A strategy on the live desk. It decides at the close of its own bars, whatever their size."""
+    # waiting_for is newer than the rest; clients written before it treat it as absent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
     id: str
     name: str
     floor: str
@@ -987,6 +990,7 @@ class DeskStrategy(Model):
     equity: float | None = Field(description='Of its own paper book at the last decision; an estimate until the daily mark')
     legs: list[DeskLeg]
     trade_count: int
+    waiting_for: str | None = Field(None, description='While it holds nothing: what would open a trade')
 
 
 class DeskTrade(Model):
@@ -1057,8 +1061,23 @@ class LiveFloor(Model):
     equity: float | None
 
 
+class LiveIdle(Model):
+    """A strategy holding nothing now: in cash until its own rules open a trade."""
+    id: str
+    name: str
+    floor: FloorName
+    fund_dollars: float = Field(description="What the fund's traders have in it, USD")
+    fund_pnl: float = Field(description="The fund's gain on trades it closed since the last daily mark, USD")
+    trades: int = Field(description='Trades it opened or closed since the last daily mark')
+    waiting_for: str | None = Field(description='What would open a trade; null when its method names nothing')
+    next_decision_at: dt.datetime | None = Field(description='Null without the live desk')
+
+
 class LiveFund(Model):
     """The fund's last daily marks, moved by live prices. An estimate: official marks stay daily."""
+    # idle and trades are newer than the rest; clients written before them treat them as absent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
     mark_date: dt.date | None
     mark_equity: float
     pnl: float | None = Field(description='Estimated gain since the last daily mark, USD; null when a held position has no price')
@@ -1068,6 +1087,8 @@ class LiveFund(Model):
     open: int = Field(description='Strategies with an open position')
     flat: int = Field(description='Strategies holding nothing')
     unknown: int = Field(description='Strategies whose open positions are not known')
+    idle: list[LiveIdle] = Field([], description="Strategies holding nothing, the fund's largest holdings first, capped")
+    trades: int = Field(0, description='Trades opened or closed on the live desk since the last daily mark')
 
 
 class LiveMessage(Model):
