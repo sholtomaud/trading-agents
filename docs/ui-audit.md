@@ -19,8 +19,8 @@ click from the menu or from the page above it.
 
 | Tab | Page | Drills down to |
 | --- | --- | --- |
-| CEO | Five headline numbers, alerts, directives | Treasury, runway, directives, the fund |
-| Home | The fund: floors ranked, top strategies, lab pulse, gate settings, recent activity | A floor, a strategy, the lab |
+| CEO | The briefing ("Right now"), five headline numbers, alerts, directives | Treasury, runway, directives, the fund |
+| Home | The briefing, then the fund: floors ranked, top strategies, lab pulse, gate settings, recent activity | A floor, a strategy, the lab |
 | Directional, Market-neutral | A floor: its pool, its five traders and their capital, its supervisor | A strategy, a trader |
 | Strategies | Leaderboard: the top 100 on forward paper, then the rest 100 at a time | A strategy (parameters, forward and backtest, holders) |
 | Strategies › Lab candidates | Every configuration the lab scored, backtest only, never ranked | A candidate (parameters, windows, gate rules, evaluations, verdict) |
@@ -37,6 +37,12 @@ Rules that keep it this way:
   fails on any label that does neither, and `server/tests/test_glossary_client.py` on any key the
   glossary lacks.
 - **Lists scale.** Anything that can hold thousands of rows is paged on the server.
+- **Say what is happening before showing a number.** CEO and Home open with the briefing
+  (`server/trading_agents/briefing.py`): where the money is, the last decision, why the fund is
+  quiet, how it is doing and how fresh that is, in sentences. A number that would mislead says so
+  in words instead: no costs entered reads "Costs not set", not a runway; a Sharpe or a benchmark
+  gap on fewer than `[fund] judge_days` forward days (90) reads "Too early", not a figure or "On
+  track"; the Live badge is about prices, and the briefing says the fund is marked once a day.
 - **Decisions are events.** A component that decides something (a trader, a supervisor, the gate,
   the CEO's directives) writes it to the event log.
 

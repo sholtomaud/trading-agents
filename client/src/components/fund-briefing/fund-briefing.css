@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  margin-bottom: 24px;
+}
+
+:host[hidden] {
+  display: none;
+}
+
+:host .brief {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+:host .brief-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+:host .brief-summary {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+:host .brief-lines {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+:host .brief-lines > div {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 12px;
+}
+
+:host .brief-lines dt {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+:host .brief-lines dd {
+  margin: 0;
+  line-height: 1.5;
+  max-width: 80ch;
+}
+
+:host .brief-lines a {
+  white-space: nowrap;
+}
+
+:host .none {
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  :host .brief-lines > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+:host .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

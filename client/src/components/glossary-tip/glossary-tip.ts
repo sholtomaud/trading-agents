@@ -30,7 +30,15 @@ export class GlossaryTip extends BaseComponent {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') this.hide();
   };
-  private readonly onScroll = () => this.hide();
+  /** A focused label keeps its bubble when the page scrolls (focusing it may scroll it into view);
+   * a hovered one loses it, since the pointer is no longer over it. */
+  private readonly onScroll = () => {
+    const el = this.current;
+    const bubble = this.querySelector<HTMLElement>('.bubble');
+    if (el && el === document.activeElement) {
+      if (bubble && !bubble.hidden) this.place(el, bubble);
+    } else this.hide();
+  };
   private observer: MutationObserver | null = null;
   private pending = false;
   private readonly onMutate = () => {

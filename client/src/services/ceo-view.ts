@@ -57,7 +57,7 @@ export function indicatorView(i: Indicator): IndicatorView {
     valueText: i.value_text.trim() || 'unknown',
     detail: i.detail.trim() || (status === 'unknown' ? 'The server gave no reason.' : ''),
     status,
-    statusLabel: statusLabel(status),
+    statusLabel: i.status_text?.trim() || statusLabel(status),
     trend: trendView(i.trend, i.better),
     paper: i.paper,
     glossary: i.glossary,

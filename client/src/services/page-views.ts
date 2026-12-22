@@ -9,6 +9,7 @@ import { MIN_DAYS_DEFAULT, ddText, floorLabel, forwardDaysText, pctPoints, ppTex
 import { runwaySummary } from './runway-view.ts';
 import { breakevenText, costRatioText } from './treasury-view.ts';
 import { sharpe } from './trainees-view.ts';
+import { sharpeTile } from './briefing-view.ts';
 
 export interface TileView {
   label: string;
@@ -28,10 +29,11 @@ const P = 'forward_paper' as const;
 
 export function fundTiles(f: Fund): TileView[] {
   const ret = f.forward.return_pct;
+  const sh = sharpeTile(f.forward.sharpe, f.forward.days, f.judge_days);
   return [
     { label: 'Fund equity', value: money(f.equity_now), sub: `on ${money(f.capital)} paper capital`, glossary: 'equity', num: f.equity_now, unit: 'USD', kind: P },
     { label: 'Forward return', value: pctPoints(ret), sub: f.as_of ? `to the close of ${f.as_of.slice(0, 10)}` : 'no complete day yet', tone: tone(ret), glossary: 'forward_return', num: ret, unit: '%', kind: P },
-    { label: 'Forward Sharpe', value: sharpe(f.forward.sharpe), sub: `annualised, ${f.forward.days} forward days`, glossary: 'sharpe', num: f.forward.sharpe, unit: null, kind: P },
+    { label: 'Forward Sharpe', value: sh.value, sub: sh.sub, glossary: 'sharpe', num: sh.early ? null : f.forward.sharpe, unit: null, kind: P },
     { label: 'Max drawdown', value: ddText(f.forward.max_drawdown), sub: 'largest fall from a peak', glossary: 'max_drawdown', num: f.forward.max_drawdown, unit: 'fraction', kind: P },
     { label: 'vs buy & hold', value: ppText(f.forward.vs_benchmark_pct), sub: 'same days, same costs', tone: tone(f.forward.vs_benchmark_pct), glossary: 'vs_benchmark', num: f.forward.vs_benchmark_pct, unit: 'pp', kind: P },
   ];
