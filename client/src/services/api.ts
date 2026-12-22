@@ -17,6 +17,7 @@ import type {
   Treasury,
   Event,
   FloorDetail,
+  FloorRisk,
   FloorSnapshot,
   FloorSummary,
   Fund,
@@ -180,6 +181,11 @@ export class Api {
 
   floorDetail(id: string): Promise<Loaded<FloorDetail>> {
     return this.load<FloorDetail>(`api/floors/${encodeURIComponent(id)}`);
+  }
+
+  /** What a floor holds, what that puts at risk and how it is hedged. */
+  floorRisk(id: string): Promise<Loaded<FloorRisk>> {
+    return this.load<FloorRisk>(`api/floors/${encodeURIComponent(id)}/risk`);
   }
 
   strategies(filter: StrategyFilter = {}): Promise<Loaded<Leaderboard>> {

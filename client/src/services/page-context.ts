@@ -7,6 +7,7 @@
 import type {
   DirectiveState,
   FloorDetail,
+  FloorRisk,
   Fund,
   Headline,
   Leaderboard,
@@ -36,6 +37,7 @@ import {
   type TileView,
 } from './page-views.ts';
 import { floorLabel, leaderboardRow, pctPoints, rankFloors } from './pool-view.ts';
+import { riskTiles } from './floor-risk-view.ts';
 import { riskKpis } from './risk-view.ts';
 import { costRows } from './treasury-view.ts';
 import { sharpe } from './trainees-view.ts';
@@ -254,6 +256,16 @@ export function floorDetailPart(f: FloorDetail): ContextPart {
     entities: [floorEntity(f.id, f.name), ...f.traders_list.map((t) => traderEntity(t.id, t.name)), ...f.leaderboard.map((s) => strategyEntity(s.id, s.name))],
     links: [{ label: `${f.name} strategies`, href: `/strategies?floor=${encodeURIComponent(f.id)}` }],
     notes: [f.description, `Capital split: ${f.supervisor.rule}`].filter(Boolean),
+  };
+}
+
+/** What a floor holds and risks, as its first panel says it. */
+export function floorRiskPart(r: FloorRisk): ContextPart {
+  return {
+    as_of: r.as_of,
+    numbers: tileNumbers(riskTiles(r)),
+    entities: r.positions.map((p) => strategyEntity(p.strategy_id, p.strategy_name)),
+    notes: [r.summary, r.hedging, ...r.remaining, ...r.controls],
   };
 }
 
