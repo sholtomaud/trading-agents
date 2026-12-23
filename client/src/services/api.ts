@@ -3,6 +3,9 @@
  * page's base URL; `fetch` is injectable so this runs under `node --test`.
  */
 import type {
+  CapitalFlow,
+  CapitalFlowIn,
+  Owner,
   Alert,
   AssistantReply,
   AssistantRequest,
@@ -14,6 +17,8 @@ import type {
   GlossaryEntry,
   Headline,
   RunwayHistory,
+  SettingGroup,
+  SettingsState,
   Treasury,
   Desk,
   DeskDetail,
@@ -250,6 +255,16 @@ export class Api {
     }
   }
 
+  /** The owner's money questions, answered now. */
+  owner(): Promise<Loaded<Owner>> {
+    return this.load<Owner>('api/owner');
+  }
+
+  /** Records money the owner puts in (positive) or takes out (negative), from today. */
+  addCapital(body: CapitalFlowIn): Promise<Sent<CapitalFlow>> {
+    return this.send<CapitalFlow>('api/capital', body);
+  }
+
   /** The CEO's five numbers and the alerts open now. */
   headline(): Promise<Loaded<Headline>> {
     return this.load<Headline>('api/headline');
@@ -280,6 +295,16 @@ export class Api {
 
   revokeDirective(id: number): Promise<Sent<Directive>> {
     return this.send<Directive>(`api/directives/${encodeURIComponent(String(id))}/revoke`);
+  }
+
+  /** The settings forms: each value in force, a suggested one and its limits. */
+  settings(): Promise<Loaded<SettingsState>> {
+    return this.load<SettingsState>('api/settings');
+  }
+
+  /** Saves one form; the answer is the form as saved. */
+  saveSettings(group: string, values: Record<string, unknown>): Promise<Sent<SettingGroup>> {
+    return this.send<SettingGroup>(`api/settings/${encodeURIComponent(group)}`, { values });
   }
 
   /** Every indicator and measure the app shows, defined once. */

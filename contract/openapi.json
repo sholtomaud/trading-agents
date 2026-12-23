@@ -1355,6 +1355,70 @@
         }
       }
     },
+    "/api/owner": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Owner",
+        "description": "The owner's questions about the fund's money, answered now: what it started with, what it is worth,\nwhether to put more in (how much, by when), whether it can pay the owner's salary, and whether it is trading.",
+        "operationId": "get_owner_api_owner_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Owner"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capital": {
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Post Capital",
+        "description": "Record money the owner puts into the fund (positive) or takes out (negative), from today (UTC). It is\nfund cash outside the floors, never trading income, and it never changes a past day.",
+        "operationId": "post_capital_api_capital_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapitalFlowIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalFlow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/directives": {
       "get": {
         "tags": [
@@ -1441,6 +1505,81 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Directive"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Settings",
+        "description": "The settings the owner can change in the app, as forms: each value, a suggested one and its limits.",
+        "operationId": "get_settings_api_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/{group}": {
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Post Settings",
+        "description": "Save one form. Costs and risk limits count from today; earlier days keep the values they had.",
+        "operationId": "post_settings_api_settings__group__post",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingGroup"
                 }
               }
             }
@@ -2390,6 +2529,59 @@
         "title": "Candidate",
         "description": "A frozen candidate definition as stored in velez-agent, without its genome."
       },
+      "CapitalFlow": {
+        "properties": {
+          "usd": {
+            "type": "number",
+            "title": "Usd",
+            "description": "Positive puts money in, negative takes it out"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "The owner's own words",
+            "default": ""
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usd",
+          "note",
+          "id",
+          "ts"
+        ],
+        "title": "CapitalFlow"
+      },
+      "CapitalFlowIn": {
+        "properties": {
+          "usd": {
+            "type": "number",
+            "title": "Usd",
+            "description": "Positive puts money in, negative takes it out"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "The owner's own words",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "usd"
+        ],
+        "title": "CapitalFlowIn",
+        "description": "POST /api/capital: money the owner puts into the fund (positive) or takes out (negative). It counts from\nthe UTC day it is recorded, as fund cash outside the floors, and is never trading income."
+      },
       "CashFlowPoint": {
         "properties": {
           "date": {
@@ -2653,6 +2845,18 @@
             "type": "integer",
             "title": "Trade Count"
           },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting For",
+            "description": "While it holds nothing: what would open a trade"
+          },
           "live": {
             "type": "boolean",
             "title": "Live",
@@ -2899,6 +3103,18 @@
           "trade_count": {
             "type": "integer",
             "title": "Trade Count"
+          },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting For",
+            "description": "While it holds nothing: what would open a trade"
           }
         },
         "type": "object",
@@ -3395,7 +3611,9 @@
               "rebalanced",
               "capital_split",
               "gate_tuned",
-              "risk_call"
+              "risk_call",
+              "settings_changed",
+              "owner_capital"
             ],
             "title": "Kind"
           },
@@ -7052,6 +7270,21 @@
             "description": "Strategies whose open positions are not known",
             "title": "Unknown",
             "type": "integer"
+          },
+          "idle": {
+            "default": [],
+            "description": "Strategies holding nothing, the fund's largest holdings first, capped",
+            "items": {
+              "$ref": "#/components/schemas/LiveIdle"
+            },
+            "title": "Idle",
+            "type": "array"
+          },
+          "trades": {
+            "default": 0,
+            "description": "Trades opened or closed on the live desk since the last daily mark",
+            "title": "Trades",
+            "type": "integer"
           }
         },
         "required": [
@@ -7066,6 +7299,79 @@
           "unknown"
         ],
         "title": "LiveFund",
+        "type": "object"
+      },
+      "LiveIdle": {
+        "description": "A strategy holding nothing now: in cash until its own rules open a trade.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "floor": {
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor",
+            "type": "string"
+          },
+          "fund_dollars": {
+            "description": "What the fund's traders have in it, USD",
+            "title": "Fund Dollars",
+            "type": "number"
+          },
+          "fund_pnl": {
+            "description": "The fund's gain on trades it closed since the last daily mark, USD",
+            "title": "Fund Pnl",
+            "type": "number"
+          },
+          "trades": {
+            "description": "Trades it opened or closed since the last daily mark",
+            "title": "Trades",
+            "type": "integer"
+          },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What would open a trade; null when its method names nothing",
+            "title": "Waiting For"
+          },
+          "next_decision_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without the live desk",
+            "title": "Next Decision At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "fund_dollars",
+          "fund_pnl",
+          "trades",
+          "waiting_for",
+          "next_decision_at"
+        ],
+        "title": "LiveIdle",
         "type": "object"
       },
       "LiveMessage": {
@@ -7345,6 +7651,126 @@
         ],
         "title": "MarkMessage",
         "type": "object"
+      },
+      "Owner": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The latest daily mark the money answers use"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "When these answers were computed"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/OwnerAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/CapitalFlow"
+            },
+            "type": "array",
+            "title": "Flows",
+            "description": "Money the owner put in or took out, newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "at",
+          "answers",
+          "flows"
+        ],
+        "title": "Owner",
+        "description": "GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the\nowner's salary and owner money in the simulation exactly as it would in production."
+      },
+      "OwnerAnswer": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "start",
+              "worth",
+              "add",
+              "salary",
+              "trading"
+            ],
+            "title": "Key"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "description": "The answer in a few words, e.g. \"Yes: about $2,000 by Mar 22, 2027\""
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "Why, in a sentence or two, from the fund's own money and costs"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "info",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "Where to see the detail or change the setting"
+          },
+          "link_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "question",
+          "answer",
+          "why",
+          "status",
+          "link",
+          "link_text"
+        ],
+        "title": "OwnerAnswer"
       },
       "PageContext": {
         "properties": {
@@ -8226,6 +8652,229 @@
           "history"
         ],
         "title": "RunwayHistory"
+      },
+      "SettingField": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "money",
+              "number",
+              "integer",
+              "percent",
+              "boolean",
+              "choice",
+              "text",
+              "time"
+            ],
+            "title": "Kind",
+            "description": "percent: 0 to 100; time: HH:MM, or empty"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Suggested",
+            "description": "A sensible value to start from; it changes nothing until saved"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "What a choice may be"
+          },
+          "restart": {
+            "type": "boolean",
+            "title": "Restart",
+            "description": "Takes effect when the app restarts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "help",
+          "kind",
+          "value",
+          "suggested",
+          "min",
+          "max",
+          "step",
+          "unit",
+          "options",
+          "restart"
+        ],
+        "title": "SettingField"
+      },
+      "SettingGroup": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "applies": {
+            "type": "string",
+            "title": "Applies",
+            "description": "When a saved change takes effect"
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At",
+            "description": "Null: never saved here, so the .ini or its defaults hold"
+          },
+          "needs_restart": {
+            "type": "boolean",
+            "title": "Needs Restart",
+            "description": "A saved change waits for a restart"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SettingField"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "help",
+          "applies",
+          "saved_at",
+          "needs_restart",
+          "fields"
+        ],
+        "title": "SettingGroup",
+        "description": "One form."
+      },
+      "SettingsIn": {
+        "properties": {
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "title": "SettingsIn",
+        "description": "POST /api/settings/{group}: the values to change; the others keep theirs."
+      },
+      "SettingsState": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SettingGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "SettingsState",
+        "description": "GET /api/settings: the settings forms."
       },
       "SnapshotData": {
         "properties": {

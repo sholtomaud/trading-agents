@@ -211,24 +211,35 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `377a750e26fb95628e61a3804926222b70875d9f08a6225f4577c269796498ea06915f480d2dfdd91e01ccfb4fb44404`
 - **Attestation SHA-384:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
 
-## 2026-12-23T01:32:19Z — `c8882d6` (PASS)
+## 2026-12-22T22:06:55Z — `0720c54` (PASS)
 
-- **Commit:** `c8882d6`
-- **Timestamp:** `2026-12-23T01:32:19Z`
+- **Commit:** `0720c54`
+- **Timestamp:** `2026-12-22T22:06:55Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `24eab3ad37f6a783c6366239e4ed34dec426c1bb868bd8c1c92abf1a463eae9a150f62e85e5aca481514f74a4d1a01b4`
+- **Proof Lock Root SHA-384:** `11a5271bb6888707ce460c0de328c57a8ef12ed8f7daa53899841a6863aa70a7ca6facd17d045df010dd937c181e921f`
 - **Verdict:** `PASS`
-- **Summary:** Adds tests for the minute-bar strategy families, the minute rooms and their labels. No existing test changed.
+- **Summary:** Adds tests for the settings forms (test_settings_form.py, test_settings_book.py, settings-form.test.ts, settings.spec.ts). The CEO (390 px) and Treasury screenshots are re-recorded because the pages gained a Settings link. No existing test was changed.
 - **Previous Attestation:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
-- **Attestation SHA-384:** `d317a2ec7364a6d7e9f9825510841aa1b41d38d44fbc5b911bcd93c5fa0e75410c6b5bfc40d96e2cee3b554a3f6045e3`
+- **Attestation SHA-384:** `f3b90f144b87e06f9a90d321e57e6eab576cc8ac2b6c8ad15dc518b67feb83b8a012664626bb7e137b2e95fc41ecd7cb`
 
-## 2026-12-23T01:32:29Z — `6dc5c16` (PASS)
+## 2026-12-23T01:28:42Z — `80ca8ec` (PASS)
 
-- **Commit:** `6dc5c16`
-- **Timestamp:** `2026-12-23T01:32:29Z`
+- **Commit:** `80ca8ec`
+- **Timestamp:** `2026-12-23T01:28:42Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `c92a1438cb40ccb7e379a87509ebcf08cc2437fd8c9be343a8ade9d3e88acb782748ff8c8a529ba9bf2828c9469776cb`
+- **Proof Lock Root SHA-384:** `e5e7812c52ebbb68eb71da9c81e2dfe4e7785cb0b4bd305a5623f3d0a51bb62b57cc9803245d797360e165e8635c9ae2`
 - **Verdict:** `PASS`
-- **Summary:** Restores client/tests/family-labels.test.ts, which the previous commit on this branch overwrote by mistake; the new label test is now in its own file. Against main, no existing test is changed.
-- **Previous Attestation:** `d317a2ec7364a6d7e9f9825510841aa1b41d38d44fbc5b911bcd93c5fa0e75410c6b5bfc40d96e2cee3b554a3f6045e3`
-- **Attestation SHA-384:** `fd84d049cd5027e3bbe5e3c9b078826eb9b3acda58a0f04139142cef1e89a2c0d17ff13bdb7a70c51d63d996f354fd9e`
+- **Summary:** New tests only: the owner's money answers and capital flows (server), the owner view and the CEO page's Your money panel (client); CEO screenshots re-recorded for the new panel.
+- **Previous Attestation:** `f3b90f144b87e06f9a90d321e57e6eab576cc8ac2b6c8ad15dc518b67feb83b8a012664626bb7e137b2e95fc41ecd7cb`
+- **Attestation SHA-384:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
+
+## 2026-12-23T03:15:21Z — `24e6615` (PASS)
+
+- **Commit:** `24e6615`
+- **Timestamp:** `2026-12-23T03:15:21Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `0a44f14d20b165d93e2aa891d54bb07a509a251224dde1cac90e58314388e0d4327381643479d39a6b0487618223d9bd`
+- **Verdict:** `PASS`
+- **Summary:** Re-seals after merging main (PRs 41, 42 and 44) into PR 45. Adds the tests for the minute-bar strategy families, the minute rooms and their labels. No existing test changed.
+- **Previous Attestation:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
+- **Attestation SHA-384:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`

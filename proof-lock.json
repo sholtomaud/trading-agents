@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "c92a1438cb40ccb7e379a87509ebcf08cc2437fd8c9be343a8ade9d3e88acb782748ff8c8a529ba9bf2828c9469776cb",
+  "rootDigest": "0a44f14d20b165d93e2aa891d54bb07a509a251224dde1cac90e58314388e0d4327381643479d39a6b0487618223d9bd",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -110,6 +110,11 @@
       "digest": "53abb06336c1f14e37f875761d85baff561ca94a3805a22f45fe60902e9cc4e00abfdff346c0422a7c5bd6c9a510dc0b"
     },
     {
+      "path": "client/e2e/live-idle.spec.ts",
+      "zone": "tests",
+      "digest": "bf25fc7e8fcc072d801250050c6b073bb977b6a9abe756ad0f596bf9f1d1303edb0075cea7f4c81072df0384e430c145"
+    },
+    {
       "path": "client/e2e/live-prices.spec.ts",
       "zone": "tests",
       "digest": "e7a35081068ce3388ad656c8c6d1b726dee6d81126fc9859d6e14a98d42e709e06f65b7868f7ad4ad7543afee8e236f3"
@@ -123,6 +128,11 @@
       "path": "client/e2e/map.spec.ts",
       "zone": "tests",
       "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
+    },
+    {
+      "path": "client/e2e/owner.spec.ts",
+      "zone": "tests",
+      "digest": "ad9d47597fc67bcabf0c6e7bc68e5f8f1be3316bd0e450490db9c9fe5e906a75f985f507064f8818b293d9e213ecee1e"
     },
     {
       "path": "client/e2e/page-context.spec.ts",
@@ -148,6 +158,11 @@
       "path": "client/e2e/seed-tabs.spec.ts",
       "zone": "tests",
       "digest": "b49d6f1179b637321fed7eb637670d03bd4009c65688f6a902829a1528562be2209c83459ab87838a112080c7db4177d"
+    },
+    {
+      "path": "client/e2e/settings.spec.ts",
+      "zone": "tests",
+      "digest": "2a1ffbdba2e7f8896485bac9ab9fe292b3a80a895ba91e0818278e9c8c4f95fd33ef4d0e2a2721b38228897378e03c5a"
     },
     {
       "path": "client/e2e/strategies.spec.ts",
@@ -325,6 +340,11 @@
       "digest": "2f5b140a598f798acacf1c6f7d154b0db7eebc4d67ff77e91c3192b2a6a29d2fc230c4c77888f402ecb63d3d3fdef30b"
     },
     {
+      "path": "client/tests/live-idle.test.ts",
+      "zone": "tests",
+      "digest": "30639aa607e5f924a0bde02a3dd486c592f0a13e6b8e3b52574e3e2cb9b77c12038bf2e0c15547df54d9139d241be531"
+    },
+    {
       "path": "client/tests/live-view.test.ts",
       "zone": "tests",
       "digest": "19795ff5b60807dc33304cb31036a7169d11783ecd9f28526157c4fc8c6ee4825247eb84d60bf588f465785553d7c1fa"
@@ -353,6 +373,11 @@
       "path": "client/tests/nav.test.ts",
       "zone": "tests",
       "digest": "08a2caf2814f0eecc633f8a2e2dfa78c171994f21a7e18c0811b4dd64f217f20268d797e823e6d1d184f933507e5ba12"
+    },
+    {
+      "path": "client/tests/owner-view.test.ts",
+      "zone": "tests",
+      "digest": "3c1810901588827c98854d5398f693fc3089507a202a2a3a0cab2a401600541c6e3e1df1d7742e8b6fce55ac5b9a8637"
     },
     {
       "path": "client/tests/page-context-publisher.test.ts",
@@ -408,6 +433,11 @@
       "path": "client/tests/safe-format.test.ts",
       "zone": "tests",
       "digest": "b798129e02e564a852b379ecbd9885b7d40b5edadfd55f55f61befc7344d909595f0076b9a4f46b24844a9a966972c9b"
+    },
+    {
+      "path": "client/tests/settings-form.test.ts",
+      "zone": "tests",
+      "digest": "d44030145aed8570ea1b70af5696bd482ad1eaf3efc2244b30fbd1a6775968395e60d526189a843d585c8cdf37401f83"
     },
     {
       "path": "client/tests/sparkline.test.ts",
@@ -885,6 +915,11 @@
       "digest": "1a63b614fa46eae290690d7010ad0a5d6ce8c133c61f67be4175b8a1934e9c5244145ee6c83c5a1c28b0dee74c07d76e"
     },
     {
+      "path": "server/tests/test_live_waiting.py",
+      "zone": "tests",
+      "digest": "428b1606fdbeb19050a59fbdf4fe3d4a3137ce5f93914dee6fdb7560c9aff094fbe77d16adc05758adbec77f807b9135"
+    },
+    {
       "path": "server/tests/test_livefeed.py",
       "zone": "tests",
       "digest": "b4e2042fa3d2bea8d3ab817286dab5bffee908b264522f8ed72aed35e41067044a8e65f531fda1a19fdbcbd49f8e6d92"
@@ -903,6 +938,16 @@
       "path": "server/tests/test_money_text.py",
       "zone": "tests",
       "digest": "c93f7e3cae54c107b22b99a1fa653d216e83104ed40b09cb112dc316f007dc471403edb6084a9a87adfd5021a9e0ab06"
+    },
+    {
+      "path": "server/tests/test_owner_money.py",
+      "zone": "tests",
+      "digest": "a0b7cd0f7af91ff32b3882e25f084fa376e25daa263c5e3e8bb1d23a6e86e5716825f7761f0de8f433adc81d150d046f"
+    },
+    {
+      "path": "server/tests/test_owner.py",
+      "zone": "tests",
+      "digest": "1b6b9cbf342b83d2a381b369a9c6c299050b83f36febdc7d43484e681d9f1705a275323179f817b5093d3ce434d10a0d"
     },
     {
       "path": "server/tests/test_refresh_visible.py",
@@ -928,6 +973,16 @@
       "path": "server/tests/test_runway.py",
       "zone": "tests",
       "digest": "8322fdbe8d20209068f65a13339dd8fbff1a88b08691444f0d9c0939ba68fddeb6890a96f9ba02ceecfd21ac5cfc2dfe"
+    },
+    {
+      "path": "server/tests/test_settings_book.py",
+      "zone": "tests",
+      "digest": "62adf7dce961927504d0473cef71aebc212e50f1d2c24645f626f0448604e822cfe6de79b8058564cb6f86e60ad5b96e"
+    },
+    {
+      "path": "server/tests/test_settings_form.py",
+      "zone": "tests",
+      "digest": "1b13e91b94b57ad662f66efe00a43822e88471b0374ac0fde17e135900378d123bc10615cfa1b82a49cddca62eac9ec6"
     },
     {
       "path": "server/tests/test_store_api.py",

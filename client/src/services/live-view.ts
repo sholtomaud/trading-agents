@@ -1,6 +1,6 @@
 /** The fund at live prices (`/ws/live`) as display values. Every number is an estimate; official marks stay daily. */
-import type { LiveMessage, LivePosition, LiveStrategy } from '../../../contract/types.ts';
-import { money, trend, type Trend } from './format.ts';
+import type { LiveIdle, LiveMessage, LivePosition, LiveStrategy } from '../../../contract/types.ts';
+import { formatEventTime, money, sentence, trend, type Trend } from './format.ts';
 import { symbolLabel, tickPrice } from './ticker.ts';
 
 export interface LiveTile {
@@ -24,11 +24,24 @@ export interface LiveRow {
   held: string;
 }
 
+/** A strategy holding nothing, and why. */
+export interface IdleRow {
+  id: string;
+  name: string;
+  href: string;
+  why: string;
+  next: string;
+  pnl: string;
+  tone: Trend;
+  held: string;
+}
+
 export interface LiveView {
   live: boolean;
   status: string;
   tiles: LiveTile[];
   rows: LiveRow[];
+  idle: IdleRow[];
   summary: string;
   /** Why the fund's number stands still, when prices move and it does not. */
   note: string | null;
@@ -57,6 +70,19 @@ function row(s: LiveStrategy): LiveRow {
   };
 }
 
+function idleRow(s: LiveIdle): IdleRow {
+  return {
+    id: s.id,
+    name: s.name,
+    href: `/strategies/${encodeURIComponent(s.id)}`,
+    why: s.waiting_for ? sentence(s.waiting_for) : 'No trade signal at its last decision.',
+    next: s.next_decision_at ? `${formatEventTime(s.next_decision_at)} UTC` : '—',
+    pnl: cents(s.fund_pnl),
+    tone: trend(s.fund_pnl),
+    held: s.fund_dollars > 0 ? money(s.fund_dollars) : 'none',
+  };
+}
+
 const count = (n: number) => `${n} ${n === 1 ? 'strategy holds' : 'strategies hold'} a position`;
 
 export function liveView(m: LiveMessage | null): LiveView | null {
@@ -80,9 +106,12 @@ export function liveView(m: LiveMessage | null): LiveView | null {
       })),
     ],
     rows: f.strategies.map(row),
-    summary: `${count(f.open)}, ${f.flat} hold nothing${f.unknown ? `, ${f.unknown} not known` : ''}.`,
-    note: idle
-      ? 'The fund stands still because no fund money is in an open position that can move: its traders hold cash or fully hedged pairs.'
-      : null,
+    idle: (f.idle ?? []).map(idleRow),
+    summary: `${count(f.open)}, ${f.flat} hold nothing${f.unknown ? `, ${f.unknown} not known` : ''}.${f.trades ? ` ${f.trades} ${f.trades === 1 ? 'trade' : 'trades'} since the last daily mark.` : ''}`,
+    note: !idle
+      ? null
+      : f.trades && f.pnl !== 0
+        ? 'Nothing the fund holds now moves with prices. The change since the mark comes from trades already closed.'
+        : 'The fund stands still because no fund money is in an open position that can move: its traders hold cash or fully hedged pairs.',
   };
 }

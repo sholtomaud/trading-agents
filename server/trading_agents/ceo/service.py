@@ -28,6 +28,8 @@ from typing import Any, Callable
 from . import directives as D
 from . import glossary as G
 from . import headline as H
+from . import owner as O
+from .. import fund as B
 from . import runway as R
 from . import treasury as TR
 from .store import CeoStore
@@ -55,6 +57,10 @@ class CeoService:
         self._policy_key: Any = None
 
     @property
+    def lock(self) -> threading.RLock:
+        return self._lock
+
+    @property
     def settings(self):
         return self.ctx.settings
 
@@ -80,6 +86,7 @@ class CeoService:
         are no directives, and nothing is written."""
         with self._lock:
             c = self.settings.costs
+            form = getattr(self.ctx, 'form', None)
             if not self._opened():
                 return D.Policy([], fixed_daily=c.fixed_monthly / TR.MONTH_DAYS, monthly_costs=c.fixed_monthly,
                                 prior_days=self.settings.ceo.prior_days,
@@ -92,9 +99,30 @@ class CeoService:
                                         monthly_costs=c.fixed_monthly + c.tokens_monthly_budget,
                                         prior_days=self.settings.ceo.prior_days,
                                         prior_vol_annual=self.settings.ceo.prior_vol_annual,
-                                prior_edge_annual=self.settings.ceo.prior_edge_annual)
+                                        prior_edge_annual=self.settings.ceo.prior_edge_annual,
+                                        steps=[(d, self._dated(s)) for d, s in form.steps]
+                                        if form is not None and form.changed else [])
                 self._policy_key = key
             return self._policy
+
+    @staticmethod
+    def _dated(s: Any) -> dict[str, float]:
+        """The settings that count from the day they were saved, as the policy reads them."""
+        return dict(fixed_daily=s.costs.fixed_monthly / TR.MONTH_DAYS,
+                    monthly_costs=s.costs.fixed_monthly + s.costs.tokens_monthly_budget,
+                    max_trial_drawdown=s.max_trial_drawdown, max_floor_drawdown=s.max_floor_drawdown,
+                    max_gross_leverage=s.max_gross_leverage)
+
+    def settings_changed(self, message: str | None, forecast: bool) -> None:
+        """A settings form was saved: log it, give the floor its limits and, when costs or alert settings
+        changed, forecast the runway again. No message: nothing differs."""
+        with self._lock:
+            self.apply_limits()
+            if message is None:
+                return
+            self._event('settings_changed', message, self.clock())
+            if forecast:
+                self.maybe_forecast(force=True)
 
     def lab_barred(self, room: str, floor: str | None, family: str, at: dt.datetime) -> bool:
         p = self.policy()
@@ -174,8 +202,11 @@ class CeoService:
         book = self._book()
         charges = self.store.charges() if self._opened() else []
         capital = sum(fl.capital for fl in book.floors.values())
+        form = getattr(self.ctx, 'form', None)
         return TR.build(book.fund_equity(), capital=capital, costs=self.settings.costs, charges=charges,
-                        reserve_months=self.reserve_months(), fees=self._fees(book), now=self.clock())
+                        schedule=[(d, s.costs) for d, s in form.steps] if form is not None else None,
+                        reserve_months=self.reserve_months(), fees=self._fees(book), now=self.clock(),
+                        flows=self.store.flows() if self._opened() else [])
 
     def treasury(self) -> dict:
         with self._lock:
@@ -193,15 +224,15 @@ class CeoService:
         return R.forecast(returns, nav=t.nav, fixed_monthly=fixed, variable_monthly=tok, settings=self.settings.ceo,
                           run_at=self.clock(), tax_rate=self.settings.costs.tax_provision_rate, cash_reserve=reserve)
 
-    def maybe_forecast(self, t: TR.TreasuryCalc | None = None) -> dict | None:
-        """Run and store a forecast when none exists for today or the fund has a newer daily mark."""
+    def maybe_forecast(self, t: TR.TreasuryCalc | None = None, force: bool = False) -> dict | None:
+        """Run and store a forecast when none exists for today, the fund has a newer daily mark, or `force`."""
         with self._lock:
             book = self._book()
             t = t or self.calc()
             today = self.clock().astimezone(dt.timezone.utc).date().isoformat()
             last = self.store.runs(1)
             as_of = t.as_of.isoformat() if t.as_of else None
-            if last and last[0]['_day'] == today and (last[0]['_as_of'] or '') >= (as_of or ''):
+            if not force and last and last[0]['_day'] == today and (last[0]['_as_of'] or '') >= (as_of or ''):
                 return None
             f = self._forecast(t, book)
             self.store.add_run(f['run_at'], t.as_of, f)
@@ -364,6 +395,41 @@ class CeoService:
             if not self._opened():
                 return dict(directives=[], breaches=[])
             return dict(directives=D.listing(self.store, self.clock()), breaches=D.breaches(self.store))
+
+    # -- the owner's money
+
+    def add_flow(self, usd: float, note: str) -> dict:
+        """Record money the owner puts in (+) or takes out (-). It counts from today (UTC), as fund cash."""
+        if abs(usd) < 0.01:
+            raise ValueError('usd: give an amount to put in (positive) or take out (negative)')
+        with self._lock:
+            now = self.clock()
+            if usd < 0:
+                nav = self.calc().nav
+                if nav + usd < 0:
+                    raise ValueError(f'usd: the fund has {H._usd(nav)}, so {H._usd(-usd)} cannot be taken out')
+            f = self.store.add_flow(now, usd, note.strip())
+            what = f'put {H._usd(usd)} into' if usd > 0 else f'took {H._usd(-usd)} out of'
+            self._event('owner_capital', f'The owner {what} the fund' + (f': {f["note"]}.' if f['note'] else '.'), now)
+            self.maybe_forecast(force=True)
+            return f
+
+    def owner(self) -> dict:
+        with self._lock:
+            now = self.clock()
+            book = self._book()
+            t = self.calc()
+            self.maybe_forecast(t)
+            doc = t.api()
+            desk = getattr(self.ctx, 'desk', None)
+            m = O.Money(start=book.start, floors={B.FLOOR_NAMES[f]: fl.capital for f, fl in book.floors.items()},
+                        nav=t.nav, as_of=t.as_of, costs_monthly=t.costs_monthly,
+                        salary_monthly=self.settings.costs.salary_monthly, reserve_months=t.reserve_months,
+                        income_monthly=doc['income_30d'], owner_in=t.owner_in, owner_out=t.owner_out,
+                        forecast=self.latest_forecast(), p_safe=self.settings.ceo.p_close_12m_warn,
+                        desk=desk.states() if desk is not None else None)
+            flows = sorted(self.store.flows() if self._opened() else [], key=lambda f: (f['ts'], f['id']), reverse=True)
+            return dict(as_of=t.as_of, at=now, answers=O.answers(m, now), flows=flows)
 
     def issue(self, body: Any) -> dict:
         with self._lock:

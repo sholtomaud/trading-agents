@@ -18,7 +18,7 @@ EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_
                     'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
                     'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared',
                     'strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
-                    'capital_split', 'gate_tuned', 'risk_call']
+                    'capital_split', 'gate_tuned', 'risk_call', 'settings_changed', 'owner_capital']
 FeedState = Literal['ok', 'lagging', 'down']
 
 
@@ -973,6 +973,9 @@ class DeskLeg(Model):
 
 class DeskStrategy(Model):
     """A strategy on the live desk. It decides at the close of its own bars, whatever their size."""
+    # waiting_for is newer than the rest; clients written before it treat it as absent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
     id: str
     name: str
     floor: str
@@ -987,6 +990,7 @@ class DeskStrategy(Model):
     equity: float | None = Field(description='Of its own paper book at the last decision; an estimate until the daily mark')
     legs: list[DeskLeg]
     trade_count: int
+    waiting_for: str | None = Field(None, description='While it holds nothing: what would open a trade')
 
 
 class DeskTrade(Model):
@@ -1057,8 +1061,23 @@ class LiveFloor(Model):
     equity: float | None
 
 
+class LiveIdle(Model):
+    """A strategy holding nothing now: in cash until its own rules open a trade."""
+    id: str
+    name: str
+    floor: FloorName
+    fund_dollars: float = Field(description="What the fund's traders have in it, USD")
+    fund_pnl: float = Field(description="The fund's gain on trades it closed since the last daily mark, USD")
+    trades: int = Field(description='Trades it opened or closed since the last daily mark')
+    waiting_for: str | None = Field(description='What would open a trade; null when its method names nothing')
+    next_decision_at: dt.datetime | None = Field(description='Null without the live desk')
+
+
 class LiveFund(Model):
     """The fund's last daily marks, moved by live prices. An estimate: official marks stay daily."""
+    # idle and trades are newer than the rest; clients written before them treat them as absent.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
+
     mark_date: dt.date | None
     mark_equity: float
     pnl: float | None = Field(description='Estimated gain since the last daily mark, USD; null when a held position has no price')
@@ -1068,6 +1087,8 @@ class LiveFund(Model):
     open: int = Field(description='Strategies with an open position')
     flat: int = Field(description='Strategies holding nothing')
     unknown: int = Field(description='Strategies whose open positions are not known')
+    idle: list[LiveIdle] = Field([], description="Strategies holding nothing, the fund's largest holdings first, capped")
+    trades: int = Field(0, description='Trades opened or closed on the live desk since the last daily mark')
 
 
 class LiveMessage(Model):
@@ -1173,6 +1194,37 @@ class Indicator(Model):
     link: str = Field(description='The page to drill into')
 
 
+class OwnerAnswer(Model):
+    key: Literal['start', 'worth', 'add', 'salary', 'trading']
+    question: str
+    answer: str = Field(description='The answer in a few words, e.g. "Yes: about $2,000 by Mar 22, 2027"')
+    why: str = Field(description='Why, in a sentence or two, from the fund\'s own money and costs')
+    status: Literal['ok', 'warn', 'info', 'unknown']
+    link: str | None = Field(description='Where to see the detail or change the setting')
+    link_text: str | None
+
+
+class Owner(Model):
+    """GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the
+    owner's salary and owner money in the simulation exactly as it would in production."""
+    as_of: dt.date | None = Field(description='The latest daily mark the money answers use')
+    at: dt.datetime = Field(description='When these answers were computed')
+    answers: list[OwnerAnswer]
+    flows: list['CapitalFlow'] = Field(description='Money the owner put in or took out, newest first')
+
+
+class CapitalFlowIn(Model):
+    """POST /api/capital: money the owner puts into the fund (positive) or takes out (negative). It counts from
+    the UTC day it is recorded, as fund cash outside the floors, and is never trading income."""
+    usd: float = Field(description='Positive puts money in, negative takes it out')
+    note: str = Field('', description='The owner\'s own words')
+
+
+class CapitalFlow(CapitalFlowIn):
+    id: int
+    ts: dt.datetime
+
+
 class Alert(Model):
     id: int
     ts: dt.datetime
@@ -1225,6 +1277,48 @@ class DirectiveBreach(Model):
 class DirectiveState(Model):
     directives: list[Directive] = Field(description='Most recent first, revoked ones included')
     breaches: list[DirectiveBreach] = Field(description='Most recent first, at most 100')
+
+
+# -- settings the owner changes in the app (settings_form.py) ----------------------------------------
+
+SettingKind = Literal['money', 'number', 'integer', 'percent', 'boolean', 'choice', 'text', 'time']
+SettingValue = bool | float | str
+
+
+class SettingField(Model):
+    key: str
+    label: str
+    help: str
+    kind: SettingKind = Field(description='percent: 0 to 100; time: HH:MM, or empty')
+    value: SettingValue
+    suggested: SettingValue = Field(description='A sensible value to start from; it changes nothing until saved')
+    min: float | None
+    max: float | None
+    step: float | None
+    unit: str | None
+    options: list[str] = Field(description='What a choice may be')
+    restart: bool = Field(description='Takes effect when the app restarts')
+
+
+class SettingGroup(Model):
+    """One form."""
+    key: str
+    title: str
+    help: str
+    applies: str = Field(description='When a saved change takes effect')
+    saved_at: dt.datetime | None = Field(description='Null: never saved here, so the .ini or its defaults hold')
+    needs_restart: bool = Field(description='A saved change waits for a restart')
+    fields: list[SettingField]
+
+
+class SettingsState(Model):
+    """GET /api/settings: the settings forms."""
+    groups: list[SettingGroup]
+
+
+class SettingsIn(Model):
+    """POST /api/settings/{group}: the values to change; the others keep theirs."""
+    values: dict[str, Any]
 
 
 class GlossaryEntry(Model):

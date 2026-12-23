@@ -7,6 +7,7 @@
     runway_runs   every runway forecast, with the fund day it was run on
     snapshots     the headline's indicator values, one row per UTC day (for the trend arrows)
     meter         metered real costs (LLM tokens, compute), one row per charge
+    settings      what the settings forms saved (settings_form.py): one row per save, never edited
     meta          key/value
 """
 from __future__ import annotations
@@ -33,7 +34,10 @@ CREATE TABLE IF NOT EXISTS runway_runs (
 CREATE TABLE IF NOT EXISTS snapshots (day TEXT PRIMARY KEY, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meter (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, usd REAL NOT NULL, what TEXT);
+CREATE TABLE IF NOT EXISTS settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, saved_at TEXT NOT NULL, grp TEXT NOT NULL, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS capital_flows (id INTEGER PRIMARY KEY, ts TEXT NOT NULL, usd REAL NOT NULL, note TEXT NOT NULL);
 """
 
 
@@ -107,6 +111,16 @@ class CeoStore:
         return [dict(ts=parse_ts(r['ts']), kind=r['kind'], usd=r['usd'], what=r['what'])
                 for r in self.rows('SELECT * FROM meter ORDER BY id')]
 
+    # -- settings
+
+    def save_settings(self, ts: dt.datetime, group: str, values: dict) -> None:
+        self.execute('INSERT INTO settings (saved_at, grp, doc) VALUES (?, ?, ?)', (iso(ts), group, json.dumps(values)),
+                     bump=True)
+
+    def settings_rows(self) -> list[dict]:
+        return [dict(id=r['id'], saved_at=parse_ts(r['saved_at']), group=r['grp'], values=json.loads(r['doc']))
+                for r in self.rows('SELECT * FROM settings ORDER BY id')]
+
     # -- meta
 
     def meta(self, key: str) -> str | None:
@@ -115,3 +129,17 @@ class CeoStore:
 
     def set_meta(self, key: str, value: str) -> None:
         self.execute('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', (key, value))
+
+    def add_flow(self, ts: dt.datetime, usd: float, note: str) -> dict:
+        """Money the owner put in (+) or took out (-). Rows are only ever added."""
+        c = self.execute('INSERT INTO capital_flows (ts, usd, note) VALUES (?, ?, ?)', (iso(ts), float(usd), note))
+        return self.flows_by_id(c.lastrowid)
+
+    def flows_by_id(self, fid: int) -> dict:
+        r = self.rows('SELECT * FROM capital_flows WHERE id = ?', (fid,))[0]
+        return dict(id=r['id'], ts=parse_ts(r['ts']), usd=r['usd'], note=r['note'])
+
+    def flows(self) -> list[dict]:
+        """Oldest first."""
+        return [dict(id=r['id'], ts=parse_ts(r['ts']), usd=r['usd'], note=r['note'])
+                for r in self.rows('SELECT * FROM capital_flows ORDER BY ts, id')]

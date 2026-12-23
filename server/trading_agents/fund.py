@@ -228,7 +228,8 @@ def _matrices(fl: _Floor, fs: FundSettings, max_drawdown: float, policy: Any = N
             if n[s, t] < fs.min_days:
                 state = 'warming_up'
             elif state != 'retired':
-                limit = (policy.drawdown_limit(fl.id, fl.records[s].id, fl.dates[t], max_drawdown) if policy
+                limit = (policy.drawdown_limit(fl.id, fl.records[s].id, fl.dates[t],
+                                               policy.setting('max_trial_drawdown', fl.dates[t], max_drawdown)) if policy
                          else max_drawdown)
                 bad = (1 - v / peak) > limit or below >= fs.trail_days
                 if bad and state != 'probation':
@@ -350,8 +351,9 @@ def _risk_call(fl: _Floor, t: int, tr: dict, weights: dict[int, float], unit: np
                market: np.ndarray, risk: Any, policy: Any, prev_hedge: float) -> dict:
     """One trader's hold, hedge or cut at the close of day t, from results up to that close only."""
     d = fl.dates[t]
-    drawdown = policy.drawdown_limit(fl.id, None, d, risk.drawdown) if policy else risk.drawdown
-    leverage = min([risk.leverage] + [x['params']['limit'] for x in policy.in_force('max_gross_leverage', d)
+    drawdown = (policy.drawdown_limit(fl.id, None, d, policy.setting('max_floor_drawdown', d, risk.drawdown)) if policy
+                else risk.drawdown)
+    leverage = min([policy.setting('max_gross_leverage', d, risk.leverage)] + [x['params']['limit'] for x in policy.in_force('max_gross_leverage', d)
                                       if policy.applies(x, fl.id, tr['id'])]) if policy else risk.leverage
     at = [(w, fl.records[s].closes.get(d)) for s, w in weights.items()]
     known = all(c is not None for _, c in at)
@@ -466,7 +468,7 @@ def _obey(fl: _Floor, t: int, weights: dict[int, float], reason: str, floor_equi
     if months is not None and weights and floor_equity > 0:
         share = fl.capital / fund_capital
         nav = floor_equity - share * policy.costs_through(fund_start, d)
-        reserve = share * months * policy.monthly_costs
+        reserve = share * months * policy.monthly_at(d)
         room = min(1.0, max(0.0, (nav - reserve) / floor_equity))
         if sum(weights.values()) > room + 1e-12:
             gen = {s: w for s, w in weights.items()

@@ -180,7 +180,10 @@ export const PLAIN = new Set(
   ['Date', 'Value', 'Kind', 'Side', 'Entry', 'Exit', 'Bar', 'Strategy name', 'Name', 'Issued', 'Expires',
     'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates', 'Opened', 'Opening price', 'Last close',
     // the briefing's headings: questions, not indicators
-    'Where the money is', 'Last decision', 'Why it is quiet', 'How it is doing', 'How fresh this is'].map((s) => s.toLowerCase())
+    'Where the money is', 'Last decision', 'Why it is quiet', 'How it is doing', 'How fresh this is',
+    // the owner's money questions: questions, not indicators
+    'What did the fund start with?', 'What is it worth now?', 'Do you need to put more money in?',
+    'Can the fund pay your salary?', 'Is it trading right now?'].map((s) => s.toLowerCase())
 );
 
 const INDEX = new Map(Object.entries(LABEL_KEYS).map(([label, key]) => [norm(label), key]));

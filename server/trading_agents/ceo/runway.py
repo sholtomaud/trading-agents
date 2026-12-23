@@ -16,7 +16,7 @@ Simulation
     uncertainty), then simulates daily returns mu + sigma * e with e Student-t (`innovation_df`
     degrees of freedom, scaled to unit variance: fat tails). Each day the fund's NAV becomes
     NAV * (1 + r) on the capital at risk (NAV minus any solvency reserve held in cash) minus the
-    day's costs: fixed costs (monthly / 30.4375, from the .ini) plus variable costs (tokens), whose
+    day's costs: fixed costs (monthly / 30.4375, from Settings or the .ini) plus variable costs (tokens), whose
     monthly level is drawn once per path from a lognormal with mean `variable_monthly` and sigma
     `variable_sigma`. Every 30 simulated days a tax provision of `tax_rate` times that period's
     positive trading income is set aside.
@@ -241,6 +241,6 @@ def note_text(post: Posterior, s: CeoSettings, fixed_monthly: float, variable_mo
         parts.append(f'Posterior volatility about {vol:.0%} a year; posterior mean daily return '
                      f'{post.m * 100:+.3f}% (\u00b1{post.mean_sd() * 100:.3f}%).'.replace('-', '\u2212'))
     if fixed_monthly + variable_monthly <= 0:
-        parts.append('No costs are set in [costs], so the fund can only close if NAV reaches zero.')
+        parts.append('No costs are entered in Settings, so the fund can only close if NAV reaches zero.')
     parts.append('Income is paper: what the strategies would have earned live.')
     return ' '.join(parts)

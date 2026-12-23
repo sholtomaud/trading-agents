@@ -46,6 +46,7 @@ RETRY_CAP = 300.0
 HOLE_DAYS = 35                 # the archive may lack a recent day it will publish later; REST fills from there
 FUNDING_LEAD_DAYS = 31
 TRADES_SHOWN = 50
+MIDNIGHTS = 3                  # daily closes back that a strategy's equity is known at, for gains since the mark
 SPOT_DAYS = 3                  # spot bars kept beside a perp only to say where spot stood
 
 SCHEMA = """
@@ -190,6 +191,7 @@ class Desk:
         self._rows: dict[str, dict] = {}
         self._broken: dict[str, str] = {}
         self._views: dict[str, View] = {}
+        self._midnights: dict[str, dict[int, float]] = {}    # each strategy's equity at the last few midnights
         self._starts: dict[Key, dt.date] = {}         # each series' first day
         self._stale: set[Key] = set()                 # series a socket may have missed bars of
         self._retry: dict[Any, tuple[int, float]] = {}  # what REST could not give: (attempts, not before ms)
@@ -353,10 +355,24 @@ class Desk:
         if not self._fund(d.needs.funding, min(starts), at, now):
             return None
         try:
+            self._at_midnights(sid, d, at)
             return d.decide(self.book, self.funding, at)
         except Exception as e:  # noqa: BLE001 - shown on the strategy, and the others go on
             log.exception('desk: %s failed to decide', sid)
             return View(at, waiting=f'{type(e).__name__}: {e}')
+
+    def _at_midnights(self, sid: str, d: Decider, at: int) -> None:
+        """Its equity at the last daily closes up to `at`, oldest first: an engine only moves forward."""
+        known, midnight = self._midnights.get(sid, {}), _ms(_day(at))
+        out = {}
+        for m in range(midnight - (MIDNIGHTS - 1) * DAY_MS, midnight + 1, DAY_MS):
+            if m in known:
+                out[m] = known[m]
+            elif not known or m > max(known):
+                v = d.decide(self.book, self.funding, m)
+                if v.waiting is None and v.equity is not None:
+                    out[m] = v.equity
+        self._midnights[sid] = out
 
     # -- recording
 
@@ -432,6 +448,10 @@ class Desk:
         v = self._views.get(strategy_id)
         return None if v is None else v.equity
 
+    def equity_on(self, strategy_id: str, end: dt.datetime) -> float | None:
+        """Its equity at the midnight `end`, or None when that is not one of the last few it decided through."""
+        return self._midnights.get(strategy_id, {}).get(int(end.timestamp() * 1000))
+
     def trades(self, strategy_id: str, limit: int = TRADES_SHOWN) -> list[dict]:
         return self.store.trades(strategy_id, limit)
 
@@ -450,6 +470,7 @@ class Desk:
                     interval=d.interval if d else None, cadence=cadence.words(d.interval) if d else None,
                     last_decision_at=_utc(v.as_of) if v else None, next_decision_at=_utc(nxt) if nxt else None,
                     late=bool(self.live_clock and nxt and self.clock() > nxt + LATE_MS), equity=v.equity if v else None,
+                    waiting_for=v.waiting_for if v else None,
                     legs=self._legs(sid, v) if v and d else [], trade_count=self.store.count(sid))
 
     def _loading(self, d: Decider) -> str:

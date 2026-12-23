@@ -18,7 +18,7 @@ from . import livefeed as LV
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
-from .models import (AssistantReply, AssistantRequest, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, Treasury,
+from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
@@ -45,6 +45,7 @@ class Context:
     desk: Any = None   # live.desk.Desk when [desk] is on (set by __main__.build): strategies trading live
     live: Any = None   # livefeed.LiveService: /ws/live, set by create_app
     ceo: Any = None    # treasury, runway, headline, alerts, directives (docs/ceo-plan.md)
+    form: Any = None   # settings_form.SettingsForm: the settings the owner changes in the app
     assistant: Any = None  # the assistant panel's server side (docs/ceo-plan.md, work package 23)
 
     def status(self) -> Status:
@@ -94,6 +95,10 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     ctx.fund = FundService(ctx)
     from .ceo.service import CeoService
     ctx.ceo = CeoService(ctx)
+    from .settings_form import SettingsForm
+    ctx.form = SettingsForm(ctx)   # lays what the settings forms saved over the .ini: ctx.settings from here on
+    if ctx.form.changed:
+        ctx.ceo.apply_limits()
     from .assistant.service import AssistantService
     ctx.assistant = AssistantService(ctx)
 
@@ -350,6 +355,21 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     def get_alerts(open_only: bool = False, limit: int = Query(100, ge=1, le=500)) -> list[Alert]:
         return [Alert.model_validate(a) for a in ceo_or_503().alerts(open_only=open_only, limit=limit)]
 
+    @app.get('/api/owner', response_model=Owner, tags=['ceo'])
+    def get_owner() -> Owner:
+        """The owner's questions about the fund's money, answered now: what it started with, what it is worth,
+        whether to put more in (how much, by when), whether it can pay the owner's salary, and whether it is trading."""
+        return Owner.model_validate(ceo_or_503().owner())
+
+    @app.post('/api/capital', response_model=CapitalFlow, status_code=201, tags=['ceo'])
+    def post_capital(body: CapitalFlowIn) -> CapitalFlow:
+        """Record money the owner puts into the fund (positive) or takes out (negative), from today (UTC). It is
+        fund cash outside the floors, never trading income, and it never changes a past day."""
+        try:
+            return CapitalFlow.model_validate(ceo_or_503().add_flow(body.usd, body.note))
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+
     @app.get('/api/directives', response_model=DirectiveState, tags=['ceo'])
     def get_directives() -> DirectiveState:
         return DirectiveState.model_validate(ceo_or_503().directives())
@@ -368,6 +388,22 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         if d is None:
             raise HTTPException(404, f'no directive {directive_id}')
         return Directive.model_validate(d)
+
+    @app.get('/api/settings', response_model=SettingsState, tags=['ceo'])
+    def get_settings() -> SettingsState:
+        """The settings the owner can change in the app, as forms: each value, a suggested one and its limits."""
+        return SettingsState.model_validate(ctx.form.state())
+
+    @app.post('/api/settings/{group}', response_model=SettingGroup, tags=['ceo'])
+    def post_settings(group: str, body: SettingsIn) -> SettingGroup:
+        """Save one form. Costs and risk limits count from today; earlier days keep the values they had."""
+        try:
+            g = ctx.form.save(group, body.values)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        if g is None:
+            raise HTTPException(404, f'no settings group {group!r}')
+        return SettingGroup.model_validate(g)
 
     @app.get('/api/glossary', response_model=list[GlossaryEntry], tags=['ceo'])
     def get_glossary() -> list[GlossaryEntry]:

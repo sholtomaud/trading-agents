@@ -16,6 +16,7 @@ import type {
   PageLink,
   PageNumber,
   RunwayHistory,
+  SettingsState,
   Strategy,
   Trader,
   Treasury,
@@ -63,6 +64,7 @@ const ROUTES: RouteInfo[] = [
   { pattern: /^\/ceo\/treasury$/, title: 'Treasury', purpose: () => 'Real operating costs against paper trading income, the reserve the fund must keep and the daily cash flow.', paper: true },
   { pattern: /^\/ceo\/runway$/, title: 'Runway forecast', purpose: () => 'The Bayesian forecast of how many months the fund can pay its costs, with its uncertainty band and how it has moved.', paper: true },
   { pattern: /^\/ceo\/directives$/, title: 'Directives', purpose: () => "The CEO's directives to every agent, the breaches recorded against them, and a form to issue new ones.", paper: false },
+  { pattern: /^\/ceo\/settings$/, title: 'Settings', purpose: () => "The owner's settings as forms: costs, risk limits, runway and alert thresholds, the assistant and the lab.", paper: false },
   { pattern: /^\/floor$/, title: 'Trading floor', purpose: () => 'Live positions, intraday exposure, the cash ledger and the risk manager of the seed trials.', paper: true },
   { pattern: /^\/floors\/([^/]+)$/, title: 'Floor', purpose: (id) => `One trading floor (${id}): its results, its traders and the strategy pool they draw from.`, paper: true },
   { pattern: /^\/strategies$/, title: 'Strategies', purpose: () => 'Every strategy in the pools, ranked on forward paper results.', paper: true },
@@ -235,6 +237,16 @@ export function directivesPart(s: DirectiveState): ContextPart {
   const open = s.breaches.filter((b) => b.cleared_at === null);
   const notes = open.length ? [`${open.length} breach${open.length === 1 ? '' : 'es'} open: ${open.map((b) => b.message).join('; ')}`] : ['No breach is open.'];
   return { entities, notes, links: [{ label: 'CEO headline', href: '/ceo' }] };
+}
+
+/** The settings forms: every number in force. */
+export function settingsPart(s: SettingsState): ContextPart {
+  const numbers = s.groups.flatMap((g) =>
+    g.fields
+      .filter((f) => typeof f.value === 'number')
+      .map((f) => num(`${g.title}: ${f.label}`, `${f.value}${f.unit ? ` ${f.unit}` : ''}`, f.value as number, f.unit, 'config'))
+  );
+  return { numbers, links: [{ label: 'CEO headline', href: '/ceo' }] };
 }
 
 /** The fund overview on Home: its tiles, each floor and the top strategies. */

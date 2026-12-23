@@ -9,6 +9,7 @@ import { glossaryAttrs } from '../../services/glossary.ts';
 import { cashFlowSeries, costRows, reserveCoverage } from '../../services/treasury-view.ts';
 import '../line-chart/line-chart.ts';
 import type { LineChart } from '../line-chart/line-chart.ts';
+import { settingsLinks } from '../../services/settings-form.ts';
 import { messageHtml } from '../pool-markup.ts';
 import { treasuryCashStats, treasurySolvencyStats } from '../../services/page-views.ts';
 import pool from '../../styles/pool.css?raw';
@@ -81,7 +82,7 @@ export class TreasuryPage extends BaseComponent {
   }
 
   private render(t: Treasury) {
-    this.querySelector('.tr-paper-note')!.textContent = t.paper_note;
+    this.querySelector('.tr-paper-note')!.innerHTML = settingsLinks(t.paper_note);
     this.querySelector('.tr-cash')!.innerHTML = statsHtml(treasuryCashStats(t), 'tr-cash');
     this.querySelector('.tr-solvency')!.innerHTML = statsHtml(treasurySolvencyStats(t), 'tr-sol');
 
@@ -123,7 +124,7 @@ export class TreasuryPage extends BaseComponent {
           .map((r) => `<tr><td>${e(r.kind)}</td><td>${e(r.label)}</td><td class="r num">${e(r.monthly)}</td><td class="r num">${e(r.last30)}</td><td>${e(r.source)}</td></tr>`)
           .join('') +
         `</tbody><tfoot><tr><td colspan="2">Total</td><td class="r num">${e(rows.total.monthly)}</td><td class="r num">${e(rows.total.last30)}</td><td></td></tr></tfoot>`
-      : '<tbody><tr><td class="none">No cost lines reported: costs are unknown, not zero. Set them in the [costs] section of the .ini.</td></tr></tbody>';
+      : '<tbody><tr><td class="none">No cost lines reported: costs are unknown, not zero. Enter them in <a href="/ceo/settings?form=costs">Settings</a>.</td></tr></tbody>';
   }
 }
 

@@ -543,7 +543,9 @@
               "rebalanced",
               "capital_split",
               "gate_tuned",
-              "risk_call"
+              "risk_call",
+              "settings_changed",
+              "owner_capital"
             ],
             "title": "Kind",
             "type": "string"
@@ -1292,6 +1294,21 @@
             "description": "Strategies whose open positions are not known",
             "title": "Unknown",
             "type": "integer"
+          },
+          "idle": {
+            "default": [],
+            "description": "Strategies holding nothing, the fund's largest holdings first, capped",
+            "items": {
+              "$ref": "#/components/schemas/LiveIdle"
+            },
+            "title": "Idle",
+            "type": "array"
+          },
+          "trades": {
+            "default": 0,
+            "description": "Trades opened or closed on the live desk since the last daily mark",
+            "title": "Trades",
+            "type": "integer"
           }
         },
         "required": [
@@ -1306,6 +1323,79 @@
           "unknown"
         ],
         "title": "LiveFund",
+        "type": "object"
+      },
+      "LiveIdle": {
+        "description": "A strategy holding nothing now: in cash until its own rules open a trade.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "floor": {
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor",
+            "type": "string"
+          },
+          "fund_dollars": {
+            "description": "What the fund's traders have in it, USD",
+            "title": "Fund Dollars",
+            "type": "number"
+          },
+          "fund_pnl": {
+            "description": "The fund's gain on trades it closed since the last daily mark, USD",
+            "title": "Fund Pnl",
+            "type": "number"
+          },
+          "trades": {
+            "description": "Trades it opened or closed since the last daily mark",
+            "title": "Trades",
+            "type": "integer"
+          },
+          "waiting_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What would open a trade; null when its method names nothing",
+            "title": "Waiting For"
+          },
+          "next_decision_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without the live desk",
+            "title": "Next Decision At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "fund_dollars",
+          "fund_pnl",
+          "trades",
+          "waiting_for",
+          "next_decision_at"
+        ],
+        "title": "LiveIdle",
         "type": "object"
       },
       "LiveMessage": {

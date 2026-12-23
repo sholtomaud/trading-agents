@@ -1,0 +1,145 @@
+:host {
+  display: block;
+  margin-bottom: 24px;
+}
+
+:host[hidden] {
+  display: none;
+}
+
+:host .owner {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+:host .owner-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+:host .owner-at {
+  margin: 2px 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+:host .owner-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+:host .owner-row {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 14px;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+}
+
+:host .owner-row[data-status='ok'] {
+  border-left-color: var(--up, #3fb950);
+}
+
+:host .owner-row[data-status='warn'] {
+  border-left-color: var(--warn, #d29922);
+}
+
+:host .owner-row dt {
+  font-weight: 600;
+}
+
+:host .owner-row dd {
+  margin: 0;
+  max-width: 80ch;
+  line-height: 1.5;
+}
+
+:host .owner-answer {
+  display: block;
+  font-size: 17px;
+}
+
+:host .owner-why {
+  color: var(--muted);
+}
+
+:host .owner-row a {
+  white-space: nowrap;
+}
+
+:host .owner-flows {
+  margin-top: 16px;
+}
+
+:host .owner-flows summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:host .flow-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: end;
+  margin: 10px 0;
+}
+
+:host .flow-form fieldset {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:host .flow-form legend {
+  float: left;
+  margin-right: 8px;
+  color: var(--muted);
+}
+
+:host .flow-form label {
+  display: grid;
+  gap: 4px;
+}
+
+:host .flow-form fieldset label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+:host .flow-message {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+}
+
+:host .flow-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host .flow-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+:host .none,
+:host .lead {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  :host .owner-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

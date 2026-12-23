@@ -400,7 +400,7 @@ class CostSettings:
         return (self.fixed_monthly + self.tokens_monthly_budget) > 0
 
 
-def _costs(cp: configparser.ConfigParser) -> CostSettings:
+def read_costs(cp: configparser.ConfigParser) -> CostSettings:
     sec = 'costs'
     currency = cp.get(sec, 'currency').strip().upper()
     if currency not in CURRENCIES:
@@ -441,7 +441,7 @@ class CeoSettings:
     check_seconds: float = 600.0          # how often the background task looks for a new day
 
 
-def _ceo(cp: configparser.ConfigParser, resolve) -> CeoSettings:
+def read_ceo(cp: configparser.ConfigParser, resolve=str) -> CeoSettings:
     sec = 'ceo'
     db = cp.get(sec, 'db').strip()
     ints = ('negative_cash_flow_months', 'benchmark_days', 'horizon_months', 'paths', 'seed')
@@ -498,7 +498,7 @@ class AssistantSettings:
     price_cache_write_per_mtok: float = 5.0
 
 
-def _assistant(cp: configparser.ConfigParser) -> AssistantSettings:
+def read_assistant(cp: configparser.ConfigParser) -> AssistantSettings:
     sec = 'assistant'
     a = AssistantSettings(enabled=cp.getboolean(sec, 'enabled'), model=cp.get(sec, 'model').strip(),
                           effort=cp.get(sec, 'effort').strip().lower(), max_iterations=cp.getint(sec, 'max_iterations'),
@@ -622,9 +622,9 @@ def load(path: str | None = None) -> Settings:
     compute = _compute(cp, resolve)
     lab = _lab(cp)
     fund = _fund(cp, resolve, lab)
-    costs = _costs(cp)
-    ceo = _ceo(cp, resolve)
-    assistant = _assistant(cp)
+    costs = read_costs(cp)
+    ceo = read_ceo(cp, resolve)
+    assistant = read_assistant(cp)
     ticker = tuple(x.strip().upper() for x in cp.get('feed', 'ticker_symbols').split(',') if x.strip())
     for x in ticker:
         if not _SYMBOL.match(x):

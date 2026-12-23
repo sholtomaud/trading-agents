@@ -20,7 +20,7 @@ ENTRIES = [
        'falls below [ceo] close_reserve_months months of operating costs (hosting, salary, tokens, compute, other), '
        'or reaches 0. A path that survives the whole horizon has no close time, so the runway can read "beyond 24 '
        'months". Trading income is paper: this answers "if paper results were real and continued as the evidence '
-       'suggests, how long until the fund cannot pay its bills?". Unknown while [costs] are unset.',
+       'suggests, how long until the fund cannot pay its bills?". Unknown until you enter costs in Settings.',
        'median over paths of (first day d with NAV_d < close_reserve_months x monthly costs, or NAV_d <= 0) / 30.4375',
        'months'),
     _e('net_cash_flow', 'Net cash flow (30 days)',
@@ -102,7 +102,7 @@ ENTRIES = [
     _e('cash_flow', 'Cash flow', 'Each day: trading income (the change in paper equity) minus costs charged that day '
        '(fixed costs at monthly / 30.4375, metered tokens and compute, and the change in the tax provision).',
        'income_d - costs_d', 'USD'),
-    _e('tax_provision', 'Tax provision', 'Money set aside for tax: [costs] tax_provision_rate times positive '
+    _e('tax_provision', 'Tax provision', 'Money set aside for tax: the share you set in Settings times positive '
        'calendar-year-to-date income, released when income falls. It rests on paper income. Not tax advice.',
        'rate x max(0, income year to date)', 'USD'),
     _e('liquid', 'Liquid capital', 'Cash plus positions that can be exited within a day. Every position here is a '
@@ -114,7 +114,7 @@ ENTRIES = [
     _e('p_close_12m', 'Chance of closing within 12 months', 'The share of simulated runway paths that close within 12 '
        'months. Warns above [ceo] p_close_12m_warn (20%).', 'paths closed by month 12 / paths', 'probability'),
     _e('token_spend', 'Token spend against budget', 'Metered LLM token and compute costs over the last 30 days, '
-       'against a cost_budget directive (or [costs] tokens_monthly_budget).', 'sum of metered charges, 30 days', 'USD'),
+       'against a cost_budget directive (or the monthly budget in Settings).', 'sum of metered charges, 30 days', 'USD'),
     _e('paper', 'Paper', 'Not real money: what the strategies would have earned live, replayed with full fees and '
        'funding on recorded public market data. Costs are real; paper income pays no bills.', None, None),
     # -- research
@@ -254,7 +254,7 @@ ENTRIES = [
        '1 - equity_now / max(equity)', '%'),
     _e('trading_income', 'Trading income', 'What the strategies would have earned (paper): the change in fund equity '
        'from trading. It pays no real bills until there is real capital.', None, 'USD'),
-    _e('costs', 'Costs', 'Operating costs: hosting, salary, LLM tokens, compute and other fixed costs from [costs], '
+    _e('costs', 'Costs', 'Operating costs: hosting, salary, LLM tokens, compute and other fixed costs from Settings, '
        'plus metered fees and funding. These are real (or configured) money.', None, 'USD'),
     _e('reserve', 'Reserve required', 'The liquid capital the fund must keep to pay its next months of operating costs '
        '(the solvency directive, or [ceo] reserve months).', 'months x monthly operating costs', 'USD'),

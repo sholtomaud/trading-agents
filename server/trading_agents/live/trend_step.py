@@ -61,6 +61,7 @@ class TrendStepper:
         self.bench = [list(p) for p in s.get('bench', [])]
         self.log = [list(r) for r in s.get('log', [])]   # [day index, t, close, exposure, traded, fee]
         self.day = s.get('day', -1)                       # index of the newest close since the trial start
+        self.target = None                                # the BTC share the newest decision asked for
 
     # -- state
 
@@ -126,7 +127,7 @@ class TrendStepper:
             v += r * r
         m /= 30
         vol = math.sqrt(max(v / 30 - m * m, 1e-12) * 365)
-        target = min(1.0, raw * min(1.0, tv / vol))
+        target = self.target = min(1.0, raw * min(1.0, tv / vol))
         if abs(target - self.pos) > band:
             traded = abs(target - self.pos) * self.eq
             cost = self.eq * abs(target - self.pos) * self.fee
@@ -152,6 +153,11 @@ class TrendStepper:
     def trades(self) -> list[dict]:
         """Every rebalance so far, including one decided at the newest close."""
         return [self._trade(r) for r in self.log]
+
+    @property
+    def band(self) -> float:
+        """How far `target` must be from what it holds before it trades."""
+        return self._p[3]
 
     def position(self) -> dict | None:
         """State after the newest close: exposure going into the next day, and equity after any

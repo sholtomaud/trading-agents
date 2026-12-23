@@ -41,7 +41,7 @@ export const KIND_GROUPS: { label: string; kinds: { value: Kind; label: string }
   {
     label: 'CEO: alerts, directives and risk',
     kinds: (['alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared', 'risk_breach',
-      'risk_cleared'] as Kind[]).map((value) => ({ value, label: kindLabel(value) })),
+      'risk_cleared', 'settings_changed'] as Kind[]).map((value) => ({ value, label: kindLabel(value) })),
   },
   { label: 'Seed trials', kinds: kindOptions() as { value: Kind; label: string }[] },
 ];

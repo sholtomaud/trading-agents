@@ -136,6 +136,23 @@ export interface Candidate {
   [key: string]: unknown;
 }
 
+export interface CapitalFlow {
+  /** Positive puts money in, negative takes it out */
+  usd: number;
+  /** The owner's own words */
+  note: string;
+  id: number;
+  ts: string;
+}
+
+/** POST /api/capital: money the owner puts into the fund (positive) or takes out (negative). It counts from the UTC day it is recorded, as fund cash outside the floors, and is never trading income. */
+export interface CapitalFlowIn {
+  /** Positive puts money in, negative takes it out */
+  usd: number;
+  /** The owner's own words */
+  note?: string;
+}
+
 export interface CashFlowPoint {
   date: string;
   /** Trading income that day, USD (paper) */
@@ -192,6 +209,8 @@ export interface DeskDetail {
   equity: number | null;
   legs: DeskLeg[];
   trade_count: number;
+  /** While it holds nothing: what would open a trade */
+  waiting_for?: string | null;
   /** False on recorded data */
   live: boolean;
   /** Newest first */
@@ -240,6 +259,8 @@ export interface DeskStrategy {
   equity: number | null;
   legs: DeskLeg[];
   trade_count: number;
+  /** While it holds nothing: what would open a trade */
+  waiting_for?: string | null;
 }
 
 export interface DeskTrade {
@@ -321,7 +342,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call" | "settings_changed" | "owner_capital";
   trial_id: string | null;
   message: string;
 }
@@ -1037,6 +1058,27 @@ export interface LiveFund {
   flat: number;
   /** Strategies whose open positions are not known */
   unknown: number;
+  /** Strategies holding nothing, the fund's largest holdings first, capped */
+  idle?: LiveIdle[];
+  /** Trades opened or closed on the live desk since the last daily mark */
+  trades?: number;
+}
+
+/** A strategy holding nothing now: in cash until its own rules open a trade. */
+export interface LiveIdle {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  /** What the fund's traders have in it, USD */
+  fund_dollars: number;
+  /** The fund's gain on trades it closed since the last daily mark, USD */
+  fund_pnl: number;
+  /** Trades it opened or closed since the last daily mark */
+  trades: number;
+  /** What would open a trade; null when its method names nothing */
+  waiting_for: string | null;
+  /** Null without the live desk */
+  next_decision_at: string | null;
 }
 
 /** Every message on /ws/live. Each one is complete, so there is no sequence number and nothing to resync. */
@@ -1093,6 +1135,30 @@ export interface MarkMessage {
   ts: string;
   type: "mark";
   data: MarkData;
+}
+
+/** GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the owner's salary and owner money in the simulation exactly as it would in production. */
+export interface Owner {
+  /** The latest daily mark the money answers use */
+  as_of: string | null;
+  /** When these answers were computed */
+  at: string;
+  answers: OwnerAnswer[];
+  /** Money the owner put in or took out, newest first */
+  flows: CapitalFlow[];
+}
+
+export interface OwnerAnswer {
+  key: "start" | "worth" | "add" | "salary" | "trading";
+  question: string;
+  /** The answer in a few words, e.g. "Yes: about $2,000 by Mar 22, 2027" */
+  answer: string;
+  /** Why, in a sentence or two, from the fund's own money and costs */
+  why: string;
+  status: "ok" | "warn" | "info" | "unknown";
+  /** Where to see the detail or change the setting */
+  link: string | null;
+  link_text: string | null;
 }
 
 /** What a page shows, for an LLM: published in the page as <script type="application/json" id="page-context"> and sent with each assistant question. */
@@ -1276,6 +1342,49 @@ export interface RunwayHistory {
   latest: RunwayForecast | null;
   /** Earlier nightly forecasts, most recent first, at most 60 (their band lists are empty) */
   history: RunwayForecast[];
+}
+
+export interface SettingField {
+  key: string;
+  label: string;
+  help: string;
+  /** percent: 0 to 100; time: HH:MM, or empty */
+  kind: "money" | "number" | "integer" | "percent" | "boolean" | "choice" | "text" | "time";
+  value: boolean | number | string;
+  /** A sensible value to start from; it changes nothing until saved */
+  suggested: boolean | number | string;
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  unit: string | null;
+  /** What a choice may be */
+  options: string[];
+  /** Takes effect when the app restarts */
+  restart: boolean;
+}
+
+/** One form. */
+export interface SettingGroup {
+  key: string;
+  title: string;
+  help: string;
+  /** When a saved change takes effect */
+  applies: string;
+  /** Null: never saved here, so the .ini or its defaults hold */
+  saved_at: string | null;
+  /** A saved change waits for a restart */
+  needs_restart: boolean;
+  fields: SettingField[];
+}
+
+/** POST /api/settings/{group}: the values to change; the others keep theirs. */
+export interface SettingsIn {
+  values: Record<string, unknown>;
+}
+
+/** GET /api/settings: the settings forms. */
+export interface SettingsState {
+  groups: SettingGroup[];
 }
 
 export interface SnapshotData {

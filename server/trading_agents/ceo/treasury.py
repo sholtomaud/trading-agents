@@ -45,6 +45,8 @@ class TreasuryCalc:
     configured: bool = False
     tax_rate: float = 0.0
     notes: list[str] = field(default_factory=list)
+    owner_in: float = 0.0                                  # money the owner put in, and took out
+    owner_out: float = 0.0
 
     def window(self) -> list[dict]:
         if self.as_of is None:
@@ -86,11 +88,20 @@ class TreasuryCalc:
 
 
 def build(equity, capital: float, costs: CostSettings, charges: list[dict], reserve_months: float,
-          fees: dict[dt.date, float] | None = None, now: dt.datetime | None = None) -> TreasuryCalc:
+          fees: dict[dt.date, float] | None = None, now: dt.datetime | None = None,
+          schedule: list[tuple[dt.date, CostSettings]] | None = None,
+          flows: list[dict] | None = None) -> TreasuryCalc:
     """`equity`: the fund's daily paper equity [(date, value)]; `charges`: metered costs [{ts, kind, usd}];
-    `fees`: exchange fees inside trading income by day, or None when the trades don't itemise them."""
+    `fees`: exchange fees inside trading income by day, or None when the trades don't itemise them.
+    `schedule`: the costs from each day on, oldest first, when they changed; `costs` are the ones now.
+    `flows`: money the owner put in (+) or took out (-) [{ts, usd}]. Each counts in NAV from its UTC day, as fund
+    cash outside the floors; it is never income, and one after the latest mark counts in NAV now."""
     eq = [(_d(d), float(v)) for d, v in equity]
-    fixed_daily = costs.fixed_monthly / MONTH_DAYS
+    steps = schedule or [(dt.date.min, costs)]
+
+    def on(d: dt.date) -> CostSettings:
+        return next((c for day, c in reversed(steps) if day <= d), costs)
+
     rate = costs.tax_provision_rate
     by_day: dict[dt.date, float] = {}
     for c in charges:
@@ -98,6 +109,11 @@ def build(equity, capital: float, costs: CostSettings, charges: list[dict], rese
             by_day[_d(c['ts'])] = by_day.get(_d(c['ts']), 0.0) + float(c['usd'])
     as_of = eq[-1][0] if eq else None
     points, nav_series = [], []
+    owner = sorted(((_d(f['ts']), float(f['usd'])) for f in flows or []), key=lambda x: x[0])
+
+    def owned(d: dt.date) -> float:
+        return sum(u for day, u in owner if day <= d)
+
     cum_costs = ytd = prov = 0.0
     year = eq[0][0].year if eq else None
     tax_by_day: dict[dt.date, float] = {}
@@ -107,20 +123,24 @@ def build(equity, capital: float, costs: CostSettings, charges: list[dict], rese
             if d.year != year:
                 year, ytd, prov = d.year, 0.0, 0.0
             ytd += income
-            new_prov = rate * max(ytd, 0.0)
+            new_prov = on(d).tax_provision_rate * max(ytd, 0.0)
             tax = new_prov - prov
             prov = new_prov
             tax_by_day[d] = tax
-            cost = fixed_daily + by_day.get(d, 0.0) + tax
+            cost = on(d).fixed_monthly / MONTH_DAYS + by_day.get(d, 0.0) + tax
             cum_costs += cost
             points.append(dict(date=d, income=round(income, 6), costs=round(cost, 6), net=round(income - cost, 6)))
-        nav_series.append((d, v - cum_costs))
+        nav_series.append((d, v - cum_costs + owned(d)))
     later = sum(u for d, u in by_day.items() if as_of is None or d > as_of)
-    nav = (eq[-1][1] if eq else capital) - cum_costs - later
+    nav = (eq[-1][1] if eq else capital) - cum_costs - later + sum(float(f['usd']) for f in flows or [])
 
     lo = as_of - dt.timedelta(days=WINDOW) if as_of else None
     in_win = (lambda d: lo < d <= as_of) if as_of else (lambda d: False)
-    days_in = sum(1 for p in points if in_win(p['date']))
+    days_in = [p['date'] for p in points if in_win(p['date'])]
+
+    def fixed_in_window(name: str) -> float:
+        """One fixed cost over the window's days, each at the amount that held that day."""
+        return sum(getattr(on(d), name) for d in days_in) / MONTH_DAYS
 
     def metered(kind):
         return [c for c in charges if c['kind'] == kind]
@@ -135,21 +155,19 @@ def build(equity, capital: float, costs: CostSettings, charges: list[dict], rese
         return sum(float(c['usd']) for c in metered(kind) if as_of and in_win(_d(c['ts'])))
 
     lines = []
-    for kind, label, monthly in (('hosting', 'Hosting', costs.hosting_monthly),
-                                 ('salary', 'CEO salary', costs.salary_monthly),
-                                 ('other', 'Other fixed costs', costs.other_monthly)):
-        lines.append(dict(kind=kind, label=label, monthly=monthly, last_30d=round(monthly / MONTH_DAYS * days_in, 2),
-                          source='config'))
+    for kind, label in (('hosting', 'Hosting'), ('salary', 'CEO salary'), ('other', 'Other fixed costs')):
+        lines.append(dict(kind=kind, label=label, monthly=getattr(costs, f'{kind}_monthly'),
+                          last_30d=round(fixed_in_window(f'{kind}_monthly'), 2), source='config'))
     comp_metered = metered('compute')
     if comp_metered:
         comp_m = max(costs.compute_monthly, last_real('compute'))
         lines.append(dict(kind='compute', label='Compute', monthly=round(comp_m, 2),
-                          last_30d=round(costs.compute_monthly / MONTH_DAYS * days_in + charged_in_window('compute'), 2),
+                          last_30d=round(fixed_in_window('compute_monthly') + charged_in_window('compute'), 2),
                           source='metered'))
     else:
         comp_m = costs.compute_monthly
         lines.append(dict(kind='compute', label='Compute (estimate)', monthly=comp_m,
-                          last_30d=round(comp_m / MONTH_DAYS * days_in, 2), source='estimate'))
+                          last_30d=round(fixed_in_window('compute_monthly'), 2), source='estimate'))
     if metered('tokens'):
         tok_m = last_real('tokens')
         lines.append(dict(kind='tokens', label='LLM tokens (metered)', monthly=round(tok_m, 2),
@@ -173,7 +191,9 @@ def build(equity, capital: float, costs: CostSettings, charges: list[dict], rese
         notes.append('Exchange fees and funding are inside trading income and are not itemised.')
     costs_monthly = costs.fixed_monthly - costs.compute_monthly + comp_m + tok_m + max(tax_30, 0.0)
     if not costs.configured:
-        notes.append('Every amount in [costs] is still its placeholder 0: set the fund\'s real costs in the .ini.')
+        notes.append('No costs are entered in [costs] yet, so nothing is charged.')
+    elif len(steps) > 1:
+        notes.append('A change to your costs counts from the day you saved it; earlier days keep what they were charged.')
     if as_of is None:
         notes.append('No forward day yet: nothing has been earned or charged.')
     if later:
@@ -181,4 +201,5 @@ def build(equity, capital: float, costs: CostSettings, charges: list[dict], rese
                      'and join the daily cash flow when that day is marked.')
     return TreasuryCalc(as_of=as_of, nav=nav, points=points, nav_series=nav_series, lines=lines,
                         costs_monthly=costs_monthly, tax_monthly=max(tax_30, 0.0), reserve_months=float(reserve_months),
-                        configured=costs.configured, tax_rate=rate, notes=notes)
+                        configured=costs.configured, tax_rate=rate, notes=notes,
+                        owner_in=sum(u for _, u in owner if u > 0), owner_out=-sum(u for _, u in owner if u < 0))
