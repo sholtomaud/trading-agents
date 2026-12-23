@@ -98,7 +98,7 @@ export const DIRECTIVE_TYPES: TypeSpec[] = [
   {
     value: 'max_gross_leverage',
     label: 'Max gross leverage',
-    help: 'Tightens the gross leverage limit from the .ini. It can only tighten it.',
+    help: 'Tightens the gross leverage limit in Settings. It can only tighten it.',
     enforced: true,
     fields: [
       {
@@ -115,7 +115,7 @@ export const DIRECTIVE_TYPES: TypeSpec[] = [
   {
     value: 'max_drawdown',
     label: 'Max drawdown',
-    help: 'Tightens the drawdown limit from the .ini. It can only tighten it.',
+    help: 'Tightens the drawdown limit in Settings. It can only tighten it.',
     enforced: true,
     fields: [
       {

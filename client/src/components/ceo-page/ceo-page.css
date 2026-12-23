@@ -76,6 +76,12 @@
   font-weight: 600;
 }
 
+/* Above the tile's own link, which covers the whole tile. */
+:host .ind .detail a {
+  position: relative;
+  z-index: 1;
+}
+
 :host .ind .more::after {
   content: '';
   position: absolute;

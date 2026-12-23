@@ -18,7 +18,10 @@ contract is [docs/schema-v0.md](docs/schema-v0.md).
   Charts are hand-drawn SVG components.
 - **Configuration is in `.ini` files**, read with Python's built-in `configparser`
   (`server/config.example.ini`; the runtime image uses `server/config.container.ini` through
-  `TRADING_AGENTS_CONFIG`).
+  `TRADING_AGENTS_CONFIG`). What the owner changes day to day (costs, risk
+  limits, alert thresholds, the assistant, the lab's use of the computer) is a form at `/ceo/settings`,
+  saved over the `.ini` by `server/trading_agents/settings_form.py`. Add new owner settings there, never
+  as an instruction to edit a file. Costs and risk limits are dated: a change never alters earlier days.
 - **Secrets never go in `.ini` files or the repo.** Exchange keys, when they come, live in the macOS
   Keychain on the Mac and the host's secret store on a server.
 

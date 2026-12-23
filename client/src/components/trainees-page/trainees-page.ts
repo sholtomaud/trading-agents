@@ -72,8 +72,7 @@ export class TraineesPage extends BaseComponent {
     }
     if (!this.lab.enabled) {
       this.notice(
-        'The lab is off on this server. Set <code>[lab] enabled = true</code> in server/config.ini to show the rooms, ' +
-          'and <code>[compute] enabled = true</code> for them to train, then restart the server.'
+        'The lab is off on this server. Turn it on in <a href="/ceo/settings?form=lab">Settings</a>, then restart the app.'
       );
       return;
     }

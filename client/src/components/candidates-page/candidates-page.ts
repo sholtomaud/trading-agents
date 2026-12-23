@@ -157,7 +157,7 @@ export class CandidatesPage extends BaseComponent {
         '</tbody>'
       : `<tbody><tr><td class="none">${
           p.total === 0 && offset === 0
-            ? "No candidates yet. The lab scores them only while [lab] and [compute] are enabled in the server's config.ini."
+            ? 'No candidates yet. The lab scores them only while it is on in <a href="/ceo/settings?form=lab">Settings</a>.'
             : 'No candidates match these filters.'
         }</td></tr></tbody>`;
     this.querySelector('.cp-pager')!.innerHTML = pagerHtml(

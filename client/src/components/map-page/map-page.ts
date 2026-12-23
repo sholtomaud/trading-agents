@@ -19,6 +19,7 @@ import {
 } from '../../services/map-model.ts';
 import { MIN_DAYS_DEFAULT } from '../../services/pool-view.ts';
 import { messageHtml } from '../pool-markup.ts';
+import { settingsText } from '../../services/settings-form.ts';
 import pool from '../../styles/pool.css?raw';
 import ceo from '../../styles/ceo.css?raw';
 import template from './map-page.html?raw';
@@ -258,7 +259,7 @@ export class MapPage extends BaseComponent {
     const html = `<div class="head-row"><span class="label"${n.glossary ? glossaryAttrs(n.glossary) : ''} title="${e(n.label)}">${e(n.label)}</span>
       <span class="status">${e(nodeStatusLabel(n))}</span></div>
       <div class="value" data-testid="value" title="${e(n.value_text)}">${e(n.value_text)}</div>
-      <p class="detail" title="${e(n.detail)}">${e(n.detail)}</p>
+      <p class="detail" title="${e(settingsText(n.detail))}">${e(settingsText(n.detail))}</p>
       <div class="actions">${toggleBtn}<a href="${e(n.href)}">Open page<span class="sr"> for ${e(n.label)}</span></a></div>`;
     // Only touch the DOM when something changed, so focus and hover survive a refresh.
     if (this.html.get(li) !== html) {

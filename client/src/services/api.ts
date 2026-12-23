@@ -14,6 +14,8 @@ import type {
   GlossaryEntry,
   Headline,
   RunwayHistory,
+  SettingGroup,
+  SettingsState,
   Treasury,
   Desk,
   DeskDetail,
@@ -280,6 +282,16 @@ export class Api {
 
   revokeDirective(id: number): Promise<Sent<Directive>> {
     return this.send<Directive>(`api/directives/${encodeURIComponent(String(id))}/revoke`);
+  }
+
+  /** The settings forms: each value in force, a suggested one and its limits. */
+  settings(): Promise<Loaded<SettingsState>> {
+    return this.load<SettingsState>('api/settings');
+  }
+
+  /** Saves one form; the answer is the form as saved. */
+  saveSettings(group: string, values: Record<string, unknown>): Promise<Sent<SettingGroup>> {
+    return this.send<SettingGroup>(`api/settings/${encodeURIComponent(group)}`, { values });
   }
 
   /** Every indicator and measure the app shows, defined once. */
