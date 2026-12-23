@@ -232,3 +232,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** New tests only: the owner's money answers and capital flows (server), the owner view and the CEO page's Your money panel (client); CEO screenshots re-recorded for the new panel.
 - **Previous Attestation:** `f3b90f144b87e06f9a90d321e57e6eab576cc8ac2b6c8ad15dc518b67feb83b8a012664626bb7e137b2e95fc41ecd7cb`
 - **Attestation SHA-384:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
+
+## 2026-12-23T03:15:21Z — `24e6615` (PASS)
+
+- **Commit:** `24e6615`
+- **Timestamp:** `2026-12-23T03:15:21Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `0a44f14d20b165d93e2aa891d54bb07a509a251224dde1cac90e58314388e0d4327381643479d39a6b0487618223d9bd`
+- **Verdict:** `PASS`
+- **Summary:** Re-seals after merging main (PRs 41, 42 and 44) into PR 45. Adds the tests for the minute-bar strategy families, the minute rooms and their labels. No existing test changed.
+- **Previous Attestation:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
+- **Attestation SHA-384:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`

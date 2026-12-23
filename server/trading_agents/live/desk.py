@@ -135,7 +135,8 @@ class DeskStore:
 
 def archive_history(settings: Any) -> History:
     """Closed bars from the public archive through the lab's cache (lab/data.py), which most rooms filled already."""
-    from ..lab.methods.base import INTERVAL_MS, Needs
+    from ..lab.data import INTERVAL_MS
+    from ..lab.methods.base import Needs
     from ..lab.work import load
 
     def history(key: Key, start: dt.date, end: dt.date) -> np.ndarray:

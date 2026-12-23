@@ -34,7 +34,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from ..config import Settings
+from ..config import MINUTE_FAMILIES, Settings
 from . import evolve, methods
 from . import metrics as _metrics
 from .agents import ACTIVE, Agent, AgentStore, iso, propose
@@ -149,7 +149,8 @@ class Lab:
         return self._rooms
 
     def setup(self) -> None:
-        """Create the rooms and their agents the first time; give the pool the rooms' shares."""
+        """Create the rooms and their agents the first time, and minute rooms a lab does not have yet; give the
+        pool the rooms' shares."""
         if not self.store.rooms():
             symbols = self.universe()
             now = iso(self.clock())
@@ -158,18 +159,41 @@ class Lab:
                 fams = self.lab.families_of(i)
                 uni = symbols[i::n][:self.lab.symbols_per_room] if len(symbols) >= n else symbols[:self.lab.symbols_per_room]
                 floor = 'market_neutral' if all(floor_of(f) == 'market_neutral' for f in fams) else 'directional'
-                self.store.add_room(dict(id=f'room-{i + 1}', index=i, name=f'Room {i + 1}', floor=floor,
-                                         families=list(fams), universe=list(uni), share=1.0,
-                                         seed=int(np.random.SeedSequence([self.lab.seed, i]).generate_state(1)[0]),
-                                         created_at=now))
+                self._add_room(i, floor, fams, uni, now)
             self._rooms = None
             for room in self.rooms():
                 for _ in range(self.lab.agents_per_room):
                     self._spawn(room, now)
+        self._add_minute_rooms()
         self._rooms = None
         if self.pool is not None:
             for room in self.rooms():
                 self.pool.set_share(room['id'], room['share'])
+
+    def _add_room(self, i: int, floor: str, families, universe, now: str) -> None:
+        self.store.add_room(dict(id=f'room-{i + 1}', index=i, name=f'Room {i + 1}', floor=floor, families=list(families),
+                                 universe=list(universe), share=1.0, created_at=now,
+                                 seed=int(np.random.SeedSequence([self.lab.seed, i]).generate_state(1)[0])))
+
+    def _add_minute_rooms(self) -> None:
+        """Rooms of the minute-bar families, up to [lab] minute_rooms, also in a lab that is already running. They
+        search the most traded symbols, where a paper fill at the close is closest to a real one. The recorded
+        fixtures have no perpetual bars, so a lab on them gets none."""
+        if self.settings.market == 'fixtures':
+            return
+        rooms = self.store.rooms()
+        missing = self.lab.minute_rooms - sum(set(r['families']) <= set(MINUTE_FAMILIES) for r in rooms)
+        if missing <= 0:
+            return
+        now, symbols = iso(self.clock()), self.universe()[:self.lab.symbols_per_room]
+        start = max((r['index'] for r in rooms), default=-1) + 1
+        for i in range(start, start + missing):
+            self._add_room(i, 'directional', MINUTE_FAMILIES, symbols, now)
+        self._rooms = None
+        for room in self.rooms():
+            if room['index'] >= start:
+                for _ in range(self.lab.agents_per_room):
+                    self._spawn(room, now)
 
     def _barred(self, room: dict, family: str) -> bool:
         """A family_ban directive in force now (ceo.directives.Policy.lab_barred, wired by __main__.build)."""

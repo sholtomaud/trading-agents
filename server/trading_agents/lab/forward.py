@@ -21,7 +21,7 @@ from typing import Any
 from . import methods
 from .methods.base import CAPITAL, Evaluation, MarketData, Needs, iso_day, parse_time
 from .types import Bars, Costs, Window
-from .work import load
+from .work import load, span
 
 log = logging.getLogger(__name__)
 
@@ -99,7 +99,8 @@ def replay(family: str, universe: list[str], params: dict, start: str, end: str,
         raise ValueError('costs.scale below 1 would understate costs')
     try:
         method.check(params)
-        md, missing = load(method.needs(params), dict(data, end=end))
+        window = Window('forward', dt.date.fromisoformat(start), dt.date.fromisoformat(end))
+        md, missing = load(method.needs(params), span(method, dict(data, end=end), [window]))
     except (ValueError, KeyError, TypeError) as e:
         return {'error': f'{type(e).__name__}: {e}'}
     if missing:

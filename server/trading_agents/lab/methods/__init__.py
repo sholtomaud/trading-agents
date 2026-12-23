@@ -14,12 +14,17 @@ import os
 from .base import BEHAVIOUR_LABELS, Evaluation, MarketData, Method, Needs
 from .breakout import Breakout
 from .carry import Carry
+from .intraday import INTERVALS as MINUTE_INTERVALS
+from .lead_lag import LeadLag
 from .mean_reversion import MeanReversion
+from .minute_breakout import MinuteBreakout
+from .minute_reversal import MinuteReversal
 from .neuro import Neuro
 from .trend import Trend
 from .velez_gate import VelezGate
 
-BUILTIN: dict[str, type[Method]] = {cls.family: cls for cls in (VelezGate, Trend, Carry, MeanReversion, Breakout, Neuro)}
+BUILTIN: dict[str, type[Method]] = {cls.family: cls for cls in (
+    VelezGate, Trend, Carry, MeanReversion, Breakout, Neuro, MinuteReversal, MinuteBreakout, LeadLag)}
 AUTHORED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'authored')
 
 log = logging.getLogger(__name__)
@@ -62,4 +67,4 @@ def get(family: str, universe=('BTCUSDT',)) -> Method:
     return cls(universe)
 
 
-__all__ = ['BEHAVIOUR_LABELS', 'BUILTIN', 'REGISTRY', 'authored_names', 'discover', 'Evaluation', 'MarketData', 'Method', 'Needs', 'get']
+__all__ = ['BEHAVIOUR_LABELS', 'BUILTIN', 'MINUTE_INTERVALS', 'REGISTRY', 'authored_names', 'discover', 'Evaluation', 'MarketData', 'Method', 'Needs', 'get']

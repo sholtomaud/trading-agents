@@ -234,7 +234,8 @@ the archive market).
 - **Each strategy decides at the close of its own bars** (`interval`, `cadence`, `last_decision_at`,
   `next_decision_at`): its `interval` parameter, or the smallest bar it reads. There is no shared run and no
   common bar size. The engine takes any Binance interval from `1s` to `1M`; the families that exist today
-  trade on 1h, 4h and 1d bars, so nothing trades by the second yet.
+  trade on bars of 1, 3, 5, 15 and 30 minutes (minute_reversal, minute_breakout, lead_lag) and of 1 hour, 4 hours
+  and 1 day (the others). Nothing trades by the second.
 - **Bars**: closed bars only, from Binance's public kline sockets. What a socket missed is filled from public
   REST before anyone decides, and a bar more than 5 seconds late is asked for. `late` is true when a decision
   is 2 minutes overdue.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "e5e7812c52ebbb68eb71da9c81e2dfe4e7785cb0b4bd305a5623f3d0a51bb62b57cc9803245d797360e165e8635c9ae2",
+  "rootDigest": "0a44f14d20b165d93e2aa891d54bb07a509a251224dde1cac90e58314388e0d4327381643479d39a6b0487618223d9bd",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -108,6 +108,11 @@
       "path": "client/e2e/home.spec.ts",
       "zone": "tests",
       "digest": "53abb06336c1f14e37f875761d85baff561ca94a3805a22f45fe60902e9cc4e00abfdff346c0422a7c5bd6c9a510dc0b"
+    },
+    {
+      "path": "client/e2e/live-idle.spec.ts",
+      "zone": "tests",
+      "digest": "bf25fc7e8fcc072d801250050c6b073bb977b6a9abe756ad0f596bf9f1d1303edb0075cea7f4c81072df0384e430c145"
     },
     {
       "path": "client/e2e/live-prices.spec.ts",
@@ -335,6 +340,11 @@
       "digest": "2f5b140a598f798acacf1c6f7d154b0db7eebc4d67ff77e91c3192b2a6a29d2fc230c4c77888f402ecb63d3d3fdef30b"
     },
     {
+      "path": "client/tests/live-idle.test.ts",
+      "zone": "tests",
+      "digest": "30639aa607e5f924a0bde02a3dd486c592f0a13e6b8e3b52574e3e2cb9b77c12038bf2e0c15547df54d9139d241be531"
+    },
+    {
       "path": "client/tests/live-view.test.ts",
       "zone": "tests",
       "digest": "19795ff5b60807dc33304cb31036a7169d11783ecd9f28526157c4fc8c6ee4825247eb84d60bf588f465785553d7c1fa"
@@ -353,6 +363,11 @@
       "path": "client/tests/map-view.test.ts",
       "zone": "tests",
       "digest": "c213cc67eb8a133e5aed031fbf8d6fb101a3d96cd72d10136c1af9048a1e9b6d79ec1f7f10c7a0d4a070a4fb5fcf3b12"
+    },
+    {
+      "path": "client/tests/minute-family-labels.test.ts",
+      "zone": "tests",
+      "digest": "3c7c45ca85cbd41b8139b51b42c75ddde98bfc745d62b33d11bd2d7ceb555865b9cc390397f5f14463916a5682fbb89c"
     },
     {
       "path": "client/tests/nav.test.ts",
@@ -765,6 +780,11 @@
       "digest": "74e9e79e104598228a2eccf08bb14eab2c3bf360cbda38c044935f8fea77cd9457725103936f2c63da6d6daed973d02b"
     },
     {
+      "path": "server/tests/test_lab_methods_intraday.py",
+      "zone": "tests",
+      "digest": "748a3327cf97b3415fdb03a189eeec39cef403b454add85c3ba4ece1ab0c8cc6364d1d8114c332ea997c0ab2e3fd0e25"
+    },
+    {
       "path": "server/tests/test_lab_methods_neuro.py",
       "zone": "tests",
       "digest": "0ede0d46a1891da5f6dfc10cd52ce88e68035748599643fbaca8333236af4688a1c72222245a6c946fe349dd97df11e3"
@@ -783,6 +803,11 @@
       "path": "server/tests/test_lab_metrics.py",
       "zone": "tests",
       "digest": "db638f30a60a453fa15c32c13df4fa5eaad9f33890dd299415f900d65cea9a153bc7afde41498f42562cdc08db67d251"
+    },
+    {
+      "path": "server/tests/test_lab_minute_rooms.py",
+      "zone": "tests",
+      "digest": "65ecc1c32211aa46874eb32ba39c5e65a6eca2496d497e0c7ff32a571d6c10de31121ba733d3327df0c970b1d59be388"
     },
     {
       "path": "server/tests/test_lab_pool_rooms.py",
@@ -888,6 +913,11 @@
       "path": "server/tests/test_live_velez_gate.py",
       "zone": "tests",
       "digest": "1a63b614fa46eae290690d7010ad0a5d6ce8c133c61f67be4175b8a1934e9c5244145ee6c83c5a1c28b0dee74c07d76e"
+    },
+    {
+      "path": "server/tests/test_live_waiting.py",
+      "zone": "tests",
+      "digest": "428b1606fdbeb19050a59fbdf4fe3d4a3137ce5f93914dee6fdb7560c9aff094fbe77d16adc05758adbec77f807b9135"
     },
     {
       "path": "server/tests/test_livefeed.py",

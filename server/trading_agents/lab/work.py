@@ -35,6 +35,11 @@ def _bars(root, market, max_bytes, symbol, interval, mkt, start, end):
     return _cache(root, market, max_bytes).bars(symbol, interval, mkt, start, end)
 
 
+@functools.lru_cache(maxsize=4)     # a year of 1m bars is 29 MB
+def _minute_bars(root, market, max_bytes, symbol, interval, mkt, start, end):
+    return _cache(root, market, max_bytes).bars(symbol, interval, mkt, start, end)
+
+
 @functools.lru_cache(maxsize=64)
 def _funding(root, market, max_bytes, symbol, start, end):
     return _cache(root, market, max_bytes).funding(symbol, start, end)
@@ -43,8 +48,20 @@ def _funding(root, market, max_bytes, symbol, start, end):
 def clear_cache() -> None:
     """Forget cached bars and close the caches (tests)."""
     _bars.cache_clear()
+    _minute_bars.cache_clear()
     _funding.cache_clear()
     _cache.cache_clear()
+
+
+def span(method: methods.Method, data: dict[str, Any], windows: list[Window]) -> dict[str, Any]:
+    """`data` cut to what `windows` need, for a method that says how much history it reads (`lead_days`, the
+    minute-bar families): the lab's whole history in 1m bars is 140 MB per symbol. Others read all of it."""
+    lead = getattr(method, 'lead_days', None)
+    if lead is None:
+        return data
+    start = min(w.start for w in windows) - dt.timedelta(days=lead)
+    end = max(w.end for w in windows)
+    return dict(data, history_start=max(data['history_start'], start.isoformat()), end=min(data['end'], end.isoformat()))
 
 
 def load(needs: methods.Needs, data: dict[str, Any]) -> tuple[MarketData, list[str]]:
@@ -55,7 +72,7 @@ def load(needs: methods.Needs, data: dict[str, Any]) -> tuple[MarketData, list[s
     end = dt.date.fromisoformat(data['end'])
     bars, funding, missing = [], [], []
     for symbol, interval, mkt in needs.bars:
-        b = _bars(root, market, max_bytes, symbol, interval, mkt, start, end)
+        b = (_minute_bars if interval in methods.MINUTE_INTERVALS else _bars)(root, market, max_bytes, symbol, interval, mkt, start, end)
         if len(b.data):
             bars.append(b)
         else:
@@ -88,7 +105,7 @@ def evaluate(family: str, universe: list[str], candidates: list[dict], windows: 
     for params in candidates:
         try:
             method.check(params)
-            md, missing = load(method.needs(params), data)
+            md, missing = load(method.needs(params), span(method, data, wins))
         except (ValueError, KeyError, TypeError) as e:
             results.append({'error': f'{type(e).__name__}: {e}'})
             continue

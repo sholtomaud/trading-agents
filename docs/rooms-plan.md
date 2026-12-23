@@ -109,7 +109,10 @@ All of it is built test-first, as the rest of the repository is.
 5. **Floors (default, owner may change):** one per style. *Directional* holds strategies that take
    market risk; *Market-neutral* holds hedged ones such as carry. The fund manager compares the two.
 6. **First method families (default):** the three vendored engines (velez_gate genome, trend and
-   volatility target, funding carry), then mean reversion and breakout.
+   volatility target, funding carry), then mean reversion and breakout. Since Dec 2026 also three that
+   decide on 1, 3, 5, 15 and 30 minute bars (`minute_reversal`, `minute_breakout`, `lead_lag`), searched
+   by the rooms in `[lab] minute_rooms` with the same windows, full costs and gate. They read only the
+   windows and 21 days before them (`lab/work.py`, `span`).
 
 ## Amendment 2 (Dec 17, 2026): a shared strategy pool, traders and the fund overview
 

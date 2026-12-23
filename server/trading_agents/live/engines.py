@@ -69,6 +69,9 @@ class Decider:
         return self.row['params']
 
     def history_start(self) -> dt.date:
+        lead = getattr(self.method, 'lead_days', None)
+        if lead is not None:                    # a minute-bar family: its warm-up, as the forward replay reads
+            return self.start - dt.timedelta(days=lead)
         if not self.seed and self.row.get('history_start'):
             return dt.date.fromisoformat(self.row['history_start'])
         return (self.start - dt.timedelta(days=SEED_WARMUP_DAYS)).replace(day=1)
