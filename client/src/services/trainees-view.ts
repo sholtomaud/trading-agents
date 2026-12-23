@@ -37,6 +37,9 @@ export const FAMILY_LABELS: Record<string, string> = {
   mean_reversion: 'mean reversion',
   breakout: 'breakout',
   neuro: 'neuroevolution (NEAT)',
+  minute_reversal: 'minute reversal',
+  minute_breakout: 'minute breakout',
+  lead_lag: 'lead-lag (minutes)',
 };
 export const familyLabel = (f: string) => FAMILY_LABELS[f] ?? f;
 

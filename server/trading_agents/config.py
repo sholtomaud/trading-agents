@@ -29,7 +29,7 @@ DEFAULTS = {
     'compute': {'enabled': 'false', 'max_workers': '0', 'min_cpu_headroom': '0.25', 'min_mem_headroom': '0.2',
                 'quiet_hours': '', 'quiet_max_workers': '0', 'pause_on_battery': 'true', 'max_attempts': '3',
                 'db': ''},
-    'lab': {'enabled': 'false', 'rooms': '3', 'agents_per_room': '120', 'seed': '0',
+    'lab': {'enabled': 'false', 'rooms': '3', 'minute_rooms': '1', 'agents_per_room': '120', 'seed': '0',
             'room_families': 'velez_gate, trend; mean_reversion, breakout; carry', 'symbols': '',
             'symbols_per_room': '10', 'train_start': '2023-01-01', 'validation_start': '2025-01-01',
             'test_start': '2025-10-01', 'test_end': '2026-12-01', 'history_days': '300', 'children': '4',
@@ -114,6 +114,8 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
 
 
 FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout', 'neuro')
+MINUTE_FAMILIES = ('minute_reversal', 'minute_breakout', 'lead_lag')     # decide on 1 to 30 minute bars
+FAMILIES += MINUTE_FAMILIES
 FAMILY_SELECTION = ('round_robin', 'adaptive')
 FAMILY_EVIDENCE = ('median', 'best')
 VALIDATION_AGGREGATES = ('min', 'median', 'mean')
@@ -146,6 +148,7 @@ class LabSettings:
     agents_per_room: int = 120
     seed: int = 0
     room_families: tuple[tuple[str, ...], ...] = (('velez_gate', 'trend'), ('mean_reversion', 'breakout'), ('carry',))
+    minute_rooms: int = 0                  # rooms on top of `rooms` that search MINUTE_FAMILIES (the .ini default is 1)
     symbols: tuple[str, ...] = ()          # empty: the cache's universe ([data] universe_size)
     symbols_per_room: int = 10
     train_start: dt.date = dt.date(2023, 1, 1)
@@ -226,6 +229,7 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
     lab = LabSettings(
         enabled=cp.getboolean(sec, 'enabled'),
         rooms=cp.getint(sec, 'rooms'),
+        minute_rooms=cp.getint(sec, 'minute_rooms'),
         agents_per_room=cp.getint(sec, 'agents_per_room'),
         seed=cp.getint(sec, 'seed'),
         room_families=rooms,
@@ -275,7 +279,7 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
     for name in ('rooms', 'agents_per_room', 'symbols_per_room', 'children', 'cull_after'):
         if getattr(lab, name) < 1:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 1 or more')
-    for name in ('history_days', 'min_validation_trades', 'gate_min_trades'):
+    for name in ('minute_rooms', 'history_days', 'min_validation_trades', 'gate_min_trades'):
         if getattr(lab, name) < 0:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 0 or more')
     for name in ('generation_seconds', 'novelty_weight'):

@@ -158,8 +158,9 @@ ENTRIES = [
     _e('source', 'Source', 'Where a strategy came from: seed (a velez-agent candidate) or lab (a candidate a trainee '
        'agent found that passed the gate).', None, None),
     _e('family', 'Method family', 'The kind of rule a strategy uses: velez_gate (the evolved genome), trend (trend '
-       'and volatility targeting), carry (funding carry), mean_reversion or breakout. The lab searches each family\'s '
-       'parameters.', None, None),
+       'and volatility targeting), carry (funding carry), mean_reversion or breakout, on '
+       'hourly to daily bars; or minute_reversal, minute_breakout or lead_lag, on 1 to 30 minute bars. The lab '
+       'searches each family\'s parameters.', None, None),
     _e('discovered_by', 'Discovered by', 'The trainee agent whose search found the strategy, or velez-agent for a '
        'seed.', None, None),
     _e('trader', 'Trader', 'An agent on a floor that picks strategies from the floor\'s pool and splits its capital '

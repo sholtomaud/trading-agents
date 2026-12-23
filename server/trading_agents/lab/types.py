@@ -19,7 +19,7 @@ BAR_COLUMNS = ('t_ms', 'open', 'high', 'low', 'close', 'volume', 'taker_buy_volu
 class Bars:
     """Klines for one symbol: an (n, 7) float array in BAR_COLUMNS order, oldest first."""
     symbol: str            # e.g. 'BTCUSDT'
-    interval: str          # '5m', '1h' or '1d'
+    interval: str          # '1m' to '1d' (lab/data.py INTERVAL_MS)
     market: str            # 'spot' or 'perp'
     data: np.ndarray
 
