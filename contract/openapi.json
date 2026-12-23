@@ -1710,6 +1710,249 @@
           }
         }
       }
+    },
+    "/api/sims": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Sims",
+        "description": "Simulations of the whole fund on synthetic markets: every batch, newest first, and what a new one would use.\nSimulated money on made-up markets: a test of how the fund works, never a result of the fund.",
+        "operationId": "get_sims_api_sims_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Simulations"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Post Sims",
+        "description": "Start a batch of simulated funds under the settings in force now. One batch runs at a time.",
+        "operationId": "post_sims_api_sims_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimPlanIn-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimBatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sims/{batch}": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Sim Batch",
+        "description": "One batch: every run's progress or result, and the spread across them.",
+        "operationId": "get_sim_batch_api_sims__batch__get",
+        "parameters": [
+          {
+            "name": "batch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimBatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sims/{batch}/runs/{n}": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Sim Replay",
+        "description": "One finished run, day by day, to replay at any speed.",
+        "operationId": "get_sim_replay_api_sims__batch__runs__n__get",
+        "parameters": [
+          {
+            "name": "batch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "N"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimReplay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sims/{batch}/stop": {
+      "post": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Stop Sim Batch",
+        "description": "Stop a batch. The runs that finished stay.",
+        "operationId": "stop_sim_batch_api_sims__batch__stop_post",
+        "parameters": [
+          {
+            "name": "batch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimBatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sims/{batch}/delete": {
+      "post": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Delete Sim Batch",
+        "description": "Delete a batch and its replays.",
+        "operationId": "delete_sim_batch_api_sims__batch__delete_post",
+        "parameters": [
+          {
+            "name": "batch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Simulations"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7936,7 +8179,8 @@
               "estimate",
               "real",
               "config",
-              "count"
+              "count",
+              "simulated"
             ],
             "title": "Kind",
             "description": "Where the number comes from: never mix paper and real"
@@ -8875,6 +9119,1314 @@
         ],
         "title": "SettingsState",
         "description": "GET /api/settings: the settings forms."
+      },
+      "SimAgent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "room": {
+            "type": "string",
+            "title": "Room"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "born": {
+            "type": "integer",
+            "title": "Born"
+          },
+          "generations": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Generations",
+            "description": "[day, best validation score so far]"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "room",
+          "family",
+          "born",
+          "generations",
+          "ended",
+          "outcome",
+          "strategy"
+        ],
+        "title": "SimAgent"
+      },
+      "SimBatch": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "running",
+              "done",
+              "stopped",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/SimPlanOut"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/SimCosts"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "seconds_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Left"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "state",
+          "error",
+          "plan",
+          "costs",
+          "history",
+          "finished",
+          "failed",
+          "seconds_left",
+          "outcome"
+        ],
+        "title": "SimBatch"
+      },
+      "SimBatchDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "running",
+              "done",
+              "stopped",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/SimPlanOut"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/SimCosts"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "seconds_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Left"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/SimRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "state",
+          "error",
+          "plan",
+          "costs",
+          "history",
+          "finished",
+          "failed",
+          "seconds_left",
+          "outcome",
+          "runs"
+        ],
+        "title": "SimBatchDetail"
+      },
+      "SimCosts": {
+        "properties": {
+          "monthly": {
+            "type": "number",
+            "title": "Monthly",
+            "description": "Every monthly cost, with the owner's salary, USD"
+          },
+          "salary": {
+            "type": "number",
+            "title": "Salary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monthly",
+          "salary"
+        ],
+        "title": "SimCosts"
+      },
+      "SimFloor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "equity"
+        ],
+        "title": "SimFloor"
+      },
+      "SimHistory": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "coins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coins"
+          },
+          "recorded_for_tests": {
+            "type": "boolean",
+            "title": "Recorded For Tests",
+            "description": "True for the small test recording: mechanics only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "coins",
+          "recorded_for_tests"
+        ],
+        "title": "SimHistory",
+        "description": "The recorded days the synthetic markets are drawn from."
+      },
+      "SimOutcome": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "survived": {
+            "type": "integer",
+            "title": "Survived"
+          },
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital"
+          },
+          "worst": {
+            "type": "number",
+            "title": "Worst",
+            "description": "Money left at the end, USD: the lowest, 1 run in 10 below `low`, the middle run, 1 in 10 above `high`, the most"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "typical": {
+            "type": "number",
+            "title": "Typical"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "best": {
+            "type": "number",
+            "title": "Best"
+          },
+          "made_money": {
+            "type": "integer",
+            "title": "Made Money",
+            "description": "Runs whose trading ended above zero before costs"
+          },
+          "covered_costs": {
+            "type": "integer",
+            "title": "Covered Costs",
+            "description": "Runs whose trading paid for the costs"
+          },
+          "beat_bitcoin": {
+            "type": "integer",
+            "title": "Beat Bitcoin",
+            "description": "Runs that ended with more than holding bitcoin and paying the same costs"
+          },
+          "typical_trading": {
+            "type": "number",
+            "title": "Typical Trading"
+          },
+          "typical_costs": {
+            "type": "number",
+            "title": "Typical Costs"
+          },
+          "typical_held_bitcoin": {
+            "type": "number",
+            "title": "Typical Held Bitcoin"
+          },
+          "top_up": {
+            "type": "number",
+            "title": "Top Up",
+            "description": "Extra money from the owner that keeps at least 9 runs in 10 open to the end"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Configurations the agents tried, over all runs"
+          },
+          "picks": {
+            "$ref": "#/components/schemas/SimPicks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "survived",
+          "start_capital",
+          "worst",
+          "low",
+          "typical",
+          "high",
+          "best",
+          "made_money",
+          "covered_costs",
+          "beat_bitcoin",
+          "typical_trading",
+          "typical_costs",
+          "typical_held_bitcoin",
+          "top_up",
+          "trials",
+          "picks"
+        ],
+        "title": "SimOutcome",
+        "description": "Every finished run together. The best of many is partly luck, so it never stands alone."
+      },
+      "SimPicks": {
+        "properties": {
+          "best": {
+            "type": "integer",
+            "title": "Best"
+          },
+          "typical": {
+            "type": "integer",
+            "title": "Typical"
+          },
+          "worst": {
+            "type": "integer",
+            "title": "Worst"
+          }
+        },
+        "type": "object",
+        "required": [
+          "best",
+          "typical",
+          "worst"
+        ],
+        "title": "SimPicks"
+      },
+      "SimPlanIn-Input": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Runs",
+            "default": 20
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 30.0,
+            "title": "Days",
+            "description": "Days each fund trades",
+            "default": 365
+          },
+          "randomness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Randomness",
+            "description": "Noise on top of the recorded prices, as a share of each coin's own volatility",
+            "default": 0.25
+          },
+          "agents_per_room": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Agents Per Room",
+            "default": 6
+          }
+        },
+        "type": "object",
+        "title": "SimPlanIn",
+        "description": "What to simulate. Every run is the whole fund on its own synthetic market."
+      },
+      "SimPlanIn-Output": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Runs",
+            "default": 20
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 30.0,
+            "title": "Days",
+            "description": "Days each fund trades",
+            "default": 365
+          },
+          "randomness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Randomness",
+            "description": "Noise on top of the recorded prices, as a share of each coin's own volatility",
+            "default": 0.25
+          },
+          "agents_per_room": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Agents Per Room",
+            "default": 6
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "days",
+          "randomness",
+          "agents_per_room"
+        ],
+        "title": "SimPlanIn",
+        "description": "What to simulate. Every run is the whole fund on its own synthetic market."
+      },
+      "SimPlanOut": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Runs",
+            "default": 20
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 30.0,
+            "title": "Days",
+            "description": "Days each fund trades",
+            "default": 365
+          },
+          "randomness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Randomness",
+            "description": "Noise on top of the recorded prices, as a share of each coin's own volatility",
+            "default": 0.25
+          },
+          "agents_per_room": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Agents Per Room",
+            "default": 6
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "description": "The same seed and settings give the same runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "days",
+          "randomness",
+          "agents_per_room",
+          "seed"
+        ],
+        "title": "SimPlanOut"
+      },
+      "SimReplay": {
+        "properties": {
+          "batch": {
+            "type": "integer",
+            "title": "Batch"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "closed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed",
+            "description": "The day the fund closed"
+          },
+          "close_level": {
+            "type": "number",
+            "title": "Close Level"
+          },
+          "nav": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Nav"
+          },
+          "nav_if_kept_open": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Nav If Kept Open"
+          },
+          "costs": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Costs"
+          },
+          "costs_monthly": {
+            "$ref": "#/components/schemas/SimCosts"
+          },
+          "btc": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Btc"
+          },
+          "btc_hours": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Btc Hours"
+          },
+          "hold": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Hold"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/SimFloor"
+            },
+            "type": "array",
+            "title": "Floors"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/SimStrategy"
+            },
+            "type": "array",
+            "title": "Strategies"
+          },
+          "other_made": {
+            "type": "number",
+            "title": "Other Made",
+            "description": "Made by trading outside the strategies: hedges and trading costs of moving money"
+          },
+          "traders": {
+            "items": {
+              "$ref": "#/components/schemas/SimTrader"
+            },
+            "type": "array",
+            "title": "Traders"
+          },
+          "trades": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "type": "array",
+              "maxItems": 6,
+              "minItems": 6
+            },
+            "type": "array",
+            "title": "Trades",
+            "description": "[opened, closed (hours from the start), strategy index, side (1 long, -1 short, 0 size change), dollars, made]"
+          },
+          "trade_count": {
+            "type": "integer",
+            "title": "Trade Count"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/SimAgent"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "trials": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Trials"
+          },
+          "graduates": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Graduates"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/SimRoom"
+            },
+            "type": "array",
+            "title": "Rooms"
+          },
+          "drawn_from": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Drawn From",
+            "description": "First and last recorded day the trading days were drawn from; no agent trained on them"
+          },
+          "events": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "[day, kind, text]"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SimSummary"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/SimOutcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch",
+          "n",
+          "start",
+          "days",
+          "closed",
+          "close_level",
+          "nav",
+          "nav_if_kept_open",
+          "costs",
+          "costs_monthly",
+          "btc",
+          "btc_hours",
+          "hold",
+          "floors",
+          "strategies",
+          "other_made",
+          "traders",
+          "trades",
+          "trade_count",
+          "agents",
+          "trials",
+          "graduates",
+          "rooms",
+          "drawn_from",
+          "events",
+          "summary",
+          "outcome"
+        ],
+        "title": "SimReplay",
+        "description": "Everything one simulated fund did. Day 0 is the evening before trading starts; day d is the close of the d-th day."
+      },
+      "SimRoom": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Families"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "families"
+        ],
+        "title": "SimRoom"
+      },
+      "SimRun": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "stopped",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "graduates": {
+            "type": "integer",
+            "title": "Graduates"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curve": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Curve",
+            "description": "[day, money left], a sample of the days"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "state",
+          "day",
+          "trials",
+          "graduates",
+          "summary",
+          "curve",
+          "error"
+        ],
+        "title": "SimRun"
+      },
+      "SimStrategy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "joined": {
+            "type": "integer",
+            "title": "Joined"
+          },
+          "states": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "States"
+          },
+          "held": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "type": "array",
+            "title": "Held",
+            "description": "[day, simulated dollars traders had in it, made that day]"
+          },
+          "made": {
+            "type": "number",
+            "title": "Made"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "family",
+          "source",
+          "agent",
+          "symbols",
+          "joined",
+          "states",
+          "held",
+          "made",
+          "trades"
+        ],
+        "title": "SimStrategy"
+      },
+      "SimSummary": {
+        "properties": {
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital"
+          },
+          "final": {
+            "type": "number",
+            "title": "Final"
+          },
+          "survived": {
+            "type": "boolean",
+            "title": "Survived"
+          },
+          "closed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed On"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "lowest": {
+            "type": "number",
+            "title": "Lowest"
+          },
+          "highest": {
+            "type": "number",
+            "title": "Highest"
+          },
+          "trading": {
+            "type": "number",
+            "title": "Trading",
+            "description": "Made or lost by trading, before costs"
+          },
+          "costs": {
+            "type": "number",
+            "title": "Costs"
+          },
+          "top_up": {
+            "type": "number",
+            "title": "Top Up",
+            "description": "What would have kept it open to the end; 0 when it lasted"
+          },
+          "held_bitcoin": {
+            "type": "number",
+            "title": "Held Bitcoin",
+            "description": "What holding bitcoin and paying the same costs would have left"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "graduates": {
+            "type": "integer",
+            "title": "Graduates"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "best_strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Strategy"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_capital",
+          "final",
+          "survived",
+          "closed_on",
+          "days",
+          "lowest",
+          "highest",
+          "trading",
+          "costs",
+          "top_up",
+          "held_bitcoin",
+          "trials",
+          "graduates",
+          "trades",
+          "best_strategy",
+          "seed",
+          "seconds"
+        ],
+        "title": "SimSummary",
+        "description": "How one simulated fund ended. Simulated money, USD."
+      },
+      "SimTrader": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "floor": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Floor"
+          },
+          "worth": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Worth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "worth"
+        ],
+        "title": "SimTrader"
+      },
+      "Simulations": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy",
+            "default": false
+          },
+          "workers": {
+            "type": "integer",
+            "title": "Workers",
+            "default": 0
+          },
+          "max_workers": {
+            "type": "integer",
+            "title": "Max Workers",
+            "default": 1
+          },
+          "costs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimCosts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital",
+            "default": 0.0
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/SimPlanIn-Output",
+            "default": {
+              "runs": 20,
+              "days": 365,
+              "randomness": 0.25,
+              "agents_per_room": 6
+            }
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/SimBatch"
+            },
+            "type": "array",
+            "title": "Batches",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "busy",
+          "workers",
+          "max_workers",
+          "costs",
+          "start_capital",
+          "defaults",
+          "batches"
+        ],
+        "title": "Simulations"
       },
       "SnapshotData": {
         "properties": {

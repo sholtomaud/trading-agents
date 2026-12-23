@@ -1,0 +1,51 @@
+<div class="page-head">
+  <p class="crumbs"><a href="/simulations">Simulations</a> / <a class="up-link"></a></p>
+  <h1></h1>
+  <p class="actions picks"></p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <section class="panel transport" aria-label="Replay controls">
+    <div class="actions">
+      <button type="button" class="primary" data-act="play">Play</button>
+      <button type="button" data-act="next">Next event</button>
+      <button type="button" data-act="start">Back to start</button>
+      <label class="speed">Speed <select name="speed"></select></label>
+      <span class="clock num" data-testid="clock"></span>
+    </div>
+    <input type="range" min="0" step="1" value="0" aria-label="Moment of the run" />
+  </section>
+  <p class="banner ending" data-testid="ending" role="status" hidden></p>
+  <div class="tiles" data-testid="tiles"></div>
+  <section class="panel" aria-labelledby="money-title">
+    <h2 class="section-title" id="money-title">Money left</h2>
+    <p class="lead">At each daily close, after costs. The grey line is what trading alone would have left.</p>
+    <sim-chart></sim-chart>
+  </section>
+  <section class="panel story" aria-labelledby="story-title" hidden>
+    <h2 class="section-title" id="story-title">Where the money went</h2>
+    <div class="lines"></div>
+  </section>
+  <div class="two">
+    <section class="panel" aria-labelledby="agents-title">
+      <h2 class="section-title" id="agents-title">Agents training</h2>
+      <p class="lead" data-testid="training"></p>
+      <div class="rooms"></div>
+      <p class="legend"><span><i class="working"></i>trained today</span><span><i class="training"></i>between lessons</span><span><i class="graduated"></i>passed, its strategy joined the fund</span><span>Score: its best result so far on prices kept out of its lessons</span></p>
+    </section>
+    <section class="panel" aria-labelledby="events-title">
+      <h2 class="section-title" id="events-title">What happened</h2>
+      <ol class="events"></ol>
+    </section>
+  </div>
+  <section class="panel" aria-labelledby="strategies-title">
+    <h2 class="section-title" id="strategies-title">Strategies in the fund</h2>
+    <div class="scroll strategies"></div>
+  </section>
+  <section class="panel" aria-labelledby="trades-title">
+    <h2 class="section-title" id="trades-title">Trades</h2>
+    <p class="lead" data-testid="trades"></p>
+    <div class="scroll trades"></div>
+  </section>
+  <p class="banner note" data-testid="note"></p>
+</div>

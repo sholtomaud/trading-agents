@@ -1194,7 +1194,7 @@ export interface PageNumber {
   value: number | null;
   unit: string | null;
   /** Where the number comes from: never mix paper and real */
-  kind: "forward_paper" | "backtest" | "estimate" | "real" | "config" | "count";
+  kind: "forward_paper" | "backtest" | "estimate" | "real" | "config" | "count" | "simulated";
   /** Key of its glossary entry */
   glossary: string | null;
 }
@@ -1385,6 +1385,244 @@ export interface SettingsIn {
 /** GET /api/settings: the settings forms. */
 export interface SettingsState {
   groups: SettingGroup[];
+}
+
+export interface SimAgent {
+  id: string;
+  room: string;
+  family: string;
+  born: number;
+  /** [day, best validation score so far] */
+  generations: ([number, number | null])[];
+  ended: number | null;
+  outcome: string | null;
+  strategy: string | null;
+}
+
+export interface SimBatch {
+  id: number;
+  created_at: string;
+  state: "preparing" | "running" | "done" | "stopped" | "failed";
+  error: string | null;
+  plan: SimPlanOut;
+  costs: SimCosts;
+  history: SimHistory | null;
+  finished: number;
+  failed: number;
+  seconds_left: number | null;
+  outcome: SimOutcome | null;
+}
+
+export interface SimBatchDetail {
+  id: number;
+  created_at: string;
+  state: "preparing" | "running" | "done" | "stopped" | "failed";
+  error: string | null;
+  plan: SimPlanOut;
+  costs: SimCosts;
+  history: SimHistory | null;
+  finished: number;
+  failed: number;
+  seconds_left: number | null;
+  outcome: SimOutcome | null;
+  runs: SimRun[];
+}
+
+export interface SimCosts {
+  /** Every monthly cost, with the owner's salary, USD */
+  monthly: number;
+  salary: number;
+}
+
+export interface SimFloor {
+  id: "directional" | "market_neutral";
+  name: string;
+  equity: number[];
+}
+
+/** The recorded days the synthetic markets are drawn from. */
+export interface SimHistory {
+  first: string;
+  last: string;
+  coins: string[];
+  /** True for the small test recording: mechanics only */
+  recorded_for_tests: boolean;
+}
+
+/** Every finished run together. The best of many is partly luck, so it never stands alone. */
+export interface SimOutcome {
+  runs: number;
+  survived: number;
+  start_capital: number;
+  /** Money left at the end, USD: the lowest, 1 run in 10 below `low`, the middle run, 1 in 10 above `high`, the most */
+  worst: number;
+  low: number;
+  typical: number;
+  high: number;
+  best: number;
+  /** Runs whose trading ended above zero before costs */
+  made_money: number;
+  /** Runs whose trading paid for the costs */
+  covered_costs: number;
+  /** Runs that ended with more than holding bitcoin and paying the same costs */
+  beat_bitcoin: number;
+  typical_trading: number;
+  typical_costs: number;
+  typical_held_bitcoin: number;
+  /** Extra money from the owner that keeps at least 9 runs in 10 open to the end */
+  top_up: number;
+  /** Configurations the agents tried, over all runs */
+  trials: number;
+  picks: SimPicks;
+}
+
+export interface SimPicks {
+  best: number;
+  typical: number;
+  worst: number;
+}
+
+/** What to simulate. Every run is the whole fund on its own synthetic market. */
+export interface SimPlanIn_Input {
+  runs?: number;
+  /** Days each fund trades */
+  days?: number;
+  /** Noise on top of the recorded prices, as a share of each coin's own volatility */
+  randomness?: number;
+  agents_per_room?: number;
+}
+
+/** What to simulate. Every run is the whole fund on its own synthetic market. */
+export interface SimPlanIn_Output {
+  runs: number;
+  /** Days each fund trades */
+  days: number;
+  /** Noise on top of the recorded prices, as a share of each coin's own volatility */
+  randomness: number;
+  agents_per_room: number;
+}
+
+export interface SimPlanOut {
+  runs: number;
+  /** Days each fund trades */
+  days: number;
+  /** Noise on top of the recorded prices, as a share of each coin's own volatility */
+  randomness: number;
+  agents_per_room: number;
+  /** The same seed and settings give the same runs */
+  seed: number;
+}
+
+/** Everything one simulated fund did. Day 0 is the evening before trading starts; day d is the close of the d-th day. */
+export interface SimReplay {
+  batch: number;
+  n: number;
+  start: string;
+  days: number;
+  /** The day the fund closed */
+  closed: number | null;
+  close_level: number;
+  nav: number[];
+  nav_if_kept_open: number[];
+  costs: number[];
+  costs_monthly: SimCosts;
+  btc: number[];
+  btc_hours: number[];
+  hold: number[];
+  floors: SimFloor[];
+  strategies: SimStrategy[];
+  /** Made by trading outside the strategies: hedges and trading costs of moving money */
+  other_made: number;
+  traders: SimTrader[];
+  /** [opened, closed (hours from the start), strategy index, side (1 long, -1 short, 0 size change), dollars, made] */
+  trades: ([number, number | null, number, number, number, number | null])[];
+  trade_count: number;
+  agents: SimAgent[];
+  trials: number[];
+  graduates: number[];
+  rooms: SimRoom[];
+  /** First and last recorded day the trading days were drawn from; no agent trained on them */
+  drawn_from: string[];
+  /** [day, kind, text] */
+  events: [number, string, string][];
+  summary: SimSummary;
+  outcome: SimOutcome;
+}
+
+export interface SimRoom {
+  id: string;
+  name: string;
+  families: string[];
+}
+
+export interface SimRun {
+  n: number;
+  state: "queued" | "running" | "done" | "stopped" | "failed";
+  day: number;
+  trials: number;
+  graduates: number;
+  summary: SimSummary | null;
+  /** [day, money left], a sample of the days */
+  curve: [number, number][];
+  error: string | null;
+}
+
+export interface SimStrategy {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  family: string;
+  source: string;
+  agent: string | null;
+  symbols: string[];
+  joined: number;
+  states: [number, string][];
+  /** [day, simulated dollars traders had in it, made that day] */
+  held: [number, number, number][];
+  made: number;
+  trades: number;
+}
+
+/** How one simulated fund ended. Simulated money, USD. */
+export interface SimSummary {
+  start_capital: number;
+  final: number;
+  survived: boolean;
+  closed_on: string | null;
+  days: number;
+  lowest: number;
+  highest: number;
+  /** Made or lost by trading, before costs */
+  trading: number;
+  costs: number;
+  /** What would have kept it open to the end; 0 when it lasted */
+  top_up: number;
+  /** What holding bitcoin and paying the same costs would have left */
+  held_bitcoin: number;
+  trials: number;
+  graduates: number;
+  trades: number;
+  best_strategy: string | null;
+  seed: number;
+  seconds: number;
+}
+
+export interface SimTrader {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  worth: number[];
+}
+
+export interface Simulations {
+  enabled: boolean;
+  busy: boolean;
+  workers: number;
+  max_workers: number;
+  costs: SimCosts | null;
+  start_capital: number;
+  defaults: SimPlanIn_Output;
+  batches: SimBatch[];
 }
 
 export interface SnapshotData {

@@ -1,0 +1,29 @@
+<div class="page-head">
+  <h1>Simulations</h1>
+  <p>The whole fund, agents training and trading, run many times at full computer speed</p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <p class="banner">
+    <strong>Simulated money on made-up markets.</strong> Each run shuffles recorded prices into a market nobody has seen
+    and adds some randomness. It shows how the fund behaves and what it costs to keep open, not what it will earn. The
+    live fund is not touched.
+  </p>
+  <section class="panel" aria-labelledby="new-title">
+    <h2 class="section-title" id="new-title">Run the fund</h2>
+    <p class="lead costs" data-testid="costs"></p>
+    <form novalidate>
+      <div class="fields">
+        <div class="field"><label for="sim-runs">How many funds</label><input id="sim-runs" name="runs" type="number" min="1" max="200" required /><span class="help">Each lives through its own market. 20 or more give a fair spread.</span></div>
+        <div class="field"><label for="sim-days">How long each trades</label><select id="sim-days" name="days"><option value="90">3 months</option><option value="180">6 months</option><option value="365">1 year</option><option value="730">2 years</option><option value="1095">3 years</option></select><span class="help">Simulated time, not yours.</span></div>
+        <div class="field"><label for="sim-randomness">Randomness on top</label><select id="sim-randomness" name="randomness"><option value="0">None</option><option value="0.1">A little</option><option value="0.25">Some</option><option value="0.5">A lot</option><option value="1">As much as the market itself</option></select><span class="help">Added to the shuffled prices.</span></div>
+        <div class="field"><label for="sim-agents">Agents per room</label><input id="sim-agents" name="agents_per_room" type="number" min="1" max="120" required /><span class="help">Three rooms. More agents search more and take longer.</span></div>
+      </div>
+      <div class="actions"><button type="submit" class="primary">Run simulations</button><span class="message" role="status"></span></div>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="batches-title">
+    <h2 class="section-title" id="batches-title">Earlier runs</h2>
+    <div class="batches"></div>
+  </section>
+</div>

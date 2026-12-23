@@ -243,3 +243,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Re-seals after merging main (PRs 41, 42 and 44) into PR 45. Adds the tests for the minute-bar strategy families, the minute rooms and their labels. No existing test changed.
 - **Previous Attestation:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
 - **Attestation SHA-384:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`
+
+## 2026-12-23T04:21:58Z — `3934772` (PASS)
+
+- **Commit:** `3934772`
+- **Timestamp:** `2026-12-23T04:21:58Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `38d6f2e6fa59b22f757fe462cb38910f4d120dac630a91cc6e5a7e62a9e8605cc11c3619920283371a5365da327a955a`
+- **Verdict:** `PASS`
+- **Summary:** Add tests for the fund simulations (server, client, Playwright). No existing test changed.
+- **Previous Attestation:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`
+- **Attestation SHA-384:** `0b8014dfb6f98b62508982239298a720a2f3f0cd6803d5ef1bfd4491c63bdb3b93a4a0241352a89f8e8b93932b43fba5`

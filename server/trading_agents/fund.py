@@ -502,10 +502,11 @@ class Book:
     """Everything the fund API serves, computed once from the pool's records."""
 
     def __init__(self, records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None,
-                 risk: Any = None, btc_close: tuple[dt.date, float] | None = None):
+                 risk: Any = None, btc_close: tuple[dt.date, float] | None = None,
+                 market: dict[dt.date, float] | None = None):
         self.fs, self.max_drawdown, self.policy = fs, max_drawdown, policy
         self.risk, self.btc_close = risk, btc_close     # btc_close: BTC's price at the last close, if known
-        market = _market(records) if risk else {}
+        market = (market or _market(records)) if risk else {}     # `market`: BTC's curve, where the caller has it
         self.floors: dict[str, _Floor] = {}
         for f in FLOORS:
             fl = _Floor(f, fs.capital(f), sorted((r for r in records if r.floor == f), key=lambda r: r.id))
@@ -878,5 +879,5 @@ class Book:
 
 
 def build_book(records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None, risk: Any = None,
-               btc_close: tuple[dt.date, float] | None = None) -> Book:
-    return Book(records, fs, max_drawdown, policy, risk, btc_close)
+               btc_close: tuple[dt.date, float] | None = None, market: dict[dt.date, float] | None = None) -> Book:
+    return Book(records, fs, max_drawdown, policy, risk, btc_close, market)

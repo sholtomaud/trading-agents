@@ -1,0 +1,33 @@
+<div class="page-head">
+  <p class="crumbs"><a href="/simulations">Simulations</a></p>
+  <h1></h1>
+  <p class="plan"></p>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <section class="panel progress" aria-label="Progress">
+    <p data-testid="status" role="status"></p>
+    <div class="track" aria-hidden="true"><span></span></div>
+    <div class="actions"><button type="button" data-act="stop">Stop</button><button type="button" data-act="delete">Delete</button><span class="message" role="status"></span></div>
+  </section>
+  <section class="outcome" aria-labelledby="outcome-title" hidden>
+    <h2 class="section-title" id="outcome-title">Is the fund safe?</h2>
+    <p class="says" data-testid="safety"></p>
+    <div class="tiles"></div>
+  </section>
+  <section class="panel watch" aria-labelledby="watch-title" hidden>
+    <h2 class="section-title" id="watch-title">Replay a run</h2>
+    <p class="lead">Watch the agents train and trade, and see where the money went, at 10 times real speed or much faster.</p>
+    <div class="actions picks"></div>
+  </section>
+  <section class="panel curves" aria-labelledby="curves-title" hidden>
+    <h2 class="section-title" id="curves-title">Money left in every run</h2>
+    <p class="lead">Simulated money after costs. A line that stops early is a fund that closed.</p>
+    <sim-chart></sim-chart>
+  </section>
+  <section class="panel" aria-labelledby="runs-title">
+    <h2 class="section-title" id="runs-title">Every run</h2>
+    <div class="scroll runs"></div>
+  </section>
+  <p class="banner note" data-testid="note"></p>
+</div>
