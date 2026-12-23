@@ -355,6 +355,12 @@ export interface EventMessage {
   data: Event;
 }
 
+export interface FallPoint {
+  date: string;
+  /** Below the fund's peak so far, 0 to 1 */
+  fall: number;
+}
+
 export interface FloorCurve {
   floor: "directional" | "market_neutral";
   name: string;
@@ -1137,6 +1143,42 @@ export interface MarkMessage {
   data: MarkData;
 }
 
+/** GET /api/overnight: can the CEO go to sleep? A verdict, its checks, the worst plausible night, the last 12 hours, and the fund's value and fall from peak for the charts. */
+export interface Overnight {
+  at: string;
+  as_of: string | null;
+  verdict: OvernightVerdict;
+  checks: OvernightCheck[];
+  worst: WorstNight;
+  recap: OvernightRecap;
+  value: ValuePoint[];
+  drawdown: FallPoint[];
+  /** The fund's drawdown limit, 0 to 1 */
+  limit: number;
+}
+
+export interface OvernightCheck {
+  key: "host" | "prices" | "strategies" | "limit" | "money" | "alerts";
+  label: string;
+  status: "ok" | "info" | "warn" | "bad";
+  text: string;
+  /** What to do, when there is something to do */
+  fix: string | null;
+}
+
+export interface OvernightRecap {
+  since: string;
+  text: string;
+  /** Newest first, at most 8 */
+  events: RecapEvent[];
+}
+
+export interface OvernightVerdict {
+  status: "ok" | "warn" | "bad";
+  /** "Safe to sleep" with its condition, or the one thing to fix tonight */
+  text: string;
+}
+
 /** GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the owner's salary and owner money in the simulation exactly as it would in production. */
 export interface Owner {
   /** The latest daily mark the money answers use */
@@ -1266,6 +1308,12 @@ export interface Rebalance {
   date: string;
   holdings: Holding[];
   reason: string;
+}
+
+export interface RecapEvent {
+  ts: string;
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call" | "settings_changed" | "owner_capital";
+  message: string;
 }
 
 /** One trader's own decision about its risk at one daily close (risk_calls.py). */
@@ -1695,6 +1743,29 @@ export interface ValidationError {
   type: string;
   input?: unknown;
   ctx?: Record<string, unknown>;
+}
+
+export interface ValuePoint {
+  date: string;
+  /** Fund value after costs and owner money, USD */
+  fund: number;
+  /** The same starting value held in BTC, USD */
+  btc: number | null;
+}
+
+/** BTC repeating its worst day on record, on what the fund holds now: arithmetic, not a forecast. */
+export interface WorstNight {
+  /** USD; null when positions or BTC history are not known */
+  loss: number | null;
+  /** The loss over fund value, 0 to 1 */
+  share: number | null;
+  /** USD left before the drawdown limit */
+  room: number | null;
+  /** The BTC day used, as a fraction */
+  btc_move: number | null;
+  text: string;
+  /** What the traders do if it happens, and when */
+  response: string;
 }
 
 /** Every stream message, keyed by its `type`. */
