@@ -221,3 +221,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds tests for the minute-bar strategy families, the minute rooms and their labels. No existing test changed.
 - **Previous Attestation:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
 - **Attestation SHA-384:** `d317a2ec7364a6d7e9f9825510841aa1b41d38d44fbc5b911bcd93c5fa0e75410c6b5bfc40d96e2cee3b554a3f6045e3`
+
+## 2026-12-23T01:32:29Z — `6dc5c16` (PASS)
+
+- **Commit:** `6dc5c16`
+- **Timestamp:** `2026-12-23T01:32:29Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `c92a1438cb40ccb7e379a87509ebcf08cc2437fd8c9be343a8ade9d3e88acb782748ff8c8a529ba9bf2828c9469776cb`
+- **Verdict:** `PASS`
+- **Summary:** Restores client/tests/family-labels.test.ts, which the previous commit on this branch overwrote by mistake; the new label test is now in its own file. Against main, no existing test is changed.
+- **Previous Attestation:** `d317a2ec7364a6d7e9f9825510841aa1b41d38d44fbc5b911bcd93c5fa0e75410c6b5bfc40d96e2cee3b554a3f6045e3`
+- **Attestation SHA-384:** `fd84d049cd5027e3bbe5e3c9b078826eb9b3acda58a0f04139142cef1e89a2c0d17ff13bdb7a70c51d63d996f354fd9e`
