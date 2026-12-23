@@ -1,0 +1,230 @@
+:host .picks {
+  margin-top: 10px;
+}
+
+:host .picks a {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:host .picks a[aria-current='page'] {
+  background: var(--panel-raised);
+  color: var(--text);
+}
+
+:host .transport {
+  position: sticky;
+  z-index: 3;
+  display: grid;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+:host .transport button[data-act='play'] {
+  min-width: 84px;
+}
+
+:host .speed {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .speed select {
+  max-width: 100%;
+  margin-left: 4px;
+}
+
+:host .clock {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+:host input[type='range'] {
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+:host .ending[hidden],
+:host .story[hidden] {
+  display: none;
+}
+
+:host .ending {
+  color: var(--text);
+  font-size: 15px;
+}
+
+:host .lines {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+:host .lines div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 90px;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+}
+
+:host .lines b {
+  font-weight: 600;
+  text-align: right;
+}
+
+:host .bar {
+  position: relative;
+  height: 14px;
+}
+
+:host .bar::before {
+  content: '';
+  position: absolute;
+  inset: -4px auto -4px 50%;
+  border-left: 1px solid var(--border);
+}
+
+:host .bar i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 2px;
+}
+
+:host .bar .gain {
+  left: 50%;
+  border-radius: 0 4px 4px 0;
+  background: var(--up);
+}
+
+:host .bar .loss {
+  right: 50%;
+  border-radius: 4px 0 0 4px;
+  background: var(--down);
+}
+
+:host .rooms {
+  display: grid;
+  gap: 14px;
+}
+
+:host .rooms h3 {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:host .cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+}
+
+:host .cell {
+  display: grid;
+  gap: 1px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-raised);
+  font-size: 12px;
+}
+
+:host .cell span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host .cell.working {
+  border-color: var(--accent);
+}
+
+:host .cell.graduated {
+  border-color: var(--up);
+}
+
+:host .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:host .legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+:host .legend .working {
+  border-color: var(--accent);
+}
+
+:host .legend .graduated {
+  border-color: var(--up);
+}
+
+:host .events {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+:host .events li {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 10px;
+}
+
+:host .events time {
+  color: var(--muted);
+}
+
+:host .events .closed,
+:host .events .risk {
+  color: var(--warn);
+}
+
+:host .events .graduated {
+  color: var(--up);
+}
+
+:host .strategies {
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  :host .transport {
+    position: static;
+  }
+
+  :host .clock {
+    margin-left: 0;
+  }
+
+  :host .lines div {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  :host .bar {
+    display: none;
+  }
+}

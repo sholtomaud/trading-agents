@@ -54,6 +54,8 @@ DEFAULTS = {
             'close_reserve_months': '1', 'horizon_months': '24', 'paths': '2000', 'seed': '0', 'prior_days': '30',
             'prior_vol_annual': '0.6', 'prior_edge_annual': '0.5', 'innovation_df': '4', 'token_cost_uncertainty': '0.5',
             'check_seconds': '600'},
+    'sims': {'enabled': 'true', 'db': '', 'max_workers': '0', 'history_start': '2022-01-01', 'history_end': '2026-12-01',
+             'symbols': 'BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, DOGEUSDT, ADAUSDT, AVAXUSDT, LINKUSDT'},
     'assistant': {'enabled': 'false', 'model': 'claude-opus-5-5', 'effort': 'low', 'max_iterations': '8',
                   'max_tokens': '16000', 'price_input_per_mtok': '4', 'price_output_per_mtok': '20',
                   'price_cache_read_per_mtok': '0.2', 'price_cache_write_per_mtok': '5'},
@@ -520,6 +522,43 @@ def read_assistant(cp: configparser.ConfigParser) -> AssistantSettings:
 
 
 @dataclass(frozen=True)
+class SimSettings:
+    """[sims]: simulations of the whole fund on synthetic markets (docs/simulations.md). Their results stay in a file
+    of their own and never reach the live fund."""
+    enabled: bool = True
+    db: str = ''                          # empty: <data dir>/sims.sqlite3
+    max_workers: int = 0                  # 0: as [compute] max_workers
+    history_start: dt.date = dt.date(2022, 1, 1)     # the recorded days the synthetic markets are drawn from
+    history_end: dt.date = dt.date(2026, 12, 1)
+    symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['sims']['symbols'].split(','))
+
+
+def read_sims(cp: configparser.ConfigParser, resolve=str) -> SimSettings:
+    sec = 'sims'
+
+    def day(key):
+        try:
+            return dt.date.fromisoformat(cp.get(sec, key).strip())
+        except ValueError:
+            raise ValueError(f'[sims] {key}: expected YYYY-MM-DD') from None
+
+    db = cp.get(sec, 'db').strip()
+    s = SimSettings(enabled=cp.getboolean(sec, 'enabled'), db=resolve(db) if db else '', max_workers=cp.getint(sec, 'max_workers'),
+                    history_start=day('history_start'), history_end=day('history_end'),
+                    symbols=tuple(x.strip() for x in cp.get(sec, 'symbols').split(',') if x.strip()))
+    if s.max_workers < 0:
+        raise ValueError(f'[sims] max_workers = {s.max_workers}: expected 0 or more')
+    if (s.history_end - s.history_start).days < 365:
+        raise ValueError('[sims] history_start and history_end: expected at least a year of recorded days')
+    for x in s.symbols:
+        if not _SYMBOL.match(x):
+            raise ValueError(f'[sims] symbols: {x!r} is not a symbol such as BTCUSDT')
+    if not {'BTCUSDT', 'ETHUSDT'} <= set(s.symbols):
+        raise ValueError('[sims] symbols: BTCUSDT and ETHUSDT are needed')
+    return s
+
+
+@dataclass(frozen=True)
 class Settings:
     host: str = '127.0.0.1'
     port: int = 8000
@@ -545,6 +584,7 @@ class Settings:
     fund: FundSettings = field(default_factory=FundSettings)
     costs: CostSettings = field(default_factory=CostSettings)
     ceo: CeoSettings = field(default_factory=CeoSettings)
+    sims: SimSettings = field(default_factory=SimSettings)
     assistant: AssistantSettings = field(default_factory=AssistantSettings)
     ticker_symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['feed']['ticker_symbols'].split(','))
     extra: dict = field(default_factory=dict)
@@ -570,6 +610,11 @@ class Settings:
     def ceo_db(self) -> str:
         """The treasury's, directives' and forecasts' SQLite file: [ceo] db, or <data dir>/ceo.sqlite3."""
         return self.ceo.db or os.path.join(self.data_dir, 'ceo.sqlite3')
+
+    @property
+    def sims_db(self) -> str:
+        """The simulations' SQLite file: [sims] db, or <data dir>/sims.sqlite3."""
+        return self.sims.db or os.path.join(self.data_dir, 'sims.sqlite3')
 
     @property
     def lab_db(self) -> str:
@@ -665,6 +710,7 @@ def load(path: str | None = None) -> Settings:
         fund=fund,
         costs=costs,
         ceo=ceo,
+        sims=read_sims(cp, resolve),
         assistant=assistant,
         ticker_symbols=ticker,
         extra=extra,

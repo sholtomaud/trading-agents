@@ -1,0 +1,21 @@
+<section class="night" aria-labelledby="night-title">
+  <h2 class="night-title" id="night-title">Tonight</h2>
+  <div class="night-head"></div>
+  <div class="night-charts">
+    <figure><figcaption>Fund against holding BTC</figcaption><line-chart class="night-value"></line-chart></figure>
+    <figure><figcaption>Fall from peak against the limit</figcaption><line-chart class="night-fall"></line-chart></figure>
+    <figure>
+      <figcaption>Cash runway after costs and salary</figcaption>
+      <line-chart class="night-runway"></line-chart>
+      <p class="night-runway-none muted" hidden>No runway forecast yet: enter costs in <a href="/ceo/settings?form=costs">Settings</a>.</p>
+    </figure>
+  </div>
+  <details class="night-detail">
+    <summary>Why, the worst night and the last 12 hours</summary>
+    <div class="night-checks-body" data-testid="night-checks"></div>
+    <h3>Worst plausible night</h3>
+    <div class="night-worst" data-testid="night-worst"></div>
+    <h3>Last 12 hours</h3>
+    <div class="night-recap" data-testid="night-recap"></div>
+  </details>
+</section>

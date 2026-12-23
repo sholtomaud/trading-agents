@@ -11,6 +11,7 @@ Status: in development. Start with [docs/web-app-plan.md](docs/web-app-plan.md) 
 - `contract/`: OpenAPI, AsyncAPI and the client's TypeScript types, generated from the server's models.
 - `vendor/velez_research/`: the engines behind the three frozen paper-trial candidates, copied from velez-agent.
 - `fixtures/`: recorded market data to 2026-12-15 and the expected output of each candidate.
+- [docs/simulations.md](docs/simulations.md): the whole fund run many times on made-up markets at full compute speed, and replayed (`/simulations` in the app).
 - `tools/`: `fixtures.py` (re-record fixtures, rebuild expected outputs) and `contract.py` (regenerate `contract/`).
 
 ## Test

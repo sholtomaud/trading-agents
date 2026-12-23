@@ -302,6 +302,21 @@ rank, strategy or trade reads it. `[markets] enabled` turns it on (auto: with th
   a time, 20 s apart while someone watches and 75 s otherwise, and back off from 1 to 10 minutes when refused.
 - **Nothing is made up.** No fresh price, no row.
 
+### Simulations (`docs/simulations.md`)
+
+Simulated funds on made-up markets. Simulated money: none of it is a result of the fund, and none of it is on `/ws`.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/sims` | Every batch, newest first, with its outcome, the costs and starting money a new one would use, and `enabled` |
+| `POST /api/sims` | Starts a batch: `runs`, `days`, `randomness`, `agents_per_room`. 422 with the reason when a number is out of range or a batch is running |
+| `GET /api/sims/{batch}` | One batch with every run's progress (`day`, `trials`, `graduates`) or `summary` and a sampled `curve` |
+| `GET /api/sims/{batch}/runs/{n}` | One finished run in full, to replay. Day 0 is the evening before trading starts; day d is the close of the d-th day |
+| `POST /api/sims/{batch}/stop` | Stops a batch; finished runs stay |
+| `POST /api/sims/{batch}/delete` | Deletes a batch and its replays |
+
+`outcome` covers the finished runs: how many `survived`, the spread of endings (`worst`, `low`, `typical`, `high`, `best`), `top_up` (the extra money that keeps at least 9 in 10 open), `trials` and which runs are the best, typical and worst. A server with `[sims] enabled = false` answers `enabled: false`, and 503 to the rest.
+
 ## Example
 
 `fixtures/golden/forward_*.json` are real `velez-run/v1` documents for all three trials as of 2026-12-15.

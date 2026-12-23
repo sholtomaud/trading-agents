@@ -20,7 +20,12 @@ export const MENU: MenuItem[] = [
   { label: 'Directional', href: '/floors/directional', title: 'Directional floor: its strategy pool, its trader agents and their capital' },
   { label: 'Market-neutral', href: '/floors/market_neutral', title: 'Market-neutral floor: its strategy pool, its trader agents and their capital' },
   { label: 'Strategies', href: '/strategies', title: 'The top 100 strategies on forward paper, every other strategy, and every lab candidate' },
-  { label: 'Trainees', href: '/trainees', title: "The lab: rooms of trainee agents searching for new strategies on real data" },
+  {
+    label: 'Trainees',
+    href: '/trainees',
+    title: 'The lab: rooms of trainee agents searching for new strategies on real data, and simulations of the whole fund',
+    also: ['/simulations'],
+  },
   {
     label: 'Seed trials',
     href: '/trials',

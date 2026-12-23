@@ -1313,6 +1313,66 @@ class CapitalFlow(CapitalFlowIn):
     ts: dt.datetime
 
 
+class OvernightVerdict(Model):
+    status: Literal['ok', 'warn', 'bad']
+    text: str = Field(description='"Safe to sleep" with its condition, or the one thing to fix tonight')
+
+
+class OvernightCheck(Model):
+    key: Literal['host', 'prices', 'strategies', 'limit', 'money', 'alerts']
+    label: str
+    status: Literal['ok', 'info', 'warn', 'bad']
+    text: str
+    fix: str | None = Field(description='What to do, when there is something to do')
+
+
+class WorstNight(Model):
+    """BTC repeating its worst day on record, on what the fund holds now: arithmetic, not a forecast."""
+    loss: float | None = Field(description='USD; null when positions or BTC history are not known')
+    share: float | None = Field(description='The loss over fund value, 0 to 1')
+    room: float | None = Field(description='USD left before the drawdown limit')
+    btc_move: float | None = Field(description='The BTC day used, as a fraction')
+    text: str
+    response: str = Field(description='What the traders do if it happens, and when')
+
+
+class RecapEvent(Model):
+    ts: dt.datetime
+    kind: EventKind
+    message: str
+
+
+class OvernightRecap(Model):
+    since: dt.datetime
+    text: str
+    events: list[RecapEvent] = Field(description='Newest first, at most 8')
+
+
+class ValuePoint(Model):
+    date: dt.date
+    fund: float = Field(description='Fund value after costs and owner money, USD')
+    btc: float | None = Field(description='The same starting value held in BTC, USD')
+
+
+class FallPoint(Model):
+    date: dt.date
+    fall: float = Field(description='Below the fund\'s peak so far, 0 to 1')
+
+
+class Overnight(Model):
+    """GET /api/overnight: can the CEO go to sleep? A verdict, its checks, the worst plausible night, the last
+    12 hours, and the fund's value and fall from peak for the charts."""
+    at: dt.datetime
+    as_of: dt.date | None
+    verdict: OvernightVerdict
+    checks: list[OvernightCheck]
+    worst: WorstNight
+    recap: OvernightRecap
+    value: list[ValuePoint]
+    drawdown: list[FallPoint]
+    limit: float = Field(description='The fund\'s drawdown limit, 0 to 1')
+
+
 class Alert(Model):
     id: int
     ts: dt.datetime
@@ -1419,7 +1479,7 @@ class GlossaryEntry(Model):
 
 # -- page context and the assistant (docs/ceo-plan.md, work packages 22 and 23) ---------------------
 
-NumberKind = Literal['forward_paper', 'backtest', 'estimate', 'real', 'config', 'count']
+NumberKind = Literal['forward_paper', 'backtest', 'estimate', 'real', 'config', 'count', 'simulated']
 
 
 class PageNumber(Model):
@@ -1511,3 +1571,199 @@ class ToolSpec(Model):
     description: str
     input_schema: dict[str, Any]
     writes: bool = Field(description='True only for proposals that a person must confirm')
+
+
+# -- simulations (sims/, docs/simulations.md): simulated money on made-up markets, never results of the fund
+
+SimState = Literal['preparing', 'running', 'done', 'stopped', 'failed']
+SimRunState = Literal['queued', 'running', 'done', 'stopped', 'failed']
+
+
+class SimPlanIn(Model):
+    """What to simulate. Every run is the whole fund on its own synthetic market."""
+    runs: int = Field(20, ge=1, le=200)
+    days: int = Field(365, ge=30, le=1095, description='Days each fund trades')
+    randomness: float = Field(0.25, ge=0, le=1, description='Noise on top of the recorded prices, as a share of each coin\'s own volatility')
+    agents_per_room: int = Field(6, ge=1, le=120)
+
+
+class SimPlanOut(SimPlanIn):
+    seed: int = Field(description='The same seed and settings give the same runs')
+
+
+class SimCosts(Model):
+    monthly: float = Field(description='Every monthly cost, with the owner\'s salary, USD')
+    salary: float
+
+
+class SimHistory(Model):
+    """The recorded days the synthetic markets are drawn from."""
+    first: dt.date
+    last: dt.date
+    coins: list[str]
+    recorded_for_tests: bool = Field(description='True for the small test recording: mechanics only')
+
+
+class SimPicks(Model):
+    best: int
+    typical: int
+    worst: int
+
+
+class SimOutcome(Model):
+    """Every finished run together. The best of many is partly luck, so it never stands alone."""
+    runs: int
+    survived: int
+    start_capital: float
+    worst: float = Field(description='Money left at the end, USD: the lowest, 1 run in 10 below `low`, the middle run, 1 in 10 above `high`, the most')
+    low: float
+    typical: float
+    high: float
+    best: float
+    made_money: int = Field(description='Runs whose trading ended above zero before costs')
+    covered_costs: int = Field(description='Runs whose trading paid for the costs')
+    beat_bitcoin: int = Field(description='Runs that ended with more than holding bitcoin and paying the same costs')
+    typical_trading: float
+    typical_costs: float
+    typical_held_bitcoin: float
+    top_up: float = Field(description='Extra money from the owner that keeps at least 9 runs in 10 open to the end')
+    trials: int = Field(description='Configurations the agents tried, over all runs')
+    picks: SimPicks
+
+
+class SimBatch(Model):
+    id: int
+    created_at: dt.datetime
+    state: SimState
+    error: str | None
+    plan: SimPlanOut
+    costs: SimCosts
+    history: SimHistory | None
+    finished: int
+    failed: int
+    seconds_left: int | None
+    outcome: SimOutcome | None
+
+
+class Simulations(Model):
+    enabled: bool
+    busy: bool = False
+    workers: int = 0
+    max_workers: int = 1
+    costs: SimCosts | None = None
+    start_capital: float = 0.0
+    defaults: SimPlanIn = SimPlanIn()
+    batches: list[SimBatch] = []
+
+
+class SimSummary(Model):
+    """How one simulated fund ended. Simulated money, USD."""
+    start_capital: float
+    final: float
+    survived: bool
+    closed_on: dt.date | None
+    days: int
+    lowest: float
+    highest: float
+    trading: float = Field(description='Made or lost by trading, before costs')
+    costs: float
+    top_up: float = Field(description='What would have kept it open to the end; 0 when it lasted')
+    held_bitcoin: float = Field(description='What holding bitcoin and paying the same costs would have left')
+    trials: int
+    graduates: int
+    trades: int
+    best_strategy: str | None
+    seed: int
+    seconds: float
+
+
+class SimRun(Model):
+    n: int
+    state: SimRunState
+    day: int
+    trials: int
+    graduates: int
+    summary: SimSummary | None
+    curve: list[tuple[int, float]] = Field(description='[day, money left], a sample of the days')
+    error: str | None
+
+
+class SimBatchDetail(SimBatch):
+    runs: list[SimRun]
+
+
+class SimFloor(Model):
+    id: FloorName
+    name: str
+    equity: list[float]
+
+
+class SimStrategy(Model):
+    id: str
+    name: str
+    floor: FloorName
+    family: str
+    source: str
+    agent: str | None
+    symbols: list[str]
+    joined: int
+    states: list[tuple[int, str]]
+    held: list[tuple[int, float, float]] = Field(description='[day, simulated dollars traders had in it, made that day]')
+    made: float
+    trades: int
+
+
+class SimTrader(Model):
+    id: str
+    name: str
+    floor: FloorName
+    worth: list[float]
+
+
+class SimAgent(Model):
+    id: str
+    room: str
+    family: str
+    born: int
+    generations: list[tuple[int, float | None]] = Field(description='[day, best validation score so far]')
+    ended: int | None
+    outcome: str | None
+    strategy: str | None
+
+
+class SimRoom(Model):
+    id: str
+    name: str
+    families: list[str]
+
+
+class SimReplay(Model):
+    """Everything one simulated fund did. Day 0 is the evening before trading starts; day d is the close of the d-th day."""
+    batch: int
+    n: int
+    start: dt.date
+    days: int
+    closed: int | None = Field(description='The day the fund closed')
+    close_level: float
+    nav: list[float]
+    nav_if_kept_open: list[float]
+    costs: list[float]
+    costs_monthly: SimCosts
+    btc: list[float]
+    btc_hours: list[float]
+    hold: list[float]
+    floors: list[SimFloor]
+    strategies: list[SimStrategy]
+    other_made: float = Field(description='Made by trading outside the strategies: hedges and trading costs of moving money')
+    traders: list[SimTrader]
+    trades: list[tuple[float, float | None, int, int, float, float | None]] = Field(
+        description='[opened, closed (hours from the start), strategy index, side (1 long, -1 short, 0 size change), dollars, made]')
+    trade_count: int
+    agents: list[SimAgent]
+    trials: list[int]
+    graduates: list[int]
+    rooms: list[SimRoom]
+    drawn_from: list[dt.date] = Field(description='First and last recorded day the trading days were drawn from; no agent trained on them')
+    events: list[tuple[int, str, str]] = Field(description='[day, kind, text]')
+    summary: SimSummary
+    outcome: SimOutcome

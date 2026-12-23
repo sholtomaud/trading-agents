@@ -243,3 +243,36 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Re-seals after merging main (PRs 41, 42 and 44) into PR 45. Adds the tests for the minute-bar strategy families, the minute rooms and their labels. No existing test changed.
 - **Previous Attestation:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
 - **Attestation SHA-384:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`
+
+## 2026-12-23T03:48:42Z — `705a2d3` (PASS)
+
+- **Commit:** `705a2d3`
+- **Timestamp:** `2026-12-23T03:48:42Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `3770d4b4c291dc2da0f53a7bb41e96445b07bbcee762a1367da21a74369454a025c82190a0963395a10c9d52e881725f`
+- **Verdict:** `PASS`
+- **Summary:** New tests only: the overnight verdict (server) and the Tonight panel (client); CEO screenshots re-recorded for the new panel.
+- **Previous Attestation:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`
+- **Attestation SHA-384:** `d128b483dce97a9cd739e6eab6c40d051890fea834d839c6916c7a256c42c21171e92bf5ace2f788dfafc9eab2dc0824`
+
+## 2026-12-23T04:28:13Z — `46930b8` (PASS)
+
+- **Commit:** `46930b8`
+- **Timestamp:** `2026-12-23T04:28:13Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `d26fb495d9ac4ff084b2b95d109d50053a3ea23f1ce61cb6f7bacec82ad8ac14f07ecb36ff3e1eb8f9893a139b4eeb9a`
+- **Verdict:** `PASS`
+- **Summary:** Re-seals after merging PR 46 (the Tonight panel) into PR 49. Replaces the PR 49 branch's own entry of 2026-12-23T04:21:58Z, which never reached main, so the chain follows PR 46. Adds the tests for the fund simulations (server, client, Playwright). No existing test changed.
+- **Previous Attestation:** `d128b483dce97a9cd739e6eab6c40d051890fea834d839c6916c7a256c42c21171e92bf5ace2f788dfafc9eab2dc0824`
+- **Attestation SHA-384:** `9a9e7e3f71897a8a7e8ffd12996b6e8a7e6cb203fcea5de18771e46f02169fdb045853f45b8b7e03e70f7156b1cd8a39`
+
+## 2026-12-23T04:38:12Z — `cca9796` (PASS)
+
+- **Commit:** `cca9796`
+- **Timestamp:** `2026-12-23T04:38:12Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `0984d3c29b10f9a1a7e0f74a03f90764cc8bece1340108b1c9e2058416176e370af8419af90b9e6fcbe6a2f983228bbf`
+- **Verdict:** `PASS`
+- **Summary:** Seal the market leaderboard tests (issue #47): server boards, poller and socket, client views and windows, and browser tests. New files only; no existing test changed.
+- **Previous Attestation:** `9a9e7e3f71897a8a7e8ffd12996b6e8a7e6cb203fcea5de18771e46f02169fdb045853f45b8b7e03e70f7156b1cd8a39`
+- **Attestation SHA-384:** `d96c88179edb8c93f27576cecdf4d3c5f8a8fb3e7d97ee7bcdad80af893e7f360663a6d1bd4f4f496d14f2edb6540e04`

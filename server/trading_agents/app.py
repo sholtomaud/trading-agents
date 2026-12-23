@@ -18,10 +18,10 @@ from . import livefeed as LV
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
-from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
+from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Overnight, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, MarketsMessage, PoolStats, RiskLimits, Status, Strategy,
-                     StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
+                     SimBatchDetail, SimPlanIn, SimReplay, Simulations, StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -46,6 +46,7 @@ class Context:
     live: Any = None   # livefeed.LiveService: /ws/live, set by create_app
     markets: Any = None  # markets.service.MarketService: the market leaderboards, set by create_app
     ceo: Any = None    # treasury, runway, headline, alerts, directives (docs/ceo-plan.md)
+    sims: Any = None   # sims.service.SimService when [sims] is on (set by __main__.build)
     form: Any = None   # settings_form.SettingsForm: the settings the owner changes in the app
     assistant: Any = None  # the assistant panel's server side (docs/ceo-plan.md, work package 23)
 
@@ -370,6 +371,13 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         whether to put more in (how much, by when), whether it can pay the owner's salary, and whether it is trading."""
         return Owner.model_validate(ceo_or_503().owner())
 
+    @app.get('/api/overnight', response_model=Overnight, tags=['ceo'])
+    def get_overnight() -> Overnight:
+        """Can the CEO go to sleep? One verdict, the checks behind it (where it runs, prices, strategies, the loss
+        limit, money, alerts), the worst plausible night, the last 12 hours, and the fund's value against BTC and its
+        fall from peak."""
+        return Overnight.model_validate(ceo_or_503().overnight())
+
     @app.post('/api/capital', response_model=CapitalFlow, status_code=201, tags=['ceo'])
     def post_capital(body: CapitalFlowIn) -> CapitalFlow:
         """Record money the owner puts into the fund (positive) or takes out (negative), from today (UTC). It is
@@ -439,6 +447,54 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     def get_tools() -> list[ToolSpec]:
         """The app functions an LLM may call: the same list the assistant and the MCP server use."""
         return [ToolSpec.model_validate(t) for t in assistant_or_503().tools()]
+
+    def sims_or_503() -> Any:
+        if ctx.sims is None:
+            raise HTTPException(503, 'simulations are off ([sims] enabled)')
+        return ctx.sims
+
+    @app.get('/api/sims', response_model=Simulations, tags=['simulations'])
+    def get_sims() -> Simulations:
+        """Simulations of the whole fund on synthetic markets: every batch, newest first, and what a new one would use.
+        Simulated money on made-up markets: a test of how the fund works, never a result of the fund."""
+        if ctx.sims is None:
+            return Simulations(enabled=False)
+        return Simulations.model_validate(ctx.sims.overview())
+
+    @app.post('/api/sims', response_model=SimBatchDetail, tags=['simulations'])
+    def post_sims(body: SimPlanIn) -> SimBatchDetail:
+        """Start a batch of simulated funds under the settings in force now. One batch runs at a time."""
+        from .sims.service import Busy
+        try:
+            return SimBatchDetail.model_validate(sims_or_503().start(**body.model_dump()))
+        except (Busy, ValueError) as e:
+            raise HTTPException(422, str(e)) from None
+
+    def sim_or_404(got: Any) -> Any:
+        if got is None:
+            raise HTTPException(404, 'no such simulation')
+        return got
+
+    @app.get('/api/sims/{batch}', response_model=SimBatchDetail, tags=['simulations'])
+    def get_sim_batch(batch: int) -> SimBatchDetail:
+        """One batch: every run's progress or result, and the spread across them."""
+        return SimBatchDetail.model_validate(sim_or_404(sims_or_503().batch(batch)))
+
+    @app.get('/api/sims/{batch}/runs/{n}', response_model=SimReplay, tags=['simulations'])
+    def get_sim_replay(batch: int, n: int) -> SimReplay:
+        """One finished run, day by day, to replay at any speed."""
+        return SimReplay.model_validate(sim_or_404(sims_or_503().replay(batch, n)))
+
+    @app.post('/api/sims/{batch}/stop', response_model=SimBatchDetail, tags=['simulations'])
+    def stop_sim_batch(batch: int) -> SimBatchDetail:
+        """Stop a batch. The runs that finished stay."""
+        return SimBatchDetail.model_validate(sim_or_404(sims_or_503().stop(batch)))
+
+    @app.post('/api/sims/{batch}/delete', response_model=Simulations, tags=['simulations'])
+    def delete_sim_batch(batch: int) -> Simulations:
+        """Delete a batch and its replays."""
+        sim_or_404(sims_or_503().delete(batch) or None)
+        return Simulations.model_validate(ctx.sims.overview())
 
     @app.get('/asyncapi.json', include_in_schema=False)
     def get_asyncapi() -> JSONResponse:

@@ -5,6 +5,7 @@
 import type {
   CapitalFlow,
   CapitalFlowIn,
+  Overnight,
   Owner,
   Alert,
   AssistantReply,
@@ -41,6 +42,10 @@ import type {
   Trade,
   Trader,
   TuningState,
+  SimBatchDetail,
+  SimPlanIn_Input as SimPlanIn,
+  SimReplay,
+  Simulations,
 } from '../../../contract/types.ts';
 
 /**
@@ -255,6 +260,11 @@ export class Api {
     }
   }
 
+  /** Can the CEO go to sleep? The verdict, its checks, the worst night and the last 12 hours. */
+  overnight(): Promise<Loaded<Overnight>> {
+    return this.load<Overnight>('api/overnight');
+  }
+
   /** The owner's money questions, answered now. */
   owner(): Promise<Loaded<Owner>> {
     return this.load<Owner>('api/owner');
@@ -325,5 +335,32 @@ export class Api {
   /** The app functions an LLM may call. */
   tools(): Promise<Loaded<ToolSpec[]>> {
     return this.load<ToolSpec[]>('api/tools');
+  }
+
+  /** Simulated funds on made-up markets: every batch, and what a new one would use. */
+  simulations(): Promise<Loaded<Simulations>> {
+    return this.load<Simulations>('api/sims');
+  }
+
+  startSimulations(body: SimPlanIn): Promise<Sent<SimBatchDetail>> {
+    return this.send<SimBatchDetail>('api/sims', body);
+  }
+
+  /** One batch, with every run's progress or result. */
+  simulation(batch: string): Promise<Loaded<SimBatchDetail>> {
+    return this.load<SimBatchDetail>(`api/sims/${encodeURIComponent(batch)}`);
+  }
+
+  /** One finished run, day by day. */
+  simulationReplay(batch: string, run: string): Promise<Loaded<SimReplay>> {
+    return this.load<SimReplay>(`api/sims/${encodeURIComponent(batch)}/runs/${encodeURIComponent(run)}`);
+  }
+
+  stopSimulation(batch: string): Promise<Sent<SimBatchDetail>> {
+    return this.send<SimBatchDetail>(`api/sims/${encodeURIComponent(batch)}/stop`);
+  }
+
+  deleteSimulation(batch: string): Promise<Sent<Simulations>> {
+    return this.send<Simulations>(`api/sims/${encodeURIComponent(batch)}/delete`);
   }
 }

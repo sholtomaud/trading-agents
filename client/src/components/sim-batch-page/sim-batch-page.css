@@ -1,0 +1,43 @@
+:host .progress,
+:host .outcome,
+:host .watch {
+  display: grid;
+  gap: 12px;
+}
+
+:host .outcome[hidden],
+:host .watch[hidden],
+:host .curves[hidden] {
+  display: none;
+}
+
+:host .message {
+  color: var(--down);
+}
+
+:host .picks a {
+  display: inline-block;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+:host .picks a:hover {
+  border-color: var(--muted);
+  text-decoration: none;
+}
+
+:host .lead {
+  margin: 0 0 12px;
+}
+
+:host .watch .lead {
+  margin: 0;
+}
+
+:host .runs {
+  margin-top: 12px;
+}

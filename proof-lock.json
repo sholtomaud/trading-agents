@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "0a44f14d20b165d93e2aa891d54bb07a509a251224dde1cac90e58314388e0d4327381643479d39a6b0487618223d9bd",
+  "rootDigest": "0984d3c29b10f9a1a7e0f74a03f90764cc8bece1340108b1c9e2058416176e370af8419af90b9e6fcbe6a2f983228bbf",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -130,6 +130,16 @@
       "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
     },
     {
+      "path": "client/e2e/markets.spec.ts",
+      "zone": "tests",
+      "digest": "c632bdca8fb8155a367605c7a0e1c3892d82c878b2cb2ef3c84ba1c412e21c3cc13f1f31c925a469004c734092cb4e4c"
+    },
+    {
+      "path": "client/e2e/overnight.spec.ts",
+      "zone": "tests",
+      "digest": "54c6ae3d9392b7a4444ff1c8c4fe52bc39e5de9aee46a9004d6add9f72305fb87fa754f969b888ecd71cbcd0b439fef5"
+    },
+    {
       "path": "client/e2e/owner.spec.ts",
       "zone": "tests",
       "digest": "ad9d47597fc67bcabf0c6e7bc68e5f8f1be3316bd0e450490db9c9fe5e906a75f985f507064f8818b293d9e213ecee1e"
@@ -163,6 +173,11 @@
       "path": "client/e2e/settings.spec.ts",
       "zone": "tests",
       "digest": "2a1ffbdba2e7f8896485bac9ab9fe292b3a80a895ba91e0818278e9c8c4f95fd33ef4d0e2a2721b38228897378e03c5a"
+    },
+    {
+      "path": "client/e2e/simulations.spec.ts",
+      "zone": "tests",
+      "digest": "a4a132a965d209b510b30f600db7b26a405e4f97a2f4cb2e72bbf510c352ddede676e01f36a712915868b382621ab3e8"
     },
     {
       "path": "client/e2e/strategies.spec.ts",
@@ -365,6 +380,16 @@
       "digest": "c213cc67eb8a133e5aed031fbf8d6fb101a3d96cd72d10136c1af9048a1e9b6d79ec1f7f10c7a0d4a070a4fb5fcf3b12"
     },
     {
+      "path": "client/tests/market-windows.test.ts",
+      "zone": "tests",
+      "digest": "bf177b34d8b1f08478d7a84f21853a5babc1df4aacffdca1d14357e227477a163ddae721edd5c70d9958657df51fbb81"
+    },
+    {
+      "path": "client/tests/markets-view.test.ts",
+      "zone": "tests",
+      "digest": "94684a62327d8bf2ad2aeb951a54941be26b13adea1bb54056bd4b649cc01bb9721e5eece342d9c44b750743c0e816cc"
+    },
+    {
       "path": "client/tests/minute-family-labels.test.ts",
       "zone": "tests",
       "digest": "3c7c45ca85cbd41b8139b51b42c75ddde98bfc745d62b33d11bd2d7ceb555865b9cc390397f5f14463916a5682fbb89c"
@@ -373,6 +398,11 @@
       "path": "client/tests/nav.test.ts",
       "zone": "tests",
       "digest": "08a2caf2814f0eecc633f8a2e2dfa78c171994f21a7e18c0811b4dd64f217f20268d797e823e6d1d184f933507e5ba12"
+    },
+    {
+      "path": "client/tests/overnight-view.test.ts",
+      "zone": "tests",
+      "digest": "dff563beb444c03eed05f12241c4318540aab281102637a7632234af466db24869d41f7a0aaa46e90d307ae0381d0395"
     },
     {
       "path": "client/tests/owner-view.test.ts",
@@ -438,6 +468,16 @@
       "path": "client/tests/settings-form.test.ts",
       "zone": "tests",
       "digest": "d44030145aed8570ea1b70af5696bd482ad1eaf3efc2244b30fbd1a6775968395e60d526189a843d585c8cdf37401f83"
+    },
+    {
+      "path": "client/tests/sim-chart-model.test.ts",
+      "zone": "tests",
+      "digest": "cea5409043c54a8c9a798eb7fdbe19d02de6f826799f69e8e36cc04926c04e03f0d7505e446733bd55108bdbaa757a9e"
+    },
+    {
+      "path": "client/tests/sim-view.test.ts",
+      "zone": "tests",
+      "digest": "74b373836be7f57daca11b490646b12c13b6343e2a73b65e1f3a261f05899fcbe93308f95c985f73d67125532cd3f198"
     },
     {
       "path": "client/tests/sparkline.test.ts",
@@ -558,6 +598,11 @@
       "path": "server/tests/live_fixtures.py",
       "zone": "tests",
       "digest": "03155cff1cee74304e4ecfd478764ff8344ba695afe7a9dc994c609f5b145ec3f83097faad580f22b2a5be6d6d5e640b"
+    },
+    {
+      "path": "server/tests/sim_fixtures.py",
+      "zone": "tests",
+      "digest": "eb600189e6783bd7b68af1d0763cfa35af10f8b488d98871b88d0b08e93123f5b888ccd09b633e51ad1cbb3bcfcf29aa"
     },
     {
       "path": "server/tests/test_api.py",
@@ -930,6 +975,11 @@
       "digest": "06d00c625cb178eec18ee611fc76d9de517ee37b4fefc8bf0d83136086969c6e2b9625226f63980648f76ae911c4c520"
     },
     {
+      "path": "server/tests/test_markets.py",
+      "zone": "tests",
+      "digest": "c4c589f480b4d040bcbad6585f01bb3402b3b1ee072d4be40794a724e9c885376064af674009db902a29b41fc6b72187"
+    },
+    {
       "path": "server/tests/test_mcp.py",
       "zone": "tests",
       "digest": "8691af8c96c226a8ba57613898a169d6d074651419cc1fe2683e02718bccdc56849d492e58ffd5bd1d68c27b689fa38f"
@@ -938,6 +988,11 @@
       "path": "server/tests/test_money_text.py",
       "zone": "tests",
       "digest": "c93f7e3cae54c107b22b99a1fa653d216e83104ed40b09cb112dc316f007dc471403edb6084a9a87adfd5021a9e0ab06"
+    },
+    {
+      "path": "server/tests/test_overnight.py",
+      "zone": "tests",
+      "digest": "0f09fdd319827a4ceb53f4a61839108ed269369fd4bc90e698df79522a297482d6a327b829f25f985dea938ffc2ef89f"
     },
     {
       "path": "server/tests/test_owner_money.py",
@@ -983,6 +1038,21 @@
       "path": "server/tests/test_settings_form.py",
       "zone": "tests",
       "digest": "1b13e91b94b57ad662f66efe00a43822e88471b0374ac0fde17e135900378d123bc10615cfa1b82a49cddca62eac9ec6"
+    },
+    {
+      "path": "server/tests/test_sims_engine.py",
+      "zone": "tests",
+      "digest": "1f33e7eb6647387f621debcd89f4f53e465b3a5fd53d721d92078b382f845c4f06f1abf7bd4136266b76246d6437da65"
+    },
+    {
+      "path": "server/tests/test_sims_market.py",
+      "zone": "tests",
+      "digest": "851aebceeaaff5fe6161e72c1d513640b94a5dcd57b6be4d7ddeccecafab10fb3333fbe8b48d377c9bc3db3c302f6d7b"
+    },
+    {
+      "path": "server/tests/test_sims_service.py",
+      "zone": "tests",
+      "digest": "13391e861fd9080c84006d7f08bdcc03c2b2195d01b783fed39f7f4f8565f89e797cd0c96fa9604cbef76409c4523db5"
     },
     {
       "path": "server/tests/test_store_api.py",
