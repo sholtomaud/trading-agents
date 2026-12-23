@@ -221,3 +221,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds tests for the settings forms (test_settings_form.py, test_settings_book.py, settings-form.test.ts, settings.spec.ts). The CEO (390 px) and Treasury screenshots are re-recorded because the pages gained a Settings link. No existing test was changed.
 - **Previous Attestation:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
 - **Attestation SHA-384:** `f3b90f144b87e06f9a90d321e57e6eab576cc8ac2b6c8ad15dc518b67feb83b8a012664626bb7e137b2e95fc41ecd7cb`
+
+## 2026-12-23T01:28:42Z — `80ca8ec` (PASS)
+
+- **Commit:** `80ca8ec`
+- **Timestamp:** `2026-12-23T01:28:42Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `e5e7812c52ebbb68eb71da9c81e2dfe4e7785cb0b4bd305a5623f3d0a51bb62b57cc9803245d797360e165e8635c9ae2`
+- **Verdict:** `PASS`
+- **Summary:** New tests only: the owner's money answers and capital flows (server), the owner view and the CEO page's Your money panel (client); CEO screenshots re-recorded for the new panel.
+- **Previous Attestation:** `f3b90f144b87e06f9a90d321e57e6eab576cc8ac2b6c8ad15dc518b67feb83b8a012664626bb7e137b2e95fc41ecd7cb`
+- **Attestation SHA-384:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
