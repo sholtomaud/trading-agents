@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "d26fb495d9ac4ff084b2b95d109d50053a3ea23f1ce61cb6f7bacec82ad8ac14f07ecb36ff3e1eb8f9893a139b4eeb9a",
+  "rootDigest": "0984d3c29b10f9a1a7e0f74a03f90764cc8bece1340108b1c9e2058416176e370af8419af90b9e6fcbe6a2f983228bbf",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -128,6 +128,11 @@
       "path": "client/e2e/map.spec.ts",
       "zone": "tests",
       "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
+    },
+    {
+      "path": "client/e2e/markets.spec.ts",
+      "zone": "tests",
+      "digest": "c632bdca8fb8155a367605c7a0e1c3892d82c878b2cb2ef3c84ba1c412e21c3cc13f1f31c925a469004c734092cb4e4c"
     },
     {
       "path": "client/e2e/overnight.spec.ts",
@@ -373,6 +378,16 @@
       "path": "client/tests/map-view.test.ts",
       "zone": "tests",
       "digest": "c213cc67eb8a133e5aed031fbf8d6fb101a3d96cd72d10136c1af9048a1e9b6d79ec1f7f10c7a0d4a070a4fb5fcf3b12"
+    },
+    {
+      "path": "client/tests/market-windows.test.ts",
+      "zone": "tests",
+      "digest": "bf177b34d8b1f08478d7a84f21853a5babc1df4aacffdca1d14357e227477a163ddae721edd5c70d9958657df51fbb81"
+    },
+    {
+      "path": "client/tests/markets-view.test.ts",
+      "zone": "tests",
+      "digest": "94684a62327d8bf2ad2aeb951a54941be26b13adea1bb54056bd4b649cc01bb9721e5eece342d9c44b750743c0e816cc"
     },
     {
       "path": "client/tests/minute-family-labels.test.ts",
@@ -958,6 +973,11 @@
       "path": "server/tests/test_market.py",
       "zone": "tests",
       "digest": "06d00c625cb178eec18ee611fc76d9de517ee37b4fefc8bf0d83136086969c6e2b9625226f63980648f76ae911c4c520"
+    },
+    {
+      "path": "server/tests/test_markets.py",
+      "zone": "tests",
+      "digest": "c4c589f480b4d040bcbad6585f01bb3402b3b1ee072d4be40794a724e9c885376064af674009db902a29b41fc6b72187"
     },
     {
       "path": "server/tests/test_mcp.py",

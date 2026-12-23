@@ -1,0 +1,41 @@
+:host .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+:host .all {
+  padding: 7px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+  font: 600 13px var(--font);
+  cursor: pointer;
+}
+
+:host .note,
+:host .source {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .note.warn {
+  color: var(--warn);
+}
+
+:host .grid {
+  columns: 340px;
+  column-gap: 14px;
+}
+
+:host market-panel {
+  margin-bottom: 14px;
+  break-inside: avoid;
+}
+
+:host .source {
+  margin-top: 16px;
+}

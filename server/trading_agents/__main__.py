@@ -12,6 +12,7 @@ from .feed import make_feed
 from .floor import run_floor
 from .live.desk import make_desk, run_desk
 from .livefeed import run_live
+from .markets.service import run_markets
 from .ceo.service import run_ceo
 from .pool import run_fund
 from .settings_form import overlay
@@ -62,7 +63,7 @@ def build(settings: config.Settings):
     saved = overlay(settings)   # the lab is built before the app: read what the settings forms saved
     pool = make_pool(saved)
     lab = make_lab(saved, pool)
-    feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk, run_sims) + ((pool.run,) if pool is not None else ())
+    feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk, run_markets, run_sims) + ((pool.run,) if pool is not None else ())
     if lab is not None and pool is not None:
         feeds += (lab.run,)
     if settings.data_mode != 'store':

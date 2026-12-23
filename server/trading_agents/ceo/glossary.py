@@ -302,6 +302,13 @@ ENTRIES = [
     _e('directive', 'Directive', 'A typed instruction from the CEO with a scope, parameters and a reason. It applies '
        'from the next decision point (the next close) and never changes a past result. Only typed directives are '
        'enforced; notes are not.', None, None),
+    _e('market_24h', 'Market change, 24 hours', 'How far the price moved in the last 24 hours. A share is priced by a token '
+       'that follows it and trades around the clock, so this is not the change since its exchange last closed.',
+       'price now / price 24 hours ago - 1', '%'),
+    _e('market_30d', 'Market change, 30 days', 'How far the price moved in 30 days. A sector is the plain average of its '
+       'shares. Our fund shows a dash until it has 30 days of paper results.', 'price now / price 30 days ago - 1', '%'),
+    _e('vs_sp500', 'Against the S&P 500', 'The 30-day change minus that of the S&P 500 fund (SPY). Above zero means it did '
+       'better than a plain index fund.', '30-day change - SPY 30-day change', 'pp'),
     # -- simulations (docs/simulations.md): simulated money on made-up markets
     _e('sim_open', 'Funds still open', 'Simulated funds that could pay their costs to the last day. A fund closes at the '
        'first daily close at which it holds less than [ceo] close_reserve_months months of costs.', None, 'runs'),

@@ -2,31 +2,31 @@
  * The `/ws/live` connection: every price and the live-marked fund, about once a second. Each
  * message is complete, so the store holds only the newest one and there is nothing to resync. A
  * drop, or 45 s of silence, clears it (the page then says so rather than showing old prices as
- * live) and reconnects with the same backoff as `/ws`.
+ * live) and reconnects with the same backoff as `/ws`. `/ws/markets` works the same way with its own message.
  */
 import type { LiveMessage } from '../../../contract/types.ts';
 import { Store } from '../core/store.ts';
 import { backoffDelay, type SocketConstructor, type SocketLike, type Timers } from './stream-client.ts';
 
-export interface LiveState {
+export interface LiveState<M = LiveMessage> {
   /** The newest message, or null while disconnected. */
-  message: LiveMessage | null;
+  message: M | null;
 }
 
-export const createLiveStore = () => new Store<LiveState>({ message: null });
+export const createLiveStore = <M = LiveMessage>() => new Store<LiveState<M>>({ message: null });
 
 export const STALE_AFTER_MS = 45_000;
 
-export interface LiveClientOptions {
+export interface LiveClientOptions<M = LiveMessage> {
   url: string;
-  store: Store<LiveState>;
+  store: Store<LiveState<M>>;
   WebSocket?: SocketConstructor;
   timers?: Timers;
 }
 
-export class LiveClient {
+export class LiveClient<M = LiveMessage> {
   private readonly url: string;
-  private readonly store: Store<LiveState>;
+  private readonly store: Store<LiveState<M>>;
   private readonly Socket: SocketConstructor;
   private readonly timers: Timers;
   private socket: SocketLike | null = null;
@@ -34,7 +34,7 @@ export class LiveClient {
   private timer: unknown = null;
   private failures = 0;
 
-  constructor(options: LiveClientOptions) {
+  constructor(options: LiveClientOptions<M>) {
     this.url = options.url;
     this.store = options.store;
     this.Socket = options.WebSocket ?? (globalThis.WebSocket as unknown as SocketConstructor);
@@ -76,9 +76,9 @@ export class LiveClient {
   }
 
   private receive(raw: unknown): void {
-    let message: LiveMessage;
+    let message: M;
     try {
-      message = JSON.parse(String(raw)) as LiveMessage;
+      message = JSON.parse(String(raw)) as M;
     } catch {
       return;
     }

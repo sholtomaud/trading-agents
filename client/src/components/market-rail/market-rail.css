@@ -1,0 +1,68 @@
+:host aside {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  align-items: start;
+  margin-top: 24px;
+}
+
+:host aside[hidden] {
+  display: none;
+}
+
+:host .col {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+:host .links {
+  font-size: 13px;
+}
+
+/* A laptop: one column to the right of the page, scrolling by itself where it is longer than the page. */
+@media (min-width: 1240px) {
+  html.has-market-rail #router-outlet {
+    position: relative;
+    max-width: 1780px;
+    padding-right: 368px;
+  }
+
+  html.has-market-rail :host aside {
+    position: absolute;
+    inset: 24px 20px 24px auto;
+    display: flex;
+    flex-direction: column;
+    width: 320px;
+    margin: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  :host .col {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* A wide monitor: both margins. */
+@media (min-width: 1800px) {
+  html.has-market-rail #router-outlet {
+    max-width: 2200px;
+    padding-left: 368px;
+  }
+
+  html.has-market-rail :host aside {
+    inset: 24px 20px auto;
+    flex-direction: row;
+    justify-content: space-between;
+    width: auto;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  :host .col {
+    width: 320px;
+    pointer-events: auto;
+  }
+}

@@ -11,7 +11,7 @@ from typing import Any
 from pydantic.json_schema import models_json_schema
 
 from . import __version__
-from .models import STREAM_MESSAGES, LiveMessage
+from .models import STREAM_MESSAGES, LiveMessage, MarketsMessage
 
 REF = '#/components/schemas/{model}'
 TITLE = 'Trading Agents'
@@ -19,7 +19,7 @@ TITLE = 'Trading Agents'
 
 def stream_schemas() -> dict[str, Any]:
     """JSON schemas of every stream message and the objects they contain, keyed by model name."""
-    _, top = models_json_schema([(m, 'serialization') for m in (*STREAM_MESSAGES, LiveMessage)], ref_template=REF)
+    _, top = models_json_schema([(m, 'serialization') for m in (*STREAM_MESSAGES, LiveMessage, MarketsMessage)], ref_template=REF)
     return top.get('$defs', {})
 
 
@@ -55,6 +55,8 @@ def asyncapi() -> dict[str, Any]:
     refs = {k: {'$ref': f'#/components/messages/{k}'} for k in messages}
     messages['live'] = {'name': 'live', 'title': 'LiveMessage', 'summary': (LiveMessage.__doc__ or '').strip(),
                         'contentType': 'application/json', 'payload': {'$ref': REF.format(model='LiveMessage')}}
+    messages['markets'] = {'name': 'markets', 'title': 'MarketsMessage', 'summary': (MarketsMessage.__doc__ or '').strip(),
+                           'contentType': 'application/json', 'payload': {'$ref': REF.format(model='MarketsMessage')}}
     return {
         'asyncapi': '3.0.0',
         'info': {'title': f'{TITLE} stream', 'version': __version__,
@@ -63,10 +65,13 @@ def asyncapi() -> dict[str, Any]:
                                 'server process. See docs/schema-v0.md.'},
         'defaultContentType': 'application/json',
         'channels': {'stream': {'address': '/ws', 'messages': refs},
-                     'live': {'address': '/ws/live', 'messages': {'live': {'$ref': '#/components/messages/live'}}}},
+                     'live': {'address': '/ws/live', 'messages': {'live': {'$ref': '#/components/messages/live'}}},
+                     'markets': {'address': '/ws/markets', 'messages': {'markets': {'$ref': '#/components/messages/markets'}}}},
         'operations': {'receiveStream': {'action': 'send', 'channel': {'$ref': '#/channels/stream'},
                                          'messages': [{'$ref': f'#/channels/stream/messages/{k}'} for k in refs]},
                        'receiveLive': {'action': 'send', 'channel': {'$ref': '#/channels/live'},
-                                       'messages': [{'$ref': '#/channels/live/messages/live'}]}},
+                                       'messages': [{'$ref': '#/channels/live/messages/live'}]},
+                       'receiveMarkets': {'action': 'send', 'channel': {'$ref': '#/channels/markets'},
+                                          'messages': [{'$ref': '#/channels/markets/messages/markets'}]}},
         'components': {'messages': messages, 'schemas': dict(sorted(schemas.items()))},
     }
