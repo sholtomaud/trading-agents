@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "3770d4b4c291dc2da0f53a7bb41e96445b07bbcee762a1367da21a74369454a025c82190a0963395a10c9d52e881725f",
+  "rootDigest": "d26fb495d9ac4ff084b2b95d109d50053a3ea23f1ce61cb6f7bacec82ad8ac14f07ecb36ff3e1eb8f9893a139b4eeb9a",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -168,6 +168,11 @@
       "path": "client/e2e/settings.spec.ts",
       "zone": "tests",
       "digest": "2a1ffbdba2e7f8896485bac9ab9fe292b3a80a895ba91e0818278e9c8c4f95fd33ef4d0e2a2721b38228897378e03c5a"
+    },
+    {
+      "path": "client/e2e/simulations.spec.ts",
+      "zone": "tests",
+      "digest": "a4a132a965d209b510b30f600db7b26a405e4f97a2f4cb2e72bbf510c352ddede676e01f36a712915868b382621ab3e8"
     },
     {
       "path": "client/e2e/strategies.spec.ts",
@@ -450,6 +455,16 @@
       "digest": "d44030145aed8570ea1b70af5696bd482ad1eaf3efc2244b30fbd1a6775968395e60d526189a843d585c8cdf37401f83"
     },
     {
+      "path": "client/tests/sim-chart-model.test.ts",
+      "zone": "tests",
+      "digest": "cea5409043c54a8c9a798eb7fdbe19d02de6f826799f69e8e36cc04926c04e03f0d7505e446733bd55108bdbaa757a9e"
+    },
+    {
+      "path": "client/tests/sim-view.test.ts",
+      "zone": "tests",
+      "digest": "74b373836be7f57daca11b490646b12c13b6343e2a73b65e1f3a261f05899fcbe93308f95c985f73d67125532cd3f198"
+    },
+    {
       "path": "client/tests/sparkline.test.ts",
       "zone": "tests",
       "digest": "43724983a5327ada2ae158f237ad92119e264f447bde28fbfd1b188cf3591d49f051152eae8b39c5e45dfd94da3cf0c7"
@@ -568,6 +583,11 @@
       "path": "server/tests/live_fixtures.py",
       "zone": "tests",
       "digest": "03155cff1cee74304e4ecfd478764ff8344ba695afe7a9dc994c609f5b145ec3f83097faad580f22b2a5be6d6d5e640b"
+    },
+    {
+      "path": "server/tests/sim_fixtures.py",
+      "zone": "tests",
+      "digest": "eb600189e6783bd7b68af1d0763cfa35af10f8b488d98871b88d0b08e93123f5b888ccd09b633e51ad1cbb3bcfcf29aa"
     },
     {
       "path": "server/tests/test_api.py",
@@ -998,6 +1018,21 @@
       "path": "server/tests/test_settings_form.py",
       "zone": "tests",
       "digest": "1b13e91b94b57ad662f66efe00a43822e88471b0374ac0fde17e135900378d123bc10615cfa1b82a49cddca62eac9ec6"
+    },
+    {
+      "path": "server/tests/test_sims_engine.py",
+      "zone": "tests",
+      "digest": "1f33e7eb6647387f621debcd89f4f53e465b3a5fd53d721d92078b382f845c4f06f1abf7bd4136266b76246d6437da65"
+    },
+    {
+      "path": "server/tests/test_sims_market.py",
+      "zone": "tests",
+      "digest": "851aebceeaaff5fe6161e72c1d513640b94a5dcd57b6be4d7ddeccecafab10fb3333fbe8b48d377c9bc3db3c302f6d7b"
+    },
+    {
+      "path": "server/tests/test_sims_service.py",
+      "zone": "tests",
+      "digest": "13391e861fd9080c84006d7f08bdcc03c2b2195d01b783fed39f7f4f8565f89e797cd0c96fa9604cbef76409c4523db5"
     },
     {
       "path": "server/tests/test_store_api.py",

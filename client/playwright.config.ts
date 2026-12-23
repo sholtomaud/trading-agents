@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, defineConfig, devices } from '@playwright/test';
-import { EMPTY_URL, GOLDEN_URL, LAB_URL, LIVE_URL, SETTINGS_URL } from './e2e/servers.ts';
+import { EMPTY_URL, GOLDEN_URL, LAB_URL, LIVE_URL, SETTINGS_URL, SIMS_URL } from './e2e/servers.ts';
 
 // The built client served by the stub agent server (python -m trading_agents), as in production:
 // one server on the golden fixtures, one with no run files so every trial is waiting, and one in
@@ -76,6 +76,11 @@ export default defineConfig({
     {
       ...server('settings.ini', SETTINGS_URL),
       command: `rm -rf ../var/e2e-settings && ${python} -m trading_agents --config ${path.join(e2e, 'settings.ini')}`,
+      reuseExistingServer: false,
+    },
+    {
+      ...server('sims.ini', SIMS_URL),
+      command: `rm -rf ../var/e2e-sims && ${python} -m trading_agents --config ${path.join(e2e, 'sims.ini')}`,
       reuseExistingServer: false,
     },
     {

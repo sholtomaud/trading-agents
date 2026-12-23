@@ -302,6 +302,25 @@ ENTRIES = [
     _e('directive', 'Directive', 'A typed instruction from the CEO with a scope, parameters and a reason. It applies '
        'from the next decision point (the next close) and never changes a past result. Only typed directives are '
        'enforced; notes are not.', None, None),
+    # -- simulations (docs/simulations.md): simulated money on made-up markets
+    _e('sim_open', 'Funds still open', 'Simulated funds that could pay their costs to the last day. A fund closes at the '
+       'first daily close at which it holds less than [ceo] close_reserve_months months of costs.', None, 'runs'),
+    _e('sim_top_up', 'Money you would add', 'The extra money from you that would have kept at least 9 in 10 of the '
+       'simulated funds open to the last day. It is only as good as the made-up markets behind it.',
+       'the smallest amount at least 90% of runs needed no more than', 'USD'),
+    _e('sim_ending', 'Ending', 'Simulated money left on the last day, or on the day the fund closed, after trading '
+       'costs and every monthly cost. Typical is the middle run: half ended with more and half with less.', None, 'USD'),
+    _e('sim_holding', 'Holding bitcoin', 'What would be left if the same starting money had been held in bitcoin on the '
+       'same made-up market, paying the same monthly costs.', None, 'USD'),
+    _e('sim_money', 'Money left', 'The simulated fund\'s money at the last daily close: starting money, plus what trading '
+       'made, minus costs paid.', None, 'USD'),
+    _e('sim_trading', 'Made by trading', 'What trading had made or lost by the last daily close, after fees and funding '
+       'and before the monthly costs.', None, 'USD'),
+    _e('sim_market', 'Made-up bitcoin price', 'Bitcoin\'s price on this run\'s made-up market: recorded days in a new '
+       'order, with randomness on top. It is not a forecast.', None, 'USD'),
+    _e('sim_in_it', 'Money in it', 'Simulated dollars the traders had in this strategy at the last daily close.', None, 'USD'),
+    _e('sim_made', 'Made so far', 'What the money the traders put in this strategy had made or lost by the last daily '
+       'close.', None, 'USD'),
     _e('alert', 'Alert', 'Raised when a headline indicator enters warn or critical and cleared when it leaves. Critical '
        'alerts go straight to the headline (Beer\'s algedonic channel).', None, None),
 ]

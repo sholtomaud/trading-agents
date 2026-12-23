@@ -44,12 +44,25 @@ def _wire_lab(app, lab) -> None:
         lab.barred = app.state.ctx.ceo.lab_barred
 
 
+async def run_sims(ctx) -> None:
+    if ctx.sims is not None:
+        await ctx.sims.run(ctx)
+
+
+def _wire_sims(app) -> None:
+    """Simulations use the settings in force when a batch starts, so what the owner saves in the app counts."""
+    ctx = app.state.ctx
+    if ctx.settings.sims.enabled:
+        from .sims.service import SimService
+        ctx.sims = SimService(lambda: ctx.settings)
+
+
 def build(settings: config.Settings):
     feed = make_feed(settings)
     saved = overlay(settings)   # the lab is built before the app: read what the settings forms saved
     pool = make_pool(saved)
     lab = make_lab(saved, pool)
-    feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk) + ((pool.run,) if pool is not None else ())
+    feeds = ((feed.run, run_live) if feed is not None else ()) + (run_floor, run_fund, run_ceo, run_desk, run_sims) + ((pool.run,) if pool is not None else ())
     if lab is not None and pool is not None:
         feeds += (lab.run,)
     if settings.data_mode != 'store':
@@ -59,6 +72,7 @@ def build(settings: config.Settings):
         app.state.ctx.lab = lab
         _wire_lab(app, lab)
         app.state.ctx.desk = make_desk(app.state.ctx)
+        _wire_sims(app)
         return app
     from .market import ArchiveMarket, FixtureMarket
     from .refresh import Refresher
@@ -75,6 +89,7 @@ def build(settings: config.Settings):
     app.state.ctx.lab = lab
     _wire_lab(app, lab)
     app.state.ctx.desk = make_desk(app.state.ctx)
+    _wire_sims(app)
     if app.state.ctx.desk is not None:
         refresher.already_logged = app.state.ctx.desk.announced
     refresher.on_result = app.state.ctx.publish_refresh

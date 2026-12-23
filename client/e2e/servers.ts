@@ -7,3 +7,5 @@ export const LIVE_URL = 'http://127.0.0.1:8783';
 export const LAB_URL = 'http://127.0.0.1:8784';
 /** The golden fixtures with data of its own, for the tests that save settings (settings.ini). */
 export const SETTINGS_URL = 'http://127.0.0.1:8785';
+/** Simulated funds on the recorded test prices, with costs entered (sims.ini). */
+export const SIMS_URL = 'http://127.0.0.1:8786';

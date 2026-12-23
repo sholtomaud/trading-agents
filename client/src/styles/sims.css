@@ -1,0 +1,67 @@
+/* Shared by the simulations pages. Each component prepends this to its own styles after pool.css, so `:host` scopes
+   it to that component. */
+:host .crumbs {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+:host button,
+:host input,
+:host select {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-raised);
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+:host button {
+  cursor: pointer;
+}
+
+:host button:hover {
+  border-color: var(--muted);
+}
+
+:host button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06121f;
+  font-weight: 650;
+}
+
+:host button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:host .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+}
+
+:host .says {
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+:host .track {
+  height: 6px;
+  min-width: 80px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+:host .track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

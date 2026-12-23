@@ -1,0 +1,44 @@
+:host form {
+  display: grid;
+  gap: 16px;
+}
+
+:host .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 16px 20px;
+}
+
+:host .field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+:host .field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:host .field input,
+:host .field select {
+  width: 100%;
+}
+
+:host .help {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:host .message {
+  color: var(--muted);
+}
+
+:host .message.error {
+  color: var(--down);
+}
+
+:host .batches {
+  margin-top: 12px;
+  overflow-x: auto;
+}

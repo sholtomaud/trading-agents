@@ -24,8 +24,13 @@ from .types import Costs, Window
 FUNDING_LEAD_DAYS = 31     # funding prints from a month before the history start (carry sums them per day)
 
 
+WORLDS: dict[str, Any] = {}     # market 'sim': the synthetic market registered under `root` (sims/engine.py)
+
+
 @functools.lru_cache(maxsize=4)
 def _cache(root: str, market: str, max_bytes: int) -> SymbolCache:
+    if market == 'sim':
+        return WORLDS[root]
     archive = FixtureArchive() if market == 'fixtures' else None
     return SymbolCache(root, archive, max_bytes=max_bytes)
 
