@@ -1187,7 +1187,7 @@ export interface Mover {
   change_24h: number;
   /** USD traded in 24 hours, in the token this price comes from */
   volume: number;
-  /** Streamed now; false for a price read about once a minute */
+  /** Streamed now; false for a price read every minute or two */
   live: boolean;
 }
 

@@ -20,6 +20,7 @@ import { messageHtml } from '../pool-markup.ts';
 import '../owner-answers/owner-answers.ts';
 import '../fund-briefing/fund-briefing.ts';
 import '../live-fund/live-fund.ts';
+import '../market-rail/market-rail.ts';
 import pool from '../../styles/pool.css?raw';
 import ceo from '../../styles/ceo.css?raw';
 import template from './ceo-page.html?raw';

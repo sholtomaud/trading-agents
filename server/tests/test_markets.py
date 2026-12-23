@@ -277,6 +277,16 @@ class Poll(unittest.TestCase):
         self.assertEqual({s.name: s.state for s in m.sources}['CoinGecko'], 'down')
 
 
+    def test_one_refusal_is_not_an_outage(self):
+        now = [NOW]
+        s = MarketService(context(feed='binance'), clock=lambda: now[0])
+        s._polled_at, s._refused = NOW, True
+        state = lambda: {x.name: x.state for x in s.message().sources}['CoinGecko']  # noqa: E731
+        self.assertEqual(state(), 'ok')
+        now[0] = NOW + dt.timedelta(minutes=11)
+        self.assertEqual(state(), 'down')
+
+
 class Serve(unittest.TestCase):
     def test_off_without_a_live_feed(self):
         app = stub_app()

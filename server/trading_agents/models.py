@@ -1120,7 +1120,7 @@ class Mover(Model):
     price: float
     change_24h: float = Field(description='A fraction: 0.01 is 1%')
     volume: float = Field(description='USD traded in 24 hours, in the token this price comes from')
-    live: bool = Field(description='Streamed now; false for a price read about once a minute')
+    live: bool = Field(description='Streamed now; false for a price read every minute or two')
 
 
 class MoverList(Model):

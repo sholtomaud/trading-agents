@@ -14,6 +14,8 @@ router.registerRoute({ path: '/ceo/treasury', component: 'treasury-page' });
 router.registerRoute({ path: '/ceo/runway', component: 'runway-page' });
 router.registerRoute({ path: '/ceo/directives', component: 'directives-page' });
 router.registerRoute({ path: '/ceo/settings', component: 'settings-page' });
+router.registerRoute({ path: '/markets', component: 'markets-page' });
+router.registerRoute({ path: '/markets/:panel', component: 'market-window' });
 router.registerRoute({ path: '/map', component: 'map-page' });
 router.registerRoute({ path: '/floor', component: 'floor-page' });
 router.registerRoute({ path: '/floors/:id', component: 'floor-detail-page' });

@@ -7945,7 +7945,7 @@
           "live": {
             "type": "boolean",
             "title": "Live",
-            "description": "Streamed now; false for a price read about once a minute"
+            "description": "Streamed now; false for a price read every minute or two"
           }
         },
         "type": "object",

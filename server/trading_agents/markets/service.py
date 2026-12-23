@@ -4,7 +4,7 @@ here reaches a mark, a rank or a trade.
 Two keyless sources. Binance's all-market stream carries every pair about once a second, tokenised shares
 included; the feed (feed.py) subscribes to it only while someone is watching, because it is large.
 CoinGecko's public lists fill in the longer changes, more shares and funds, and the crypto sectors; each is
-read about once a minute while someone watches and every few minutes otherwise.
+read every minute or two while someone watches and every few minutes otherwise.
 """
 from __future__ import annotations
 
@@ -22,11 +22,12 @@ log = logging.getLogger(__name__)
 
 INTERVAL = 2.0              # seconds between messages at most
 KEEPALIVE = 15.0            # and at least
-GAP = 15.0                  # seconds between CoinGecko requests while someone watches (4 a minute)
+GAP = 20.0                  # seconds between CoinGecko requests while someone watches (3 a minute)
 IDLE_GAP = 75.0             # and while nobody does
 BACKOFF = (60.0, 600.0)     # after a refusal: from, up to
 LINGER = 60.0               # keep the all-market stream this long after the last viewer leaves
 FUND_SECONDS = 60.0
+POLL_LATE = dt.timedelta(minutes=10)    # one refused request is not an outage; this long without data is
 
 
 class MarketService:
@@ -85,7 +86,7 @@ class MarketService:
             except CG.Refused as e:
                 self._refused, self._dirty = True, True
                 wait = min(BACKOFF[0] * 2 ** refusals, BACKOFF[1])
-                refusals = min(refusals + 1, 8)
+                at, refusals = at + 1, min(refusals + 1, 8)     # the next list, so one is never starved
                 log.warning('market lists: %s; trying again in %.0f s', e, wait)
                 await self.sleep(wait)
                 continue
@@ -120,10 +121,11 @@ class MarketService:
 
     def _sources(self, now: dt.datetime) -> list[dict[str, Any]]:
         live = self._live_at is not None and now - self._live_at <= LIVE_FOR
-        polled = 'down' if self._refused else 'ok' if self._polled_at else 'waiting'
+        recent = self._polled_at is not None and now - self._polled_at <= POLL_LATE
+        polled = 'ok' if recent else 'down' if self._refused or self._polled_at else 'waiting'
         return [dict(name='Binance', state='ok' if live and self.ctx.feed != 'down' else 'down' if self._live_at else 'waiting',
                      at=self._live_at, delay='live'),
-                dict(name='CoinGecko', state=polled, at=self._polled_at, delay='about a minute behind')]
+                dict(name='CoinGecko', state=polled, at=self._polled_at, delay='a minute or two behind')]
 
     def message(self) -> MarketsMessage:
         now, b = self.clock(), self.boards

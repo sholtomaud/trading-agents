@@ -280,6 +280,28 @@ there is no `seq`, nothing to resync, and a slow client gets the newest message 
 - **The feed** subscribes to the symbols strategies hold as they appear, and moves on to Binance's port 443
   and `data-stream.binance.vision` when an endpoint gives no message.
 
+### Market leaderboards: `/ws/markets` (issue #47)
+
+`GET /api/markets` and every message on `/ws/markets` are one `MarketsMessage`, complete each time, sent at most every
+2 s. The CEO page's margins, `/markets` and the pop-out windows (`/markets/{panel}`) show it. Display only: no mark,
+rank, strategy or trade reads it. `[markets] enabled` turns it on (auto: with the Binance feed).
+
+| Field | Notes |
+| --- | --- |
+| `movers` | Ten gainers and ten losers each for shares and funds, and for crypto, over 24 hours. Left out: geared funds, stablecoins, wrapped coins, and anything trading under $50,000 (shares) or $1m (crypto) a day |
+| `sectors` | Shares: the plain average of each GICS sector's priced shares, with how many rise. Crypto: the change in a CoinGecko category's market value |
+| `regions` | One index fund for each region |
+| `funds` | Our fund (paper, to its last daily mark), index funds, sector funds, bonds and commodities, blue chips; `vs_sp500_30d` is the 30-day change less SPY's |
+| `pulse` | How many shares and coins rise, and the usual gauges |
+| `sources` | Each source's state. `live` on a row is true while its price is streamed |
+
+- **Shares are priced by tokens.** Binance's bStocks (streamed, `!miniTicker@arr`) and the tokens CoinGecko lists follow
+  the listed share and trade around the clock. They are not exchange quotes, and the change is over 24 hours, not since
+  the last close. The screens say so. Which token follows which share is in `markets/directory.py`.
+- **No keys.** The all-market stream is subscribed to only while a panel is open. CoinGecko's four lists are read one at
+  a time, 20 s apart while someone watches and 75 s otherwise, and back off from 1 to 10 minutes when refused.
+- **Nothing is made up.** No fresh price, no row.
+
 ## Example
 
 `fixtures/golden/forward_*.json` are real `velez-run/v1` documents for all three trials as of 2026-12-15.
