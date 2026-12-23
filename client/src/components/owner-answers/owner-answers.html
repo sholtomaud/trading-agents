@@ -1,0 +1,23 @@
+<section class="owner" aria-labelledby="owner-title">
+  <h2 class="owner-title" id="owner-title">Your money</h2>
+  <p class="owner-at" data-testid="owner-at"></p>
+  <div class="owner-body" data-testid="owner"></div>
+  <details class="owner-flows">
+    <summary>Put money in or take it out</summary>
+    <p class="lead">
+      Counts from today (UTC) as fund cash, outside the floors. It is never trading income and never changes a past day.
+    </p>
+    <form class="flow-form" novalidate>
+      <fieldset>
+        <legend>Direction</legend>
+        <label><input type="radio" name="kind" value="in" checked /> Put in</label>
+        <label><input type="radio" name="kind" value="out" /> Take out</label>
+      </fieldset>
+      <label>Amount (USD) <input name="amount" inputmode="decimal" autocomplete="off" required /></label>
+      <label>Note <input name="note" autocomplete="off" maxlength="200" /></label>
+      <button type="submit">Record</button>
+      <p class="flow-message" role="status"></p>
+    </form>
+    <div class="flows" data-testid="flows"></div>
+  </details>
+</section>

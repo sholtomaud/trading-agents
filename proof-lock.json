@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "11a5271bb6888707ce460c0de328c57a8ef12ed8f7daa53899841a6863aa70a7ca6facd17d045df010dd937c181e921f",
+  "rootDigest": "e5e7812c52ebbb68eb71da9c81e2dfe4e7785cb0b4bd305a5623f3d0a51bb62b57cc9803245d797360e165e8635c9ae2",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -123,6 +123,11 @@
       "path": "client/e2e/map.spec.ts",
       "zone": "tests",
       "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
+    },
+    {
+      "path": "client/e2e/owner.spec.ts",
+      "zone": "tests",
+      "digest": "ad9d47597fc67bcabf0c6e7bc68e5f8f1be3316bd0e450490db9c9fe5e906a75f985f507064f8818b293d9e213ecee1e"
     },
     {
       "path": "client/e2e/page-context.spec.ts",
@@ -353,6 +358,11 @@
       "path": "client/tests/nav.test.ts",
       "zone": "tests",
       "digest": "08a2caf2814f0eecc633f8a2e2dfa78c171994f21a7e18c0811b4dd64f217f20268d797e823e6d1d184f933507e5ba12"
+    },
+    {
+      "path": "client/tests/owner-view.test.ts",
+      "zone": "tests",
+      "digest": "3c1810901588827c98854d5398f693fc3089507a202a2a3a0cab2a401600541c6e3e1df1d7742e8b6fce55ac5b9a8637"
     },
     {
       "path": "client/tests/page-context-publisher.test.ts",
@@ -898,6 +908,16 @@
       "path": "server/tests/test_money_text.py",
       "zone": "tests",
       "digest": "c93f7e3cae54c107b22b99a1fa653d216e83104ed40b09cb112dc316f007dc471403edb6084a9a87adfd5021a9e0ab06"
+    },
+    {
+      "path": "server/tests/test_owner_money.py",
+      "zone": "tests",
+      "digest": "a0b7cd0f7af91ff32b3882e25f084fa376e25daa263c5e3e8bb1d23a6e86e5716825f7761f0de8f433adc81d150d046f"
+    },
+    {
+      "path": "server/tests/test_owner.py",
+      "zone": "tests",
+      "digest": "1b6b9cbf342b83d2a381b369a9c6c299050b83f36febdc7d43484e681d9f1705a275323179f817b5093d3ce434d10a0d"
     },
     {
       "path": "server/tests/test_refresh_visible.py",

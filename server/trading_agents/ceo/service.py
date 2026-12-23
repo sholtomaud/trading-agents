@@ -28,6 +28,8 @@ from typing import Any, Callable
 from . import directives as D
 from . import glossary as G
 from . import headline as H
+from . import owner as O
+from .. import fund as B
 from . import runway as R
 from . import treasury as TR
 from .store import CeoStore
@@ -203,7 +205,8 @@ class CeoService:
         form = getattr(self.ctx, 'form', None)
         return TR.build(book.fund_equity(), capital=capital, costs=self.settings.costs, charges=charges,
                         schedule=[(d, s.costs) for d, s in form.steps] if form is not None else None,
-                        reserve_months=self.reserve_months(), fees=self._fees(book), now=self.clock())
+                        reserve_months=self.reserve_months(), fees=self._fees(book), now=self.clock(),
+                        flows=self.store.flows() if self._opened() else [])
 
     def treasury(self) -> dict:
         with self._lock:
@@ -392,6 +395,41 @@ class CeoService:
             if not self._opened():
                 return dict(directives=[], breaches=[])
             return dict(directives=D.listing(self.store, self.clock()), breaches=D.breaches(self.store))
+
+    # -- the owner's money
+
+    def add_flow(self, usd: float, note: str) -> dict:
+        """Record money the owner puts in (+) or takes out (-). It counts from today (UTC), as fund cash."""
+        if abs(usd) < 0.01:
+            raise ValueError('usd: give an amount to put in (positive) or take out (negative)')
+        with self._lock:
+            now = self.clock()
+            if usd < 0:
+                nav = self.calc().nav
+                if nav + usd < 0:
+                    raise ValueError(f'usd: the fund has {H._usd(nav)}, so {H._usd(-usd)} cannot be taken out')
+            f = self.store.add_flow(now, usd, note.strip())
+            what = f'put {H._usd(usd)} into' if usd > 0 else f'took {H._usd(-usd)} out of'
+            self._event('owner_capital', f'The owner {what} the fund' + (f': {f["note"]}.' if f['note'] else '.'), now)
+            self.maybe_forecast(force=True)
+            return f
+
+    def owner(self) -> dict:
+        with self._lock:
+            now = self.clock()
+            book = self._book()
+            t = self.calc()
+            self.maybe_forecast(t)
+            doc = t.api()
+            desk = getattr(self.ctx, 'desk', None)
+            m = O.Money(start=book.start, floors={B.FLOOR_NAMES[f]: fl.capital for f, fl in book.floors.items()},
+                        nav=t.nav, as_of=t.as_of, costs_monthly=t.costs_monthly,
+                        salary_monthly=self.settings.costs.salary_monthly, reserve_months=t.reserve_months,
+                        income_monthly=doc['income_30d'], owner_in=t.owner_in, owner_out=t.owner_out,
+                        forecast=self.latest_forecast(), p_safe=self.settings.ceo.p_close_12m_warn,
+                        desk=desk.states() if desk is not None else None)
+            flows = sorted(self.store.flows() if self._opened() else [], key=lambda f: (f['ts'], f['id']), reverse=True)
+            return dict(as_of=t.as_of, at=now, answers=O.answers(m, now), flows=flows)
 
     def issue(self, body: Any) -> dict:
         with self._lock:

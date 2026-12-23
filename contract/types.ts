@@ -136,6 +136,23 @@ export interface Candidate {
   [key: string]: unknown;
 }
 
+export interface CapitalFlow {
+  /** Positive puts money in, negative takes it out */
+  usd: number;
+  /** The owner's own words */
+  note: string;
+  id: number;
+  ts: string;
+}
+
+/** POST /api/capital: money the owner puts into the fund (positive) or takes out (negative). It counts from the UTC day it is recorded, as fund cash outside the floors, and is never trading income. */
+export interface CapitalFlowIn {
+  /** Positive puts money in, negative takes it out */
+  usd: number;
+  /** The owner's own words */
+  note?: string;
+}
+
 export interface CashFlowPoint {
   date: string;
   /** Trading income that day, USD (paper) */
@@ -325,7 +342,7 @@ export interface DirectiveState {
 export interface Event {
   seq: number;
   ts: string;
-  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call" | "settings_changed";
+  kind: "trial_started" | "day_closed" | "position_opened" | "position_closed" | "data_late" | "funding_published" | "halted" | "resumed" | "error" | "risk_breach" | "risk_cleared" | "alert_raised" | "alert_cleared" | "directive_breach" | "directive_cleared" | "strategy_joined" | "strategy_ranked" | "strategy_probation" | "strategy_retired" | "rebalanced" | "capital_split" | "gate_tuned" | "risk_call" | "settings_changed" | "owner_capital";
   trial_id: string | null;
   message: string;
 }
@@ -1118,6 +1135,30 @@ export interface MarkMessage {
   ts: string;
   type: "mark";
   data: MarkData;
+}
+
+/** GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the owner's salary and owner money in the simulation exactly as it would in production. */
+export interface Owner {
+  /** The latest daily mark the money answers use */
+  as_of: string | null;
+  /** When these answers were computed */
+  at: string;
+  answers: OwnerAnswer[];
+  /** Money the owner put in or took out, newest first */
+  flows: CapitalFlow[];
+}
+
+export interface OwnerAnswer {
+  key: "start" | "worth" | "add" | "salary" | "trading";
+  question: string;
+  /** The answer in a few words, e.g. "Yes: about $2,000 by Mar 22, 2027" */
+  answer: string;
+  /** Why, in a sentence or two, from the fund's own money and costs */
+  why: string;
+  status: "ok" | "warn" | "info" | "unknown";
+  /** Where to see the detail or change the setting */
+  link: string | null;
+  link_text: string | null;
 }
 
 /** What a page shows, for an LLM: published in the page as <script type="application/json" id="page-context"> and sent with each assistant question. */

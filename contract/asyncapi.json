@@ -544,7 +544,8 @@
               "capital_split",
               "gate_tuned",
               "risk_call",
-              "settings_changed"
+              "settings_changed",
+              "owner_capital"
             ],
             "title": "Kind",
             "type": "string"
