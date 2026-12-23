@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS meter (
 CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY AUTOINCREMENT, saved_at TEXT NOT NULL, grp TEXT NOT NULL, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS capital_flows (id INTEGER PRIMARY KEY, ts TEXT NOT NULL, usd REAL NOT NULL, note TEXT NOT NULL);
 """
 
 
@@ -128,3 +129,17 @@ class CeoStore:
 
     def set_meta(self, key: str, value: str) -> None:
         self.execute('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', (key, value))
+
+    def add_flow(self, ts: dt.datetime, usd: float, note: str) -> dict:
+        """Money the owner put in (+) or took out (-). Rows are only ever added."""
+        c = self.execute('INSERT INTO capital_flows (ts, usd, note) VALUES (?, ?, ?)', (iso(ts), float(usd), note))
+        return self.flows_by_id(c.lastrowid)
+
+    def flows_by_id(self, fid: int) -> dict:
+        r = self.rows('SELECT * FROM capital_flows WHERE id = ?', (fid,))[0]
+        return dict(id=r['id'], ts=parse_ts(r['ts']), usd=r['usd'], note=r['note'])
+
+    def flows(self) -> list[dict]:
+        """Oldest first."""
+        return [dict(id=r['id'], ts=parse_ts(r['ts']), usd=r['usd'], note=r['note'])
+                for r in self.rows('SELECT * FROM capital_flows ORDER BY ts, id')]

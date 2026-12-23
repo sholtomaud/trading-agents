@@ -18,7 +18,7 @@ from . import livefeed as LV
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
-from .models import (AssistantReply, AssistantRequest, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
+from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
@@ -354,6 +354,21 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     @app.get('/api/alerts', response_model=list[Alert], tags=['ceo'])
     def get_alerts(open_only: bool = False, limit: int = Query(100, ge=1, le=500)) -> list[Alert]:
         return [Alert.model_validate(a) for a in ceo_or_503().alerts(open_only=open_only, limit=limit)]
+
+    @app.get('/api/owner', response_model=Owner, tags=['ceo'])
+    def get_owner() -> Owner:
+        """The owner's questions about the fund's money, answered now: what it started with, what it is worth,
+        whether to put more in (how much, by when), whether it can pay the owner's salary, and whether it is trading."""
+        return Owner.model_validate(ceo_or_503().owner())
+
+    @app.post('/api/capital', response_model=CapitalFlow, status_code=201, tags=['ceo'])
+    def post_capital(body: CapitalFlowIn) -> CapitalFlow:
+        """Record money the owner puts into the fund (positive) or takes out (negative), from today (UTC). It is
+        fund cash outside the floors, never trading income, and it never changes a past day."""
+        try:
+            return CapitalFlow.model_validate(ceo_or_503().add_flow(body.usd, body.note))
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
 
     @app.get('/api/directives', response_model=DirectiveState, tags=['ceo'])
     def get_directives() -> DirectiveState:

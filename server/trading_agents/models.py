@@ -18,7 +18,7 @@ EventKind = Literal['trial_started', 'day_closed', 'position_opened', 'position_
                     'funding_published', 'halted', 'resumed', 'error', 'risk_breach', 'risk_cleared',
                     'alert_raised', 'alert_cleared', 'directive_breach', 'directive_cleared',
                     'strategy_joined', 'strategy_ranked', 'strategy_probation', 'strategy_retired', 'rebalanced',
-                    'capital_split', 'gate_tuned', 'risk_call', 'settings_changed']
+                    'capital_split', 'gate_tuned', 'risk_call', 'settings_changed', 'owner_capital']
 FeedState = Literal['ok', 'lagging', 'down']
 
 
@@ -1171,6 +1171,37 @@ class Indicator(Model):
     paper: bool = Field(description='True when the number rests on paper trading income')
     glossary: str = Field(description='Key of its glossary entry')
     link: str = Field(description='The page to drill into')
+
+
+class OwnerAnswer(Model):
+    key: Literal['start', 'worth', 'add', 'salary', 'trading']
+    question: str
+    answer: str = Field(description='The answer in a few words, e.g. "Yes: about $2,000 by Mar 22, 2027"')
+    why: str = Field(description='Why, in a sentence or two, from the fund\'s own money and costs')
+    status: Literal['ok', 'warn', 'info', 'unknown']
+    link: str | None = Field(description='Where to see the detail or change the setting')
+    link_text: str | None
+
+
+class Owner(Model):
+    """GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the
+    owner's salary and owner money in the simulation exactly as it would in production."""
+    as_of: dt.date | None = Field(description='The latest daily mark the money answers use')
+    at: dt.datetime = Field(description='When these answers were computed')
+    answers: list[OwnerAnswer]
+    flows: list['CapitalFlow'] = Field(description='Money the owner put in or took out, newest first')
+
+
+class CapitalFlowIn(Model):
+    """POST /api/capital: money the owner puts into the fund (positive) or takes out (negative). It counts from
+    the UTC day it is recorded, as fund cash outside the floors, and is never trading income."""
+    usd: float = Field(description='Positive puts money in, negative takes it out')
+    note: str = Field('', description='The owner\'s own words')
+
+
+class CapitalFlow(CapitalFlowIn):
+    id: int
+    ts: dt.datetime
 
 
 class Alert(Model):

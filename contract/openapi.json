@@ -1355,6 +1355,70 @@
         }
       }
     },
+    "/api/owner": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Owner",
+        "description": "The owner's questions about the fund's money, answered now: what it started with, what it is worth,\nwhether to put more in (how much, by when), whether it can pay the owner's salary, and whether it is trading.",
+        "operationId": "get_owner_api_owner_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Owner"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capital": {
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Post Capital",
+        "description": "Record money the owner puts into the fund (positive) or takes out (negative), from today (UTC). It is\nfund cash outside the floors, never trading income, and it never changes a past day.",
+        "operationId": "post_capital_api_capital_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapitalFlowIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalFlow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/directives": {
       "get": {
         "tags": [
@@ -2465,6 +2529,59 @@
         "title": "Candidate",
         "description": "A frozen candidate definition as stored in velez-agent, without its genome."
       },
+      "CapitalFlow": {
+        "properties": {
+          "usd": {
+            "type": "number",
+            "title": "Usd",
+            "description": "Positive puts money in, negative takes it out"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "The owner's own words",
+            "default": ""
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usd",
+          "note",
+          "id",
+          "ts"
+        ],
+        "title": "CapitalFlow"
+      },
+      "CapitalFlowIn": {
+        "properties": {
+          "usd": {
+            "type": "number",
+            "title": "Usd",
+            "description": "Positive puts money in, negative takes it out"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "The owner's own words",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "usd"
+        ],
+        "title": "CapitalFlowIn",
+        "description": "POST /api/capital: money the owner puts into the fund (positive) or takes out (negative). It counts from\nthe UTC day it is recorded, as fund cash outside the floors, and is never trading income."
+      },
       "CashFlowPoint": {
         "properties": {
           "date": {
@@ -3471,7 +3588,8 @@
               "capital_split",
               "gate_tuned",
               "risk_call",
-              "settings_changed"
+              "settings_changed",
+              "owner_capital"
             ],
             "title": "Kind"
           },
@@ -7421,6 +7539,126 @@
         ],
         "title": "MarkMessage",
         "type": "object"
+      },
+      "Owner": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The latest daily mark the money answers use"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "When these answers were computed"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/OwnerAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/CapitalFlow"
+            },
+            "type": "array",
+            "title": "Flows",
+            "description": "Money the owner put in or took out, newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "at",
+          "answers",
+          "flows"
+        ],
+        "title": "Owner",
+        "description": "GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the\nowner's salary and owner money in the simulation exactly as it would in production."
+      },
+      "OwnerAnswer": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "start",
+              "worth",
+              "add",
+              "salary",
+              "trading"
+            ],
+            "title": "Key"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "description": "The answer in a few words, e.g. \"Yes: about $2,000 by Mar 22, 2027\""
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "Why, in a sentence or two, from the fund's own money and costs"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "info",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "Where to see the detail or change the setting"
+          },
+          "link_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "question",
+          "answer",
+          "why",
+          "status",
+          "link",
+          "link_text"
+        ],
+        "title": "OwnerAnswer"
       },
       "PageContext": {
         "properties": {
