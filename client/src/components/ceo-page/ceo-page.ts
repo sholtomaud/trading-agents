@@ -17,6 +17,7 @@ import { glossaryAttrs } from '../../services/glossary.ts';
 import { rankFloors } from '../../services/pool-view.ts';
 import { settingsLinks } from '../../services/settings-form.ts';
 import { messageHtml } from '../pool-markup.ts';
+import '../owner-answers/owner-answers.ts';
 import '../fund-briefing/fund-briefing.ts';
 import '../live-fund/live-fund.ts';
 import pool from '../../styles/pool.css?raw';

@@ -3,6 +3,9 @@
  * page's base URL; `fetch` is injectable so this runs under `node --test`.
  */
 import type {
+  CapitalFlow,
+  CapitalFlowIn,
+  Owner,
   Alert,
   AssistantReply,
   AssistantRequest,
@@ -250,6 +253,16 @@ export class Api {
     } catch {
       return { state: 'offline' };
     }
+  }
+
+  /** The owner's money questions, answered now. */
+  owner(): Promise<Loaded<Owner>> {
+    return this.load<Owner>('api/owner');
+  }
+
+  /** Records money the owner puts in (positive) or takes out (negative), from today. */
+  addCapital(body: CapitalFlowIn): Promise<Sent<CapitalFlow>> {
+    return this.send<CapitalFlow>('api/capital', body);
   }
 
   /** The CEO's five numbers and the alerts open now. */
