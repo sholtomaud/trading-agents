@@ -192,6 +192,8 @@ export interface DeskDetail {
   equity: number | null;
   legs: DeskLeg[];
   trade_count: number;
+  /** While it holds nothing: what would open a trade */
+  waiting_for?: string | null;
   /** False on recorded data */
   live: boolean;
   /** Newest first */
@@ -240,6 +242,8 @@ export interface DeskStrategy {
   equity: number | null;
   legs: DeskLeg[];
   trade_count: number;
+  /** While it holds nothing: what would open a trade */
+  waiting_for?: string | null;
 }
 
 export interface DeskTrade {
@@ -1037,6 +1041,27 @@ export interface LiveFund {
   flat: number;
   /** Strategies whose open positions are not known */
   unknown: number;
+  /** Strategies holding nothing, the fund's largest holdings first, capped */
+  idle?: LiveIdle[];
+  /** Trades opened or closed on the live desk since the last daily mark */
+  trades?: number;
+}
+
+/** A strategy holding nothing now: in cash until its own rules open a trade. */
+export interface LiveIdle {
+  id: string;
+  name: string;
+  floor: "directional" | "market_neutral";
+  /** What the fund's traders have in it, USD */
+  fund_dollars: number;
+  /** The fund's gain on trades it closed since the last daily mark, USD */
+  fund_pnl: number;
+  /** Trades it opened or closed since the last daily mark */
+  trades: number;
+  /** What would open a trade; null when its method names nothing */
+  waiting_for: string | null;
+  /** Null without the live desk */
+  next_decision_at: string | null;
 }
 
 /** Every message on /ws/live. Each one is complete, so there is no sequence number and nothing to resync. */

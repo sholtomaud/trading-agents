@@ -3,7 +3,7 @@
  * holds and its latest paper trades. Official marks and ranks stay with the daily replay.
  */
 import type { DeskDetail } from '../../../contract/types.ts';
-import { formatEventTime, money, trend, type Trend } from './format.ts';
+import { formatEventTime, money, sentence, trend, type Trend } from './format.ts';
 
 const TRADES_SHOWN = 10;
 
@@ -34,7 +34,7 @@ export function deskFacts(d: DeskDetail): DeskFact[] {
     { label: 'Last decision', value: at(d.last_decision_at) },
     { label: 'Next decision', value: d.live ? at(d.next_decision_at) : '—' },
     { label: 'Paper book now', value: money(d.equity, { decimals: 2 }) },
-    { label: 'Position', value: d.status === 'waiting' ? '—' : held.join(' · ') || 'None: it is in cash' },
+    { label: 'Position', value: d.status === 'waiting' ? '—' : held.join(' · ') || `None: it is in cash${d.waiting_for ? `. ${sentence(d.waiting_for)}` : ''}` },
   ];
 }
 
