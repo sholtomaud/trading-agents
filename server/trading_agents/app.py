@@ -18,7 +18,7 @@ from . import livefeed as LV
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
-from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
+from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Overnight, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
@@ -360,6 +360,13 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         """The owner's questions about the fund's money, answered now: what it started with, what it is worth,
         whether to put more in (how much, by when), whether it can pay the owner's salary, and whether it is trading."""
         return Owner.model_validate(ceo_or_503().owner())
+
+    @app.get('/api/overnight', response_model=Overnight, tags=['ceo'])
+    def get_overnight() -> Overnight:
+        """Can the CEO go to sleep? One verdict, the checks behind it (where it runs, prices, strategies, the loss
+        limit, money, alerts), the worst plausible night, the last 12 hours, and the fund's value against BTC and its
+        fall from peak."""
+        return Overnight.model_validate(ceo_or_503().overnight())
 
     @app.post('/api/capital', response_model=CapitalFlow, status_code=201, tags=['ceo'])
     def post_capital(body: CapitalFlowIn) -> CapitalFlow:

@@ -1,0 +1,144 @@
+:host {
+  display: block;
+  margin-bottom: 24px;
+}
+
+:host[hidden] {
+  display: none;
+}
+
+:host .night {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+:host .night-title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+:host .night-verdict {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+:host .night-verdict[data-status='ok'] {
+  border-left-color: var(--up);
+}
+
+:host .night-verdict[data-status='warn'] {
+  border-left-color: var(--warn);
+}
+
+:host .night-verdict[data-status='bad'] {
+  border-left-color: var(--down);
+}
+
+:host .night-more {
+  margin: 4px 0 0 13px;
+  color: var(--muted);
+}
+
+:host .night-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+:host figure {
+  margin: 0;
+  min-width: 0;
+}
+
+:host figcaption {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+:host .night-detail {
+  margin-top: 14px;
+}
+
+:host .night-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:host .night-detail h3 {
+  margin: 14px 0 4px;
+  font-size: 15px;
+}
+
+:host .night-checks {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+:host .night-check {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+}
+
+:host .night-check[data-status='ok'] {
+  border-left-color: var(--up);
+}
+
+:host .night-check[data-status='warn'] {
+  border-left-color: var(--warn);
+}
+
+:host .night-check[data-status='bad'] {
+  border-left-color: var(--down);
+}
+
+:host .night-check dt {
+  font-weight: 600;
+}
+
+:host .night-check dd,
+:host .night-worst p,
+:host .night-recap p {
+  margin: 0;
+  max-width: 80ch;
+  line-height: 1.5;
+}
+
+:host .night-worst p + p {
+  margin-top: 4px;
+}
+
+:host .night-events {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+:host .muted {
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  :host .night-charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  :host .night-check {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

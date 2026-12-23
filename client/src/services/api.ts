@@ -5,6 +5,7 @@
 import type {
   CapitalFlow,
   CapitalFlowIn,
+  Overnight,
   Owner,
   Alert,
   AssistantReply,
@@ -253,6 +254,11 @@ export class Api {
     } catch {
       return { state: 'offline' };
     }
+  }
+
+  /** Can the CEO go to sleep? The verdict, its checks, the worst night and the last 12 hours. */
+  overnight(): Promise<Loaded<Overnight>> {
+    return this.load<Overnight>('api/overnight');
   }
 
   /** The owner's money questions, answered now. */
