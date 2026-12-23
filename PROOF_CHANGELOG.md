@@ -210,3 +210,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Seals the CEO and Home briefing tests (test_briefing.py, test_headline_plain.py, briefing-view.test.ts, briefing.spec.ts) on top of PR 38. No existing test changed; CEO and Home screenshot baselines were re-recorded because both pages open with the briefing.
 - **Previous Attestation:** `377a750e26fb95628e61a3804926222b70875d9f08a6225f4577c269796498ea06915f480d2dfdd91e01ccfb4fb44404`
 - **Attestation SHA-384:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
+
+## 2026-12-23T01:32:19Z — `c8882d6` (PASS)
+
+- **Commit:** `c8882d6`
+- **Timestamp:** `2026-12-23T01:32:19Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `24eab3ad37f6a783c6366239e4ed34dec426c1bb868bd8c1c92abf1a463eae9a150f62e85e5aca481514f74a4d1a01b4`
+- **Verdict:** `PASS`
+- **Summary:** Adds tests for the minute-bar strategy families, the minute rooms and their labels. No existing test changed.
+- **Previous Attestation:** `f367b61e78182b9570596de867a217bdaf20543c7f2a873493051df53b6f35ce06a18659277b0030727c66c56d482051`
+- **Attestation SHA-384:** `d317a2ec7364a6d7e9f9825510841aa1b41d38d44fbc5b911bcd93c5fa0e75410c6b5bfc40d96e2cee3b554a3f6045e3`

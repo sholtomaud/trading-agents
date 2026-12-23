@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "4c6b11041fba9a2439bca61ffaabd9e515378d218468d4e2e5dd41eb06a3db02243142a14ed91e51a04880f2e68b6e59",
+  "rootDigest": "24eab3ad37f6a783c6366239e4ed34dec426c1bb868bd8c1c92abf1a463eae9a150f62e85e5aca481514f74a4d1a01b4",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -272,7 +272,7 @@
     {
       "path": "client/tests/family-labels.test.ts",
       "zone": "tests",
-      "digest": "4afa7b0e8d23038fa435283c2a90ccb80d1083273258fa0c8cc25dab076b2d0b797095b928a97404c9debc5c9b24525f"
+      "digest": "3c7c45ca85cbd41b8139b51b42c75ddde98bfc745d62b33d11bd2d7ceb555865b9cc390397f5f14463916a5682fbb89c"
     },
     {
       "path": "client/tests/floor-risk-time.test.ts",
@@ -745,6 +745,11 @@
       "digest": "74e9e79e104598228a2eccf08bb14eab2c3bf360cbda38c044935f8fea77cd9457725103936f2c63da6d6daed973d02b"
     },
     {
+      "path": "server/tests/test_lab_methods_intraday.py",
+      "zone": "tests",
+      "digest": "748a3327cf97b3415fdb03a189eeec39cef403b454add85c3ba4ece1ab0c8cc6364d1d8114c332ea997c0ab2e3fd0e25"
+    },
+    {
       "path": "server/tests/test_lab_methods_neuro.py",
       "zone": "tests",
       "digest": "0ede0d46a1891da5f6dfc10cd52ce88e68035748599643fbaca8333236af4688a1c72222245a6c946fe349dd97df11e3"
@@ -763,6 +768,11 @@
       "path": "server/tests/test_lab_metrics.py",
       "zone": "tests",
       "digest": "db638f30a60a453fa15c32c13df4fa5eaad9f33890dd299415f900d65cea9a153bc7afde41498f42562cdc08db67d251"
+    },
+    {
+      "path": "server/tests/test_lab_minute_rooms.py",
+      "zone": "tests",
+      "digest": "65ecc1c32211aa46874eb32ba39c5e65a6eca2496d497e0c7ff32a571d6c10de31121ba733d3327df0c970b1d59be388"
     },
     {
       "path": "server/tests/test_lab_pool_rooms.py",
