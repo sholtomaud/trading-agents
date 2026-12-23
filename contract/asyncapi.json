@@ -43,6 +43,14 @@
           "$ref": "#/components/messages/live"
         }
       }
+    },
+    "markets": {
+      "address": "/ws/markets",
+      "messages": {
+        "markets": {
+          "$ref": "#/components/messages/markets"
+        }
+      }
     }
   },
   "operations": {
@@ -86,6 +94,17 @@
       "messages": [
         {
           "$ref": "#/channels/live/messages/live"
+        }
+      ]
+    },
+    "receiveMarkets": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/markets"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/markets/messages/markets"
         }
       ]
     }
@@ -163,6 +182,15 @@
         "contentType": "application/json",
         "payload": {
           "$ref": "#/components/schemas/LiveMessage"
+        }
+      },
+      "markets": {
+        "name": "markets",
+        "title": "MarketsMessage",
+        "summary": "GET /api/markets and every message on /ws/markets: the leaderboards, complete each time. Display only.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/MarketsMessage"
         }
       }
     },
@@ -1020,6 +1048,119 @@
         "title": "FloorTotals",
         "type": "object"
       },
+      "FundRow": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "live": {
+            "title": "Live",
+            "type": "boolean"
+          },
+          "paper": {
+            "description": "Our own fund: paper results to `as_of`",
+            "title": "Paper",
+            "type": "boolean"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "change_24h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 24H"
+          },
+          "change_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 7D"
+          },
+          "change_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 30D"
+          },
+          "change_1y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1Y"
+          },
+          "vs_sp500_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "30-day change less the S&P 500 fund's",
+            "title": "Vs Sp500 30D"
+          }
+        },
+        "required": [
+          "group",
+          "symbol",
+          "name",
+          "price",
+          "live",
+          "paper",
+          "as_of",
+          "change_24h",
+          "change_7d",
+          "change_30d",
+          "change_1y",
+          "vs_sp500_30d"
+        ],
+        "title": "FundRow",
+        "type": "object"
+      },
       "HeartbeatData": {
         "properties": {},
         "title": "HeartbeatData",
@@ -1676,6 +1817,221 @@
         "title": "MarkMessage",
         "type": "object"
       },
+      "MarketSource": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "ok",
+              "down"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it last gave data",
+            "title": "At"
+          },
+          "delay": {
+            "description": "How far behind the market its prices are, in words",
+            "title": "Delay",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "at",
+          "delay"
+        ],
+        "title": "MarketSource",
+        "type": "object"
+      },
+      "MarketsMessage": {
+        "description": "GET /api/markets and every message on /ws/markets: the leaderboards, complete each time. Display only.",
+        "properties": {
+          "v": {
+            "const": 0,
+            "default": 0,
+            "title": "V",
+            "type": "integer"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "False when [markets] is off: every list is then empty",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MarketSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "movers": {
+            "$ref": "#/components/schemas/Movers"
+          },
+          "sectors": {
+            "$ref": "#/components/schemas/Sectors"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionRow"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/FundRow"
+            },
+            "title": "Funds",
+            "type": "array"
+          },
+          "pulse": {
+            "items": {
+              "$ref": "#/components/schemas/PulseRow"
+            },
+            "title": "Pulse",
+            "type": "array"
+          }
+        },
+        "required": [
+          "v",
+          "ts",
+          "enabled",
+          "sources",
+          "movers",
+          "sectors",
+          "regions",
+          "funds",
+          "pulse"
+        ],
+        "title": "MarketsMessage",
+        "type": "object"
+      },
+      "Mover": {
+        "properties": {
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "stock",
+              "etf",
+              "crypto"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "change_24h": {
+            "description": "A fraction: 0.01 is 1%",
+            "title": "Change 24H",
+            "type": "number"
+          },
+          "volume": {
+            "description": "USD traded in 24 hours, in the token this price comes from",
+            "title": "Volume",
+            "type": "number"
+          },
+          "live": {
+            "description": "Streamed now; false for a price read about once a minute",
+            "title": "Live",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "kind",
+          "sector",
+          "price",
+          "change_24h",
+          "volume",
+          "live"
+        ],
+        "title": "Mover",
+        "type": "object"
+      },
+      "MoverList": {
+        "properties": {
+          "gainers": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "title": "Gainers",
+            "type": "array"
+          },
+          "losers": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "title": "Losers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gainers",
+          "losers"
+        ],
+        "title": "MoverList",
+        "type": "object"
+      },
+      "Movers": {
+        "properties": {
+          "stocks": {
+            "$ref": "#/components/schemas/MoverList",
+            "description": "Shares and funds, priced by the tokens that follow them"
+          },
+          "crypto": {
+            "$ref": "#/components/schemas/MoverList"
+          }
+        },
+        "required": [
+          "stocks",
+          "crypto"
+        ],
+        "title": "Movers",
+        "type": "object"
+      },
       "PriceData": {
         "properties": {
           "symbol": {
@@ -1737,6 +2093,96 @@
         "title": "PriceMessage",
         "type": "object"
       },
+      "PulseRow": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "change_24h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 24H"
+          },
+          "up": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Up"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "change_24h",
+          "up",
+          "count"
+        ],
+        "title": "PulseRow",
+        "type": "object"
+      },
+      "RegionRow": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "fund": {
+            "description": "The index fund the region is read from",
+            "title": "Fund",
+            "type": "string"
+          },
+          "change_24h": {
+            "title": "Change 24H",
+            "type": "number"
+          },
+          "change_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 30D"
+          }
+        },
+        "required": [
+          "name",
+          "fund",
+          "change_24h",
+          "change_30d"
+        ],
+        "title": "RegionRow",
+        "type": "object"
+      },
       "RiskLimits": {
         "properties": {
           "max_gross_leverage": {
@@ -1761,6 +2207,110 @@
           "max_floor_drawdown"
         ],
         "title": "RiskLimits",
+        "type": "object"
+      },
+      "SectorRow": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "change_24h": {
+            "description": "Shares: the plain average of the sector. Crypto: its market value",
+            "title": "Change 24H",
+            "type": "number"
+          },
+          "change_30d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 30D"
+          },
+          "up": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shares rising, of `count`",
+            "title": "Up"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst"
+          }
+        },
+        "required": [
+          "name",
+          "change_24h",
+          "change_30d",
+          "up",
+          "count",
+          "best",
+          "worst"
+        ],
+        "title": "SectorRow",
+        "type": "object"
+      },
+      "Sectors": {
+        "properties": {
+          "stocks": {
+            "items": {
+              "$ref": "#/components/schemas/SectorRow"
+            },
+            "title": "Stocks",
+            "type": "array"
+          },
+          "crypto": {
+            "items": {
+              "$ref": "#/components/schemas/SectorRow"
+            },
+            "title": "Crypto",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stocks",
+          "crypto"
+        ],
+        "title": "Sectors",
         "type": "object"
       },
       "SnapshotData": {

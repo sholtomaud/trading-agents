@@ -20,7 +20,7 @@ from . import trials as T
 from .config import Settings
 from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
-                     LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, PoolStats, RiskLimits, Status, Strategy,
+                     LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, MarketsMessage, PoolStats, RiskLimits, Status, Strategy,
                      StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
 from .stream import Hub, utcnow
@@ -44,6 +44,7 @@ class Context:
     ticker: Any = None # the header ticker's latest prices
     desk: Any = None   # live.desk.Desk when [desk] is on (set by __main__.build): strategies trading live
     live: Any = None   # livefeed.LiveService: /ws/live, set by create_app
+    markets: Any = None  # markets.service.MarketService: the market leaderboards, set by create_app
     ceo: Any = None    # treasury, runway, headline, alerts, directives (docs/ceo-plan.md)
     form: Any = None   # settings_form.SettingsForm: the settings the owner changes in the app
     assistant: Any = None  # the assistant panel's server side (docs/ceo-plan.md, work package 23)
@@ -91,6 +92,8 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     ctx.live = LV.LiveService(ctx, feed_kind=settings.feed)
     ctx.ticker.listeners.append(ctx.live.on_tick)
     hub.listeners.append(ctx.live.on_publish)
+    from .markets.service import MarketService
+    ctx.markets = MarketService(ctx)
     from .pool import FundService
     ctx.fund = FundService(ctx)
     from .ceo.service import CeoService
@@ -330,6 +333,12 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
             return Ticker(feed=ctx.feed, items=[])
         return Ticker.model_validate(ctx.ticker.snapshot(ctx.feed))
 
+    @app.get('/api/markets', response_model=MarketsMessage, tags=['status'])
+    def get_markets() -> MarketsMessage:
+        """The market leaderboards: gainers, losers, sectors, regions, blue chips and funds. Display only;
+        /ws/markets sends the same thing as it changes."""
+        return ctx.markets.message()
+
     def ceo_or_503() -> Any:
         if ctx.ceo is None:
             raise HTTPException(503, 'the treasury is not running')
@@ -455,13 +464,13 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         finally:
             hub.unsubscribe(q)
 
-    @app.websocket('/ws/live')
-    async def ws_live(socket: WebSocket) -> None:
+    async def push_newest(socket: WebSocket, service: Any) -> None:
+        """Send a service's message now and each newer one, until the client leaves."""
         await socket.accept()
-        q = ctx.live.subscribe()
+        q = service.subscribe()
 
         async def send() -> None:
-            await socket.send_text(ctx.live.message().model_dump_json())
+            await socket.send_text(service.message().model_dump_json())
             while True:
                 await socket.send_text(await q.get())
 
@@ -474,10 +483,18 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         try:
             await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         finally:
-            ctx.live.unsubscribe(q)
+            service.unsubscribe(q)
             for t in tasks:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+
+    @app.websocket('/ws/live')
+    async def ws_live(socket: WebSocket) -> None:
+        await push_newest(socket, ctx.live)
+
+    @app.websocket('/ws/markets')
+    async def ws_markets(socket: WebSocket) -> None:
+        await push_newest(socket, ctx.markets)
 
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:

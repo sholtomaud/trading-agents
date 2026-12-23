@@ -566,6 +566,23 @@ export interface Fund {
   briefing?: Briefing | null;
 }
 
+export interface FundRow {
+  group: string;
+  symbol: string;
+  name: string;
+  price: number;
+  live: boolean;
+  /** Our own fund: paper results to `as_of` */
+  paper: boolean;
+  as_of: string | null;
+  change_24h: number | null;
+  change_7d: number | null;
+  change_30d: number | null;
+  change_1y: number | null;
+  /** 30-day change less the S&P 500 fund's */
+  vs_sp500_30d: number | null;
+}
+
 export interface GateSetting {
   name: "min_validation_sharpe" | "gate_min_sharpe" | "gate_min_trades";
   label: string;
@@ -1137,6 +1154,54 @@ export interface MarkMessage {
   data: MarkData;
 }
 
+export interface MarketSource {
+  name: string;
+  state: "waiting" | "ok" | "down";
+  /** When it last gave data */
+  at: string | null;
+  /** How far behind the market its prices are, in words */
+  delay: string;
+}
+
+/** GET /api/markets and every message on /ws/markets: the leaderboards, complete each time. Display only. */
+export interface MarketsMessage {
+  v: 0;
+  ts: string;
+  /** False when [markets] is off: every list is then empty */
+  enabled: boolean;
+  sources: MarketSource[];
+  movers: Movers;
+  sectors: Sectors;
+  regions: RegionRow[];
+  funds: FundRow[];
+  pulse: PulseRow[];
+}
+
+export interface Mover {
+  symbol: string;
+  name: string;
+  kind: "stock" | "etf" | "crypto";
+  sector: string | null;
+  price: number;
+  /** A fraction: 0.01 is 1% */
+  change_24h: number;
+  /** USD traded in 24 hours, in the token this price comes from */
+  volume: number;
+  /** Streamed now; false for a price read about once a minute */
+  live: boolean;
+}
+
+export interface MoverList {
+  gainers: Mover[];
+  losers: Mover[];
+}
+
+export interface Movers {
+  /** Shares and funds, priced by the tokens that follow them */
+  stocks: MoverList;
+  crypto: MoverList;
+}
+
 /** GET /api/owner: the owner's questions about the fund's money, answered now. The fund pays costs, the owner's salary and owner money in the simulation exactly as it would in production. */
 export interface Owner {
   /** The latest daily mark the money answers use */
@@ -1262,10 +1327,26 @@ export interface PriceMessage {
   data: PriceData;
 }
 
+export interface PulseRow {
+  key: string;
+  name: string;
+  change_24h: number | null;
+  up: number | null;
+  count: number | null;
+}
+
 export interface Rebalance {
   date: string;
   holdings: Holding[];
   reason: string;
+}
+
+export interface RegionRow {
+  name: string;
+  /** The index fund the region is read from */
+  fund: string;
+  change_24h: number;
+  change_30d: number | null;
 }
 
 /** One trader's own decision about its risk at one daily close (risk_calls.py). */
@@ -1342,6 +1423,23 @@ export interface RunwayHistory {
   latest: RunwayForecast | null;
   /** Earlier nightly forecasts, most recent first, at most 60 (their band lists are empty) */
   history: RunwayForecast[];
+}
+
+export interface SectorRow {
+  name: string;
+  /** Shares: the plain average of the sector. Crypto: its market value */
+  change_24h: number;
+  change_30d: number | null;
+  /** Shares rising, of `count` */
+  up: number | null;
+  count: number | null;
+  best: string | null;
+  worst: string | null;
+}
+
+export interface Sectors {
+  stocks: SectorRow[];
+  crypto: SectorRow[];
 }
 
 export interface SettingField {

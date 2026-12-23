@@ -24,6 +24,7 @@ DEFAULTS = {
     'feed': {'kind': 'none', 'ticker_symbols': ', '.join(
         s + 'USDT' for s in ('BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'TRX', 'TON', 'DOT'))},
     'desk': {'enabled': 'auto'},
+    'markets': {'enabled': 'auto'},
     'dev': {'market_controls': 'false'},
     'risk': {'max_gross_leverage': '3.0', 'max_trial_drawdown': '0.2', 'max_floor_drawdown': '0.1'},
     'compute': {'enabled': 'false', 'max_workers': '0', 'min_cpu_headroom': '0.25', 'min_mem_headroom': '0.2',
@@ -528,6 +529,7 @@ class Settings:
     runs_dir: str = os.path.join(REPO_ROOT, 'fixtures', 'golden')
     feed: str = 'none'
     desk: str = 'auto'                    # [desk] enabled: the live desk (live/desk.py)
+    markets: str = 'auto'                 # [markets] enabled: the market leaderboards (markets/)
     data_mode: str = 'stub'
     market: str = 'archive'
     refresh_seconds: float = 3600.0
@@ -553,6 +555,11 @@ class Settings:
         if self.desk == 'auto':
             return self.feed == 'binance' and self.market == 'archive' and self.data_mode == 'store'
         return self.desk == 'true'
+
+    @property
+    def markets_on(self) -> bool:
+        """Whether the market leaderboards read public prices. auto: when live prices are on."""
+        return self.feed == 'binance' if self.markets == 'auto' else self.markets == 'true'
 
     @property
     def fund_db(self) -> str:
@@ -601,6 +608,9 @@ def load(path: str | None = None) -> Settings:
     desk = cp.get('desk', 'enabled').strip().lower()
     if desk not in DESK_MODES:
         raise ValueError(f'[desk] enabled = {desk!r}: expected one of {", ".join(DESK_MODES)}')
+    markets = cp.get('markets', 'enabled').strip().lower()
+    if markets not in DESK_MODES:
+        raise ValueError(f'[markets] enabled = {markets!r}: expected one of {", ".join(DESK_MODES)}')
     cutoff = cp.get('data', 'cutoff').strip()
     dev_market = cp.getboolean('dev', 'market_controls')
     if (cutoff or dev_market) and market != 'fixtures':
@@ -639,6 +649,7 @@ def load(path: str | None = None) -> Settings:
         runs_dir=resolve(cp.get('data', 'runs_dir')),
         feed=feed,
         desk=desk,
+        markets=markets,
         data_mode=mode,
         market=market,
         refresh_seconds=cp.getfloat('data', 'refresh_seconds'),

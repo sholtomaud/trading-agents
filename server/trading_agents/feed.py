@@ -37,6 +37,7 @@ BINANCE_STREAMS = 'wss://stream.binance.com:9443/stream?streams='
 # Binance's other public endpoints for the same streams: port 443 for networks that block 9443, and
 # the market-data-only host (github.com/binance/binance-spot-api-docs, web-socket-streams.md).
 FALLBACK_STREAMS = ('wss://stream.binance.com:443/stream?streams=', 'wss://data-stream.binance.vision/stream?streams=')
+ALL_MARKET = '!miniTicker@arr'  # every pair that changed, about once a second (markets/)
 SUBSCRIBE_MAX = 200     # streams in one SUBSCRIBE request
 FIXTURES = os.path.join(REPO_ROOT, 'fixtures', 'market')
 BARS_PER_DAY = 288
@@ -104,6 +105,24 @@ def parse_mini_ticker(text: str | bytes) -> tuple[str, float, float, dt.datetime
     return symbol, close, open_, _utc_ms(at)
 
 
+def parse_all_mini_tickers(text: str | bytes) -> list[tuple[str, float, float, float, dt.datetime]]:
+    """An all-market mini ticker message as (symbol, last price, price 24 h ago, USD traded, event time) rows;
+    empty for any other message. Pairs that are not quoted in USDT carry another currency in the fourth value."""
+    try:
+        data = json.loads(text)['data']
+    except (ValueError, TypeError, KeyError):
+        return []
+    out = []
+    for d in data if isinstance(data, list) else []:
+        try:
+            row = str(d['s']), float(d['c']), float(d['o']), float(d['q']), _utc_ms(int(d['E']))
+        except (ValueError, TypeError, KeyError, OverflowError):
+            continue
+        if _SYMBOL.match(row[0]) and all(math.isfinite(x) for x in row[1:4]) and row[1] > 0 and row[2] > 0:
+            out.append(row)
+    return out
+
+
 class Throttle:
     """Allows one message per key every `interval` seconds of `monotonic` time."""
 
@@ -169,7 +188,7 @@ class BinanceFeed:
         silent = 0.0
         following = {s.split('@')[0].upper() for s in self.url.split('?streams=')[-1].split('/')
                      if s.endswith('@miniTicker')}
-        requests = itertools.count(1)
+        requests, whole = itertools.count(1), False
         while True:
             try:
                 text = await asyncio.wait_for(socket.recv(), self.lag_after)
@@ -182,6 +201,10 @@ class BinanceFeed:
             silent, attempt, self._heard = 0.0, 0, True
             ctx.set_feed('ok')
             await self._follow(ctx, socket, following, requests)
+            whole = await self._whole_market(ctx, socket, whole, requests)
+            if whole and (ticks := parse_all_mini_tickers(text)):
+                ctx.markets.on_live(ticks)
+                continue
             tick = parse_mini_ticker(text)
             if tick is not None:
                 if getattr(ctx, 'ticker', None) is not None:
@@ -200,6 +223,16 @@ class BinanceFeed:
         following.update(new)
         await socket.send(json.dumps({'method': 'SUBSCRIBE', 'params': [f'{s.lower()}@miniTicker' for s in new],
                                       'id': next(requests)}))
+
+
+    async def _whole_market(self, ctx: Any, socket: Any, on: bool, requests: Any) -> bool:
+        """Start or stop the all-market stream as the leaderboards are opened and closed."""
+        markets = getattr(ctx, 'markets', None)
+        want = markets is not None and markets.wants_live()
+        if want != on:
+            await socket.send(json.dumps({'method': 'SUBSCRIBE' if want else 'UNSUBSCRIBE', 'params': [ALL_MARKET],
+                                          'id': next(requests)}))
+        return want
 
 
 class FakeFeed:

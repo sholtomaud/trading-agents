@@ -1103,6 +1103,94 @@ class LiveMessage(Model):
     fund: LiveFund | None = Field(description='Null until the positions have been read')
 
 
+# -- market leaderboards (/ws/markets, markets/) ----------------------------------------------------
+
+class MarketSource(Model):
+    name: str
+    state: Literal['waiting', 'ok', 'down']
+    at: dt.datetime | None = Field(description='When it last gave data')
+    delay: str = Field(description='How far behind the market its prices are, in words')
+
+
+class Mover(Model):
+    symbol: str
+    name: str
+    kind: Literal['stock', 'etf', 'crypto']
+    sector: str | None
+    price: float
+    change_24h: float = Field(description='A fraction: 0.01 is 1%')
+    volume: float = Field(description='USD traded in 24 hours, in the token this price comes from')
+    live: bool = Field(description='Streamed now; false for a price read about once a minute')
+
+
+class MoverList(Model):
+    gainers: list[Mover]
+    losers: list[Mover]
+
+
+class Movers(Model):
+    stocks: MoverList = Field(description='Shares and funds, priced by the tokens that follow them')
+    crypto: MoverList
+
+
+class SectorRow(Model):
+    name: str
+    change_24h: float = Field(description='Shares: the plain average of the sector. Crypto: its market value')
+    change_30d: float | None
+    up: int | None = Field(description='Shares rising, of `count`')
+    count: int | None
+    best: str | None
+    worst: str | None
+
+
+class Sectors(Model):
+    stocks: list[SectorRow]
+    crypto: list[SectorRow]
+
+
+class RegionRow(Model):
+    name: str
+    fund: str = Field(description='The index fund the region is read from')
+    change_24h: float
+    change_30d: float | None
+
+
+class FundRow(Model):
+    group: str
+    symbol: str
+    name: str
+    price: float
+    live: bool
+    paper: bool = Field(description='Our own fund: paper results to `as_of`')
+    as_of: dt.date | None
+    change_24h: float | None
+    change_7d: float | None
+    change_30d: float | None
+    change_1y: float | None
+    vs_sp500_30d: float | None = Field(description='30-day change less the S&P 500 fund\'s')
+
+
+class PulseRow(Model):
+    key: str
+    name: str
+    change_24h: float | None
+    up: int | None
+    count: int | None
+
+
+class MarketsMessage(Model):
+    """GET /api/markets and every message on /ws/markets: the leaderboards, complete each time. Display only."""
+    v: Literal[0] = SCHEMA_VERSION
+    ts: dt.datetime
+    enabled: bool = Field(description='False when [markets] is off: every list is then empty')
+    sources: list[MarketSource]
+    movers: Movers
+    sectors: Sectors
+    regions: list[RegionRow]
+    funds: list[FundRow]
+    pulse: list[PulseRow]
+
+
 # -- the CEO's view: treasury, runway, headline, alerts, directives (docs/ceo-plan.md) -------------
 # Costs are real money; trading income is paper until there is real capital. The two are kept as
 # separate lines and every screen says which is which.
