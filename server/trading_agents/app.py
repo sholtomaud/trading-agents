@@ -486,7 +486,11 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
             service.unsubscribe(q)
             for t in tasks:
                 t.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            # Not gather: cancelled here, it raises a new CancelledError that the caller's cancel scope does not know.
+            await asyncio.wait(tasks)
+            for t in tasks:
+                if not t.cancelled():
+                    t.exception()      # a send to a client that has gone
 
     @app.websocket('/ws/live')
     async def ws_live(socket: WebSocket) -> None:

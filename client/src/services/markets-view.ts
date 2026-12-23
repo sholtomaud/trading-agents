@@ -56,11 +56,14 @@ export interface PanelRow {
 
 export interface PanelView {
   columns: string[];
+  /** The glossary entry that defines each column. */
+  definitions: string[];
   rows: PanelRow[];
   /** Shown when there are no rows. */
   empty: string;
 }
 
+const DEFINITIONS: Record<string, string> = { '24 h': 'market_24h', Day: 'market_24h', '30 days': 'market_30d', 'vs S&P': 'vs_sp500' };
 const DEAD = 0.00005;
 const change = (v: number | null): Cell => ({ text: pct(v), tone: trend(v, DEAD) });
 const points = (v: number | null): Cell => ({ text: v === null ? '—' : pct(v).replace('%', ' pp'), tone: trend(v, DEAD) });
@@ -76,6 +79,7 @@ export function panelView(id: PanelId, m: MarketsMessage, scope: string | null, 
   const chosen = scopes.find((s) => s.id === scope)?.id ?? scopes[0]?.id;
   const view = (columns: string[], rows: PanelRow[]): PanelView => ({
     columns,
+    definitions: columns.map((c) => DEFINITIONS[c]),
     rows: rows.slice(0, limit),
     empty: m.enabled ? 'No prices yet. The lists fill within a few minutes of starting.' : 'The market panels are off on this server.',
   });

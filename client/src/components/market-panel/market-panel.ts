@@ -1,6 +1,7 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { markets, marketsStore } from '../../app.ts';
 import { escapeHtml as e } from '../../services/format.ts';
+import { glossaryAttrs } from '../../services/glossary.ts';
 import { freshness, panelInfo, panelView, type PanelId, type PanelRow } from '../../services/markets-view.ts';
 import type { MarketsMessage } from '../../../../contract/types.ts';
 import { popOut } from './pop-out.ts';
@@ -107,7 +108,7 @@ export class MarketPanel extends BaseComponent {
     none.hidden = v.rows.length > 0;
     none.textContent = v.empty;
     this.querySelector<HTMLElement>('table')!.hidden = v.rows.length === 0;
-    this.querySelector('thead')!.innerHTML = `<tr><th scope="col"><span class="sr">Name</span></th>${v.columns.map((c) => `<th scope="col" class="r">${e(c)}</th>`).join('')}</tr>`;
+    this.querySelector('thead')!.innerHTML = `<tr><th scope="col"><span class="sr">Name</span></th>${v.columns.map((c, i) => `<th scope="col" class="r"${glossaryAttrs(v.definitions[i])}>${e(c)}</th>`).join('')}</tr>`;
     let group: string | null = null;
     this.querySelector('tbody')!.innerHTML = v.rows
       .map((r) => {

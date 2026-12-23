@@ -288,6 +288,12 @@ class Poll(unittest.TestCase):
 
 
 class Serve(unittest.TestCase):
+    def hang_up(self, client, ws):
+        """Leave, and let the server finish: the test client cancels a handler that is still closing."""
+        ws.close()
+        client.portal.call(asyncio.sleep, 0.05)
+        self.assertEqual(client.app.state.ctx.markets.subscriber_count, 0)
+
     def test_off_without_a_live_feed(self):
         app = stub_app()
         with TestClient(app) as c:
@@ -296,6 +302,7 @@ class Serve(unittest.TestCase):
             self.assertEqual(m.movers.stocks.gainers, [])
             with c.websocket_connect('/ws/markets') as ws:
                 self.assertFalse(ws.receive_json()['enabled'])
+                self.hang_up(c, ws)
 
     def test_the_socket_sends_the_newest_boards(self):
         app = stub_app(feed='binance')
@@ -307,6 +314,7 @@ class Serve(unittest.TestCase):
             self.assertTrue(m.enabled)
             self.assertEqual([r.symbol for r in m.movers.stocks.gainers], ['AAPL'])
             self.assertEqual(s.subscriber_count, 1)
+            self.hang_up(c, ws)
 
     def test_a_slow_reader_gets_the_newest(self):
         s = context(feed='binance').markets

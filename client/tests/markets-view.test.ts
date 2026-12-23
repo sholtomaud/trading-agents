@@ -79,6 +79,13 @@ describe('panelView', () => {
     ]);
   });
 
+  test('every column has a definition', () => {
+    for (const p of PANELS) {
+      const v = panelView(p.id, message(), null);
+      assert.strictEqual(v.definitions.filter(Boolean).length, v.columns.length, p.id);
+    }
+  });
+
   test('regions name the fund they are read from', () => {
     assert.strictEqual(panelView('regions', message(), null).rows[0].detail, 'EWJ');
   });
