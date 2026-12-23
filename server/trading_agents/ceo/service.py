@@ -29,6 +29,7 @@ from . import directives as D
 from . import glossary as G
 from . import headline as H
 from . import owner as O
+from . import overnight as NT
 from .. import fund as B
 from . import runway as R
 from . import treasury as TR
@@ -414,22 +415,54 @@ class CeoService:
             self.maybe_forecast(force=True)
             return f
 
+    def _money(self, t: TR.TreasuryCalc) -> O.Money:
+        book, doc = self._book(), t.api()
+        desk = getattr(self.ctx, 'desk', None)
+        return O.Money(start=book.start, floors={B.FLOOR_NAMES[f]: fl.capital for f, fl in book.floors.items()},
+                       nav=t.nav, as_of=t.as_of, costs_monthly=t.costs_monthly,
+                       salary_monthly=self.settings.costs.salary_monthly, reserve_months=t.reserve_months,
+                       income_monthly=doc['income_30d'], owner_in=t.owner_in, owner_out=t.owner_out,
+                       forecast=self.latest_forecast(), p_safe=self.settings.ceo.p_close_12m_warn,
+                       desk=desk.states() if desk is not None else None)
+
     def owner(self) -> dict:
         with self._lock:
             now = self.clock()
-            book = self._book()
             t = self.calc()
             self.maybe_forecast(t)
-            doc = t.api()
-            desk = getattr(self.ctx, 'desk', None)
-            m = O.Money(start=book.start, floors={B.FLOOR_NAMES[f]: fl.capital for f, fl in book.floors.items()},
-                        nav=t.nav, as_of=t.as_of, costs_monthly=t.costs_monthly,
-                        salary_monthly=self.settings.costs.salary_monthly, reserve_months=t.reserve_months,
-                        income_monthly=doc['income_30d'], owner_in=t.owner_in, owner_out=t.owner_out,
-                        forecast=self.latest_forecast(), p_safe=self.settings.ceo.p_close_12m_warn,
-                        desk=desk.states() if desk is not None else None)
             flows = sorted(self.store.flows() if self._opened() else [], key=lambda f: (f['ts'], f['id']), reverse=True)
-            return dict(as_of=t.as_of, at=now, answers=O.answers(m, now), flows=flows)
+            return dict(as_of=t.as_of, at=now, answers=O.answers(self._money(t), now), flows=flows)
+
+    def _net(self) -> float | None:
+        """Longs minus shorts across the fund now, USD; None when any floor holds something not known."""
+        net = 0.0
+        for fid in B.FLOORS:
+            r = self.ctx.fund.floor_risk(fid)
+            if r is None:
+                continue
+            if r.get('stance') == 'unknown' or float(r.get('unknown') or 0) >= 0.5:
+                return None
+            net += float(r.get('net') or 0)
+        return net
+
+    def overnight(self) -> dict:
+        """Can the CEO go to sleep (overnight.py)?"""
+        live = getattr(self.ctx, 'live', None)
+        msg = live.message() if live is not None else None
+        events = [dict(ts=e.ts, kind=e.kind, message=e.message) for e in self.ctx.source.events()]
+        with self._lock:
+            now = self.clock()
+            t = self.calc()
+            self.maybe_forecast(t)
+            m = self._money(t)
+            alerts = H.alerts(self.store, open_only=True, limit=100) if self._opened() else []
+            n = NT.Night(now=now, host=self.settings.host, feed=msg.feed if msg else 'down',
+                         prices_live=bool(msg and msg.live),
+                         feed_kind=msg.feed_kind if msg else 'none', desk=m.desk, nav_series=t.nav_series,
+                         btc=self._benchmark(self._book()), limit=self._drawdown_limit(),
+                         warn=self.settings.ceo.drawdown_warn, critical=self.settings.ceo.drawdown_critical,
+                         net=self._net(), top_up=O._top_up(m), alerts=alerts, events=events)
+            return NT.overnight(n)
 
     def issue(self, body: Any) -> dict:
         with self._lock:

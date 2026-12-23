@@ -244,13 +244,24 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `4c621f1e0bc6bfebd3ccc5c577eac969644c29c82c6620f8b9263516ecc7827913367c2d4023c8a7fdcf9367fcaf5063`
 - **Attestation SHA-384:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`
 
-## 2026-12-23T04:21:58Z — `3934772` (PASS)
+## 2026-12-23T03:48:42Z — `705a2d3` (PASS)
 
-- **Commit:** `3934772`
-- **Timestamp:** `2026-12-23T04:21:58Z`
+- **Commit:** `705a2d3`
+- **Timestamp:** `2026-12-23T03:48:42Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `38d6f2e6fa59b22f757fe462cb38910f4d120dac630a91cc6e5a7e62a9e8605cc11c3619920283371a5365da327a955a`
+- **Proof Lock Root SHA-384:** `3770d4b4c291dc2da0f53a7bb41e96445b07bbcee762a1367da21a74369454a025c82190a0963395a10c9d52e881725f`
 - **Verdict:** `PASS`
-- **Summary:** Add tests for the fund simulations (server, client, Playwright). No existing test changed.
+- **Summary:** New tests only: the overnight verdict (server) and the Tonight panel (client); CEO screenshots re-recorded for the new panel.
 - **Previous Attestation:** `8d26fa6fc18ed11f545bb4be586e9cbf282beca668b96a170144b727530f0d167ffdab8d3a88f0b655825a70b79b0f6c`
-- **Attestation SHA-384:** `0b8014dfb6f98b62508982239298a720a2f3f0cd6803d5ef1bfd4491c63bdb3b93a4a0241352a89f8e8b93932b43fba5`
+- **Attestation SHA-384:** `d128b483dce97a9cd739e6eab6c40d051890fea834d839c6916c7a256c42c21171e92bf5ace2f788dfafc9eab2dc0824`
+
+## 2026-12-23T04:28:13Z — `46930b8` (PASS)
+
+- **Commit:** `46930b8`
+- **Timestamp:** `2026-12-23T04:28:13Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `d26fb495d9ac4ff084b2b95d109d50053a3ea23f1ce61cb6f7bacec82ad8ac14f07ecb36ff3e1eb8f9893a139b4eeb9a`
+- **Verdict:** `PASS`
+- **Summary:** Re-seals after merging PR 46 (the Tonight panel) into PR 49. Replaces the PR 49 branch's own entry of 2026-12-23T04:21:58Z, which never reached main, so the chain follows PR 46. Adds the tests for the fund simulations (server, client, Playwright). No existing test changed.
+- **Previous Attestation:** `d128b483dce97a9cd739e6eab6c40d051890fea834d839c6916c7a256c42c21171e92bf5ace2f788dfafc9eab2dc0824`
+- **Attestation SHA-384:** `9a9e7e3f71897a8a7e8ffd12996b6e8a7e6cb203fcea5de18771e46f02169fdb045853f45b8b7e03e70f7156b1cd8a39`

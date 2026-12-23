@@ -1225,6 +1225,66 @@ class CapitalFlow(CapitalFlowIn):
     ts: dt.datetime
 
 
+class OvernightVerdict(Model):
+    status: Literal['ok', 'warn', 'bad']
+    text: str = Field(description='"Safe to sleep" with its condition, or the one thing to fix tonight')
+
+
+class OvernightCheck(Model):
+    key: Literal['host', 'prices', 'strategies', 'limit', 'money', 'alerts']
+    label: str
+    status: Literal['ok', 'info', 'warn', 'bad']
+    text: str
+    fix: str | None = Field(description='What to do, when there is something to do')
+
+
+class WorstNight(Model):
+    """BTC repeating its worst day on record, on what the fund holds now: arithmetic, not a forecast."""
+    loss: float | None = Field(description='USD; null when positions or BTC history are not known')
+    share: float | None = Field(description='The loss over fund value, 0 to 1')
+    room: float | None = Field(description='USD left before the drawdown limit')
+    btc_move: float | None = Field(description='The BTC day used, as a fraction')
+    text: str
+    response: str = Field(description='What the traders do if it happens, and when')
+
+
+class RecapEvent(Model):
+    ts: dt.datetime
+    kind: EventKind
+    message: str
+
+
+class OvernightRecap(Model):
+    since: dt.datetime
+    text: str
+    events: list[RecapEvent] = Field(description='Newest first, at most 8')
+
+
+class ValuePoint(Model):
+    date: dt.date
+    fund: float = Field(description='Fund value after costs and owner money, USD')
+    btc: float | None = Field(description='The same starting value held in BTC, USD')
+
+
+class FallPoint(Model):
+    date: dt.date
+    fall: float = Field(description='Below the fund\'s peak so far, 0 to 1')
+
+
+class Overnight(Model):
+    """GET /api/overnight: can the CEO go to sleep? A verdict, its checks, the worst plausible night, the last
+    12 hours, and the fund's value and fall from peak for the charts."""
+    at: dt.datetime
+    as_of: dt.date | None
+    verdict: OvernightVerdict
+    checks: list[OvernightCheck]
+    worst: WorstNight
+    recap: OvernightRecap
+    value: list[ValuePoint]
+    drawdown: list[FallPoint]
+    limit: float = Field(description='The fund\'s drawdown limit, 0 to 1')
+
+
 class Alert(Model):
     id: int
     ts: dt.datetime

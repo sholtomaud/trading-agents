@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "38d6f2e6fa59b22f757fe462cb38910f4d120dac630a91cc6e5a7e62a9e8605cc11c3619920283371a5365da327a955a",
+  "rootDigest": "d26fb495d9ac4ff084b2b95d109d50053a3ea23f1ce61cb6f7bacec82ad8ac14f07ecb36ff3e1eb8f9893a139b4eeb9a",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -128,6 +128,11 @@
       "path": "client/e2e/map.spec.ts",
       "zone": "tests",
       "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
+    },
+    {
+      "path": "client/e2e/overnight.spec.ts",
+      "zone": "tests",
+      "digest": "54c6ae3d9392b7a4444ff1c8c4fe52bc39e5de9aee46a9004d6add9f72305fb87fa754f969b888ecd71cbcd0b439fef5"
     },
     {
       "path": "client/e2e/owner.spec.ts",
@@ -378,6 +383,11 @@
       "path": "client/tests/nav.test.ts",
       "zone": "tests",
       "digest": "08a2caf2814f0eecc633f8a2e2dfa78c171994f21a7e18c0811b4dd64f217f20268d797e823e6d1d184f933507e5ba12"
+    },
+    {
+      "path": "client/tests/overnight-view.test.ts",
+      "zone": "tests",
+      "digest": "dff563beb444c03eed05f12241c4318540aab281102637a7632234af466db24869d41f7a0aaa46e90d307ae0381d0395"
     },
     {
       "path": "client/tests/owner-view.test.ts",
@@ -958,6 +968,11 @@
       "path": "server/tests/test_money_text.py",
       "zone": "tests",
       "digest": "c93f7e3cae54c107b22b99a1fa653d216e83104ed40b09cb112dc316f007dc471403edb6084a9a87adfd5021a9e0ab06"
+    },
+    {
+      "path": "server/tests/test_overnight.py",
+      "zone": "tests",
+      "digest": "0f09fdd319827a4ceb53f4a61839108ed269369fd4bc90e698df79522a297482d6a327b829f25f985dea938ffc2ef89f"
     },
     {
       "path": "server/tests/test_owner_money.py",

@@ -1377,6 +1377,28 @@
         }
       }
     },
+    "/api/overnight": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Overnight",
+        "description": "Can the CEO go to sleep? One verdict, the checks behind it (where it runs, prices, strategies, the loss\nlimit, money, alerts), the worst plausible night, the last 12 hours, and the fund's value against BTC and its\nfall from peak.",
+        "operationId": "get_overnight_api_overnight_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overnight"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/capital": {
       "post": {
         "tags": [
@@ -3922,6 +3944,26 @@
         ],
         "title": "EventMessage",
         "type": "object"
+      },
+      "FallPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "fall": {
+            "type": "number",
+            "title": "Fall",
+            "description": "Below the fund's peak so far, 0 to 1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "fall"
+        ],
+        "title": "FallPoint"
       },
       "FloorCurve": {
         "properties": {
@@ -7895,6 +7937,183 @@
         "title": "MarkMessage",
         "type": "object"
       },
+      "Overnight": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/OvernightVerdict"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/OvernightCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "worst": {
+            "$ref": "#/components/schemas/WorstNight"
+          },
+          "recap": {
+            "$ref": "#/components/schemas/OvernightRecap"
+          },
+          "value": {
+            "items": {
+              "$ref": "#/components/schemas/ValuePoint"
+            },
+            "type": "array",
+            "title": "Value"
+          },
+          "drawdown": {
+            "items": {
+              "$ref": "#/components/schemas/FallPoint"
+            },
+            "type": "array",
+            "title": "Drawdown"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit",
+            "description": "The fund's drawdown limit, 0 to 1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "as_of",
+          "verdict",
+          "checks",
+          "worst",
+          "recap",
+          "value",
+          "drawdown",
+          "limit"
+        ],
+        "title": "Overnight",
+        "description": "GET /api/overnight: can the CEO go to sleep? A verdict, its checks, the worst plausible night, the last\n12 hours, and the fund's value and fall from peak for the charts."
+      },
+      "OvernightCheck": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "host",
+              "prices",
+              "strategies",
+              "limit",
+              "money",
+              "alerts"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "info",
+              "warn",
+              "bad"
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix",
+            "description": "What to do, when there is something to do"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "status",
+          "text",
+          "fix"
+        ],
+        "title": "OvernightCheck"
+      },
+      "OvernightRecap": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/RecapEvent"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "Newest first, at most 8"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "text",
+          "events"
+        ],
+        "title": "OvernightRecap"
+      },
+      "OvernightVerdict": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "bad"
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "\"Safe to sleep\" with its condition, or the one thing to fix tonight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "text"
+        ],
+        "title": "OvernightVerdict"
+      },
       "Owner": {
         "properties": {
           "as_of": {
@@ -8583,6 +8802,57 @@
           "reason"
         ],
         "title": "Rebalance"
+      },
+      "RecapEvent": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "trial_started",
+              "day_closed",
+              "position_opened",
+              "position_closed",
+              "data_late",
+              "funding_published",
+              "halted",
+              "resumed",
+              "error",
+              "risk_breach",
+              "risk_cleared",
+              "alert_raised",
+              "alert_cleared",
+              "directive_breach",
+              "directive_cleared",
+              "strategy_joined",
+              "strategy_ranked",
+              "strategy_probation",
+              "strategy_retired",
+              "rebalanced",
+              "capital_split",
+              "gate_tuned",
+              "risk_call",
+              "settings_changed",
+              "owner_capital"
+            ],
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "kind",
+          "message"
+        ],
+        "title": "RecapEvent"
       },
       "RiskCall": {
         "properties": {
@@ -12090,6 +12360,111 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValuePoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "fund": {
+            "type": "number",
+            "title": "Fund",
+            "description": "Fund value after costs and owner money, USD"
+          },
+          "btc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Btc",
+            "description": "The same starting value held in BTC, USD"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "fund",
+          "btc"
+        ],
+        "title": "ValuePoint"
+      },
+      "WorstNight": {
+        "properties": {
+          "loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss",
+            "description": "USD; null when positions or BTC history are not known"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share",
+            "description": "The loss over fund value, 0 to 1"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room",
+            "description": "USD left before the drawdown limit"
+          },
+          "btc_move": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Btc Move",
+            "description": "The BTC day used, as a fraction"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "response": {
+            "type": "string",
+            "title": "Response",
+            "description": "What the traders do if it happens, and when"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loss",
+          "share",
+          "room",
+          "btc_move",
+          "text",
+          "response"
+        ],
+        "title": "WorstNight",
+        "description": "BTC repeating its worst day on record, on what the fund holds now: arithmetic, not a forecast."
       }
     }
   }
