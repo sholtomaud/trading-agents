@@ -52,7 +52,7 @@ export interface StatementRow {
 }
 
 /** A floor lists the agents that moved the money most; the others share a line. */
-const MOST = 8;
+const MOST = 20;
 
 /** The average fund from its starting money to what was left: each floor with its agents, then each cost. Averages add up. */
 export function statement(s: StudyDetail): StatementRow[] {

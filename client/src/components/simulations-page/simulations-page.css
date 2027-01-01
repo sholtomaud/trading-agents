@@ -71,3 +71,7 @@
   margin-top: 12px;
   overflow-x: auto;
 }
+
+:host .batches td:first-child {
+  min-width: 140px;
+}

@@ -66,9 +66,9 @@ describe('studies: where the money went', () => {
   });
 
   test('many agents: the ones that moved the money most, and the others together', () => {
-    const agents = Array.from({ length: 12 }, (_, i) => ({ ...made(i + 1), id: `a${i}`, name: '', family: 'trend', agent: `r1-${i}`, passed: true, traded: 1 }));
-    const r = statement({ ...study, floors: [{ ...made(78), id: 'directional', name: 'Directional', other: 0, agents }] }).filter((x) => x.kind === 'agent');
-    assert.deepStrictEqual([r.length, r.at(-1)!.label, r.at(-1)!.average], [9, '4 other agents', 10]);
+    const agents = Array.from({ length: 24 }, (_, i) => ({ ...made(i + 1), id: `a${i}`, name: '', family: 'trend', agent: `r1-${i}`, passed: true, traded: 1 }));
+    const r = statement({ ...study, floors: [{ ...made(300), id: 'directional', name: 'Directional', other: 0, agents }] }).filter((x) => x.kind === 'agent');
+    assert.deepStrictEqual([r.length, r.at(-1)!.label, r.at(-1)!.average], [21, '4 other agents', 10]);
   });
 
   test('a floor nobody passed for says so', () => {

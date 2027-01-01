@@ -93,3 +93,10 @@
 :host .agents tr.passed td {
   color: var(--up);
 }
+
+/* On a phone: what each line made or lost. The spread of luck needs a wider screen. */
+@media (max-width: 600px) {
+  :host .statement :is(th, td):nth-child(n + 3) {
+    display: none;
+  }
+}
