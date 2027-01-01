@@ -277,13 +277,24 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `9a9e7e3f71897a8a7e8ffd12996b6e8a7e6cb203fcea5de18771e46f02169fdb045853f45b8b7e03e70f7156b1cd8a39`
 - **Attestation SHA-384:** `d96c88179edb8c93f27576cecdf4d3c5f8a8fb3e7d97ee7bcdad80af893e7f360663a6d1bd4f4f496d14f2edb6540e04`
 
-## 2027-01-01T07:16:35Z — `346de3a` (PASS)
+## 2027-01-01T07:13:14Z — `7c93c2c` (PASS)
 
-- **Commit:** `346de3a`
-- **Timestamp:** `2027-01-01T07:16:35Z`
+- **Commit:** `7c93c2c`
+- **Timestamp:** `2027-01-01T07:13:14Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `2fc0934cbac2c1ab96f634a1fc879f37f575456c33fc095ce638194aa1900353f74c044ab3ba6ad3de81cad5fa996506`
+- **Proof Lock Root SHA-384:** `d04c0a0bccd7acec356383da9c84fc7f35a0c59ea18fce4d87fedafbe00bba65bb722559d7758ffb9d55641231341fcc`
 - **Verdict:** `PASS`
-- **Summary:** The Fund page replaces the CEO page and Home at the front of the app, so existing tests changed: nav.test.ts for the five-tab menu, and browser and context tests that opened / or /ceo now open /details or /floors, with their screenshots re-recorded for the new header. Two assertions that Home lists recent activity went with Home; the same list is still tested on Seed trials. New: fund-page.spec.ts, fund-page-view.test.ts, test_trader_pnl.py.
+- **Summary:** Seal the tests for starting the fund again (issue #55): server book and API, client view and browser tests. New files only; no existing test changed.
 - **Previous Attestation:** `d96c88179edb8c93f27576cecdf4d3c5f8a8fb3e7d97ee7bcdad80af893e7f360663a6d1bd4f4f496d14f2edb6540e04`
-- **Attestation SHA-384:** `4dbd68b220860d851a19441e5f6416843f1123b28b82f7ea9e9ab5d6fdc8d42dee6fc0b2b65ca212117d2a2b67519fbf`
+- **Attestation SHA-384:** `ac78794449a373a49a64b3b63d9cd4137e29da961d189cd86cbb23c16f83453c1f30aecd1431b895ee9da725dfdddb63`
+
+## 2027-01-01T07:26:51Z — `9704b7a` (PASS)
+
+- **Commit:** `9704b7a`
+- **Timestamp:** `2027-01-01T07:26:51Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `c23d59bc27c74b77d23fb00bb43b509573eae3135f3d469557d5a5c7b0af74fae6e62d32973ff4eb31ee272166927aea`
+- **Verdict:** `PASS`
+- **Summary:** Merged with the tests for starting the fund again (pull request 56). The Fund page replaces the CEO page and Home at the front of the app, so existing tests changed: nav.test.ts for the five-tab menu, and browser and context tests that opened / or /ceo now open /details or /floors, with their screenshots re-recorded for the new header. Two assertions that Home lists recent activity went with Home; the same list is still tested on Seed trials. New: fund-page.spec.ts, fund-page-view.test.ts, test_trader_pnl.py.
+- **Previous Attestation:** `ac78794449a373a49a64b3b63d9cd4137e29da961d189cd86cbb23c16f83453c1f30aecd1431b895ee9da725dfdddb63`
+- **Attestation SHA-384:** `19a8f4ae04b8754abddbbfde130f6c876b6f26fa8e50431a72a155449e18036f23ff8c91b5aec38d4f38f7599f9a6db3`

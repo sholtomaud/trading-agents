@@ -1,0 +1,78 @@
+:host {
+  display: block;
+  margin-bottom: 16px;
+  scroll-margin-top: 130px;
+}
+
+:host[hidden] {
+  display: none;
+}
+
+:host summary {
+  margin-top: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:host form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+:host form p {
+  margin: 0;
+}
+
+:host .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 14px 20px;
+}
+
+:host .fields label {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:host .fields input {
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+:host .fields input[aria-invalid='true'] {
+  border-color: var(--down);
+}
+
+:host .err {
+  color: var(--down);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+:host h3 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+
+:host .scroll {
+  overflow-x: auto;
+}
+
+:host .message[data-tone='error'] {
+  color: var(--down);
+}
+
+:host .message[data-tone='ok'] {
+  color: var(--up);
+}

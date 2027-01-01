@@ -20,6 +20,8 @@ import type {
   RunwayHistory,
   SettingGroup,
   SettingsState,
+  FundStart,
+  FundStartIn,
   Treasury,
   Desk,
   DeskDetail,
@@ -314,6 +316,16 @@ export class Api {
   /** The settings forms: each value in force, a suggested one and its limits. */
   settings(): Promise<Loaded<SettingsState>> {
     return this.load<SettingsState>('api/settings');
+  }
+
+  /** What the fund started with, the days it can start again from, and the funds before it. */
+  fundStart(): Promise<Loaded<FundStart>> {
+    return this.load<FundStart>('api/fund/start');
+  }
+
+  /** Starts the fund again with new amounts from a past close. */
+  startFund(body: FundStartIn): Promise<Sent<FundStart>> {
+    return this.send<FundStart>('api/fund/start', body);
   }
 
   /** Saves one form; the answer is the form as saved. */

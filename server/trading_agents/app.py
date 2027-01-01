@@ -18,7 +18,7 @@ from . import livefeed as LV
 from . import ticker as TK
 from . import trials as T
 from .config import Settings
-from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Overnight, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
+from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, FundStart, FundStartIn, Overnight, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, MarketsMessage, PoolStats, RiskLimits, Status, Strategy,
                      SimBatchDetail, SimPlanIn, SimReplay, Simulations, StrategyStatus, Studies, StudyAgent, StudyDetail, StudyPlanIn, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
@@ -384,6 +384,20 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         fund cash outside the floors, never trading income, and it never changes a past day."""
         try:
             return CapitalFlow.model_validate(ceo_or_503().add_flow(body.usd, body.note))
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+
+    @app.get('/api/fund/start', response_model=FundStart, tags=['ceo'])
+    def get_fund_start() -> FundStart:
+        """What the fund started with and when, and the funds the owner replaced by starting again."""
+        return FundStart.model_validate(ceo_or_503().fund_start())
+
+    @app.post('/api/fund/start', response_model=FundStart, tags=['ceo'])
+    def post_fund_start(body: FundStartIn) -> FundStart:
+        """Start the fund again with new amounts, counted from a past close. The fund it replaces is kept in
+        `earlier`. Strategies keep their own forward records."""
+        try:
+            return FundStart.model_validate(ceo_or_503().start_again(body.directional, body.market_neutral, body.start))
         except ValueError as e:
             raise HTTPException(422, str(e)) from None
 

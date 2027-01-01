@@ -339,6 +339,22 @@ export interface DirectiveState {
   breaches: DirectiveBreach[];
 }
 
+/** A fund the owner replaced by starting again, as it stood then. */
+export interface EarlierFund {
+  start: string | null;
+  /** Its latest mark when it was replaced */
+  end: string | null;
+  replaced_at: string;
+  /** USD it started with */
+  capital: number;
+  /** USD the owner put in since, less what they took out */
+  owner_money: number;
+  /** USD after every cost */
+  worth: number;
+  /** Worth less everything put in, USD */
+  change: number;
+}
+
 export interface Event {
   seq: number;
   ts: string;
@@ -587,6 +603,32 @@ export interface FundRow {
   change_1y: number | null;
   /** 30-day change less the S&P 500 fund's */
   vs_sp500_30d: number | null;
+}
+
+/** What the fund started with and when, the days it can start again from, and the funds before it. */
+export interface FundStart {
+  directional: number;
+  market_neutral: number;
+  total: number;
+  /** The first close the money counts from; null before any mark */
+  start: string | null;
+  /** When the owner last started again; null if never */
+  reset_at: string | null;
+  /** The first day any strategy has a forward result */
+  earliest: string | null;
+  /** The latest close */
+  latest: string | null;
+  /** Newest first */
+  earlier: EarlierFund[];
+}
+
+export interface FundStartIn {
+  /** USD the Directional floor starts with */
+  directional: number;
+  /** USD the Market-neutral floor starts with */
+  market_neutral: number;
+  /** The close the money counts from; null is the latest close */
+  start?: string | null;
 }
 
 export interface GateSetting {

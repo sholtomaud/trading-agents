@@ -63,6 +63,14 @@ test('with no costs entered, spending says so and links to the form', async ({ p
   await expect(page).toHaveURL('/ceo/settings?form=costs');
 });
 
+test('new starting amounts are one click away', async ({ page }) => {
+  await open(page, '/');
+  await hero(page).getByRole('link', { name: 'Start again with new amounts →' }).click();
+  await expect(page).toHaveURL('/ceo/settings?form=start');
+  await expect(page.locator('fund-restart').getByLabel('Directional floor (USD)')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+});
+
 test('live prices move the worth and the floors, not the agents', async ({ page }) => {
   await freeze(page);
   const sockets: WebSocketRoute[] = [];

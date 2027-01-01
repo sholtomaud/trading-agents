@@ -95,7 +95,7 @@ export class FundPage extends BaseComponent {
     this.put('.early', e(v.early ?? ''));
     this.put('.checks', v.checks
       .map((c) => `<div data-status="${e(c.status)}"><dt>${e(c.label)}</dt><dd>${e(c.text)}</dd></div>`)
-      .join('') + '<div class="why"><a href="/details">Why, and what else to check →</a></div>');
+      .join('') + '<div class="why"><a href="/details">Why, and what else to check →</a> <a href="/ceo/settings?form=start">Start again with new amounts →</a></div>');
     this.put('.sums', v.sums
       .map((s) => `<div><dt${glossaryAttrs(s.glossary)}>${e(s.label)}</dt><dd class="num ${s.tone}">${e(s.value)}</dd></div>`)
       .join(''));

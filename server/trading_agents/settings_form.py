@@ -7,7 +7,8 @@ Costs and risk limits are dated: they count from the UTC day they were saved, an
 values it had (`SettingsForm.steps`). So a change here never rewrites a past result, the rule directives follow.
 
 Not offered: machine settings (host, port, folders, data source), credentials, and anything that would replay
-the fund's history (capital, trader rules, the lab's windows and gates). Those stay in the .ini.
+the fund's history (trader rules, the lab's windows and gates). Those stay in the .ini. Starting capital is not a
+form here either: the owner starts the fund again with it (ceo/fresh_start.py), and it is laid over the .ini first.
 """
 from __future__ import annotations
 
@@ -261,6 +262,13 @@ def _replay(base: C.Settings, rows: list[dict]) -> list[tuple[dt.date, C.Setting
     return steps
 
 
+def _with_capital(s: C.Settings, begun: dict | None) -> C.Settings:
+    if begun is None:
+        return s
+    return dataclasses.replace(s, fund=dataclasses.replace(s.fund, directional_capital=begun['directional'],
+                                                           market_neutral_capital=begun['market_neutral']))
+
+
 def overlay(settings: C.Settings) -> C.Settings:
     """The settings with everything saved in the app laid over them, for what is built before the app is."""
     if not os.path.exists(settings.ceo_db):
@@ -268,7 +276,8 @@ def overlay(settings: C.Settings) -> C.Settings:
     from .ceo.store import CeoStore
     store = CeoStore(settings.ceo_db)
     try:
-        return _replay(settings, store.settings_rows())[-1][1]
+        begun = (store.starts() or [None])[-1]
+        return _replay(_with_capital(settings, begun), store.settings_rows())[-1][1]
     finally:
         store.close()
 
@@ -280,14 +289,16 @@ class SettingsForm:
         self.ctx, self.base = ctx, ctx.settings
         self.steps: list[tuple[dt.date, C.Settings]] = [(dt.date.min, self.base)]
         self.saved: dict[str, dt.datetime] = {}
+        self.begun: dict | None = None      # the owner's latest fresh start (ceo/store.py, fund_starts)
         if os.path.exists(self.base.ceo_db):
-            self._load()
+            self.reload()
 
-    def _load(self) -> None:
+    def reload(self) -> None:
         rows = self.ctx.ceo.store.settings_rows()
-        self.steps = _replay(self.base, rows)
+        begun = (self.ctx.ceo.store.starts() or [None])[-1]
+        self.steps = _replay(_with_capital(self.base, begun), rows)
         self.saved = {r['group']: r['saved_at'] for r in rows}
-        self.ctx.settings = self.steps[-1][1]
+        self.ctx.settings, self.begun = self.steps[-1][1], begun
 
     @property
     def changed(self) -> bool:
@@ -317,7 +328,7 @@ class SettingsForm:
             apply(self.ctx.settings, key, changes)
             after = clean(self.ctx.settings, key, changes)
             ceo.store.save_settings(ceo.clock(), key, after)
-            self._load()
+            self.reload()
             if self.ctx.pool is not None:
                 self.ctx.pool.settings = self.ctx.settings.compute
             diff = [f'{f.label} {_show(f, before[f.key])} to {_show(f, after[f.key])}' for f in BY_KEY[key].fields

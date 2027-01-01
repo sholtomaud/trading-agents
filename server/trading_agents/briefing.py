@@ -188,7 +188,7 @@ def briefing(book, judge_days: int, risks: dict[str, dict] | None = None) -> dic
     bench = dict(btc_benchmark(book))
     d0 = eq[0][0]
     btc = None
-    if d0 in bench and as_of in bench and bench[d0] > 0:
+    if days and d0 in bench and as_of in bench and bench[d0] > 0:
         btc = bench[as_of] / bench[d0] - 1
     if share < QUIET_SHARE:
         parts = []

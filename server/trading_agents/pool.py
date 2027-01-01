@@ -69,6 +69,7 @@ FORWARD_FN = 'trading_agents.lab.forward:replay'
 FORWARD_ROOM = 'floors'          # the job pool's queue name for forward replays
 RETRY_SECONDS = 3600.0           # a replay that came back short of the latest day is asked again after this
 HISTORY_SHOWN = 100
+MONEY_KINDS = ('rebalanced', 'risk_call', 'capital_split')     # decisions about the fund's money
 SEED_FLOOR = {'carry': 'market_neutral'}
 LABELS = {'min_validation_sharpe': 'Validation Sharpe a candidate needs to reach the test window',
           'gate_min_sharpe': 'Test-window Sharpe a candidate needs to graduate',
@@ -464,6 +465,11 @@ class FundService:
         day = dt.datetime.fromtimestamp(bars.data[-1, 0] / 1000, dt.timezone.utc).date()
         self.store.set_meta('btc_close', f'{day} {float(bars.data[-1, 4])!r}')
 
+    def _begun(self) -> dict | None:
+        """The owner's latest fresh start (ceo/fresh_start.py), or None while the fund runs from its first day."""
+        form = getattr(self.ctx, 'form', None)
+        return form.begun if form is not None else None
+
     def book(self) -> B.Book:
         # The CEO service asks for the book while holding its own lock, so ask it for the policy
         # before taking ours: one lock order (CEO, then fund) and no deadlock between request threads.
@@ -473,12 +479,14 @@ class FundService:
             if self._store is None or not self.store.strategies('seed'):
                 self.sync()
             src, risk, btc = self.ctx.source, self._risk(), self._btc_close()
-            key = (self.store.version, src.data_as_of(),
+            s, begun = self.settings, self._begun()
+            start = begun['start'] if begun else None
+            key = (s.fund, start, self.store.version, src.data_as_of(),
                    tuple((t.id, len(t.equity), t.equity[-1][1] if t.equity else None) for t in self.ctx.trials()),
                    policy.key if policy else None, risk, btc)
             if self._book is None or key != self._book_key:
-                self._book = B.build_book(self._records(), self.settings.fund, self.settings.max_trial_drawdown,
-                                          policy if policy else None, risk, btc)
+                self._book = B.build_book(self._records(), s.fund, s.max_trial_drawdown,
+                                          policy if policy else None, risk, btc, start=start)
                 self._book_key = key
             return self._book
 
@@ -672,10 +680,18 @@ class FundService:
             start = (anchor - back).isoformat()
             self.store.set_meta('announce_from', start)
         since = _parse_ts(start)
+        begun = self._begun()
         items = []
         for h in book.happenings():
             ts = dt.datetime.combine(h['date'] + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
-            items.append(dict(key=h['key'], kind=h['kind'], ts=ts, message=h['message']))
+            key = h['key']
+            if begun and h['kind'] in MONEY_KINDS:
+                # A new fund decides again on days the one before it already logged. What it would have done
+                # before it was started is on its pages, not in the log.
+                if begun['as_of'] is not None and h['date'] < begun['as_of']:
+                    continue
+                key = f'fund{begun["id"]}:{key}'
+            items.append(dict(key=key, kind=h['kind'], ts=ts, message=h['message']))
         for st in self.store.strategies('lab'):
             bt = st['backtest'] or {}
             sh = bt.get('sharpe')
