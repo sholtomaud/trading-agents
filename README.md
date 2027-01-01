@@ -44,7 +44,7 @@ python3 -m venv .venv && .venv/bin/pip install -r server/requirements-dev.txt
 cd server && ../.venv/bin/python -m trading_agents      # http://127.0.0.1:8000, API docs at /docs
 ```
 
-Costs, risk limits, alert thresholds, the assistant and the lab are set in the app, under CEO, Settings (`/ceo/settings`). The rest comes from `server/config.ini` (copy `server/config.example.ini`; it is git-ignored), or the file named by `TRADING_AGENTS_CONFIG`. Never put secrets in it.
+Costs, risk limits, alert thresholds, the assistant and the lab are set in the app, under Settings (`/ceo/settings`). The rest comes from `server/config.ini` (copy `server/config.example.ini`; it is git-ignored), or the file named by `TRADING_AGENTS_CONFIG`. Never put secrets in it.
 
 The client, with Vite's dev server (Node 26):
 

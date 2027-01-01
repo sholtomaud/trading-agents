@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NOW, expectNoOverflow, freeze, open, relay } from './page-helpers.ts';
 
-// The header's price tape and world clock, on every page. The clock is frozen at NOW
+// The header's price tape and world clock, on the market and detail pages (fund-page.spec.ts checks they stay off the Fund page). The clock is frozen at NOW
 // (Wed 2026-12-16 09:30 UTC) and the browser runs in UTC (playwright.config.ts), so local time is
 // UTC. GET /api/ticker is answered here, so the tape does not depend on the server's feed.
 
@@ -26,7 +26,7 @@ const STATUS = {
 test.describe('world clock', () => {
   test('local time, UTC and each exchange, open or closed', async ({ page }) => {
     await ticker(page, 'ok', []);
-    await open(page, '/');
+    await open(page, '/details');
     await expect(clock(page)).toMatchAriaSnapshot(`
       - list "World clock":
         - listitem: Local 09:30:00
@@ -43,14 +43,14 @@ test.describe('world clock', () => {
 
   test('ticks every second', async ({ page }) => {
     await ticker(page, 'ok', []);
-    await open(page, '/');
+    await open(page, '/details');
     await page.clock.runFor(2000);
     await expect(clock(page).getByRole('listitem').first()).toHaveText('Local 09:30:02');
   });
 
   test('says the hours are regular hours without holidays', async ({ page }) => {
     await ticker(page, 'ok', []);
-    await open(page, '/');
+    await open(page, '/details');
     await expect(clock(page)).toHaveAttribute('title', /holidays not included/);
     await expect(clock(page).getByRole('listitem').filter({ hasText: 'NYSE' })).toHaveAttribute(
       'title',
@@ -58,7 +58,7 @@ test.describe('world clock', () => {
     );
   });
 
-  test('is on every page', async ({ page }) => {
+  test('is on the detail pages, and where nothing is found', async ({ page }) => {
     await ticker(page, 'ok', []);
     for (const path of ['/strategies', '/trials', '/floor', '/nowhere']) {
       await open(page, path);
@@ -74,7 +74,7 @@ test.describe('price tape', () => {
       { symbol: 'ETHUSDT', price: 1400, open_24h: 1500, t: NOW.toISOString() },
       { symbol: 'SOLUSDT', price: 100, open_24h: null, t: NOW.toISOString() },
     ]);
-    await open(page, '/');
+    await open(page, '/details');
     const first = tape(page).locator('ul:not([aria-hidden])');
     await expect(first.getByRole('listitem')).toHaveText(['BTC $50,000.00 +4.17%', 'ETH $1,400.00 −6.67%', 'SOL $100.00']);
     await expect(first.locator('[data-sym="BTCUSDT"] .chg')).toHaveClass(/up/);
@@ -86,7 +86,7 @@ test.describe('price tape', () => {
     await ticker(page, 'ok', [{ symbol: 'BTCUSDT', price: 50000, open_24h: 48000, t: '2026-12-16T09:00:00Z' }]);
     await freeze(page);
     const ws = await relay(page);
-    await page.goto('/');
+    await page.goto('/details');
     await expect(page.getByTestId('connection')).toHaveText('Live');
     const btc = tape(page).locator('ul:not([aria-hidden]) [data-sym="BTCUSDT"]');
     await expect(btc).toHaveText('BTC $50,000.00 +4.17%');
@@ -99,7 +99,7 @@ test.describe('price tape', () => {
 
   test('no prices says so rather than showing any', async ({ page }) => {
     await ticker(page, 'ok', []);
-    await open(page, '/');
+    await open(page, '/details');
     await expect(health(page)).toHaveText('No prices from the feed yet');
     await expect(tape(page)).toBeHidden();
   });
@@ -108,7 +108,7 @@ test.describe('price tape', () => {
     await ticker(page, 'ok', [{ symbol: 'BTCUSDT', price: 50000, open_24h: null, t: NOW.toISOString() }]);
     await freeze(page);
     const ws = await relay(page);
-    await page.goto('/');
+    await page.goto('/details');
     await expect(page.getByTestId('connection')).toHaveText('Live');
     ws.send('status', { ...STATUS, feed: 'down' });
     await expect(health(page)).toHaveText('Prices stale · feed down');
@@ -123,14 +123,14 @@ test.describe('price tape', () => {
     await ticker(page, 'ok', []);
     await freeze(page);
     await page.routeWebSocket(/\/ws$/, (ws) => ws.close());
-    await page.goto('/');
+    await page.goto('/details');
     await expect(page.getByTestId('connection')).toContainText('Offline');
     await expect(health(page)).toHaveText('Prices stale · server offline');
   });
 
   test('does not scroll under reduced motion, scrolls and pauses on hover otherwise', async ({ page }) => {
     await ticker(page, 'ok', [{ symbol: 'BTCUSDT', price: 50000, open_24h: null, t: NOW.toISOString() }]);
-    await open(page, '/');
+    await open(page, '/details');
     const track = tape(page).locator('.track');
     await expect(track).toHaveCSS('animation-name', 'none');
     await expect(tape(page).locator('ul[aria-hidden="true"]')).toBeHidden();
@@ -144,7 +144,7 @@ test.describe('price tape', () => {
 
   test('the old BTC/ETH prices beside the connection badge are unchanged', async ({ page }) => {
     await ticker(page, 'ok', []);
-    await open(page, '/');
+    await open(page, '/details');
     await expect(page.getByTestId('ticker')).toHaveText('BTC — ETH —');
   });
 });

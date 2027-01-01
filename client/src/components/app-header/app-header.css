@@ -25,6 +25,10 @@
   white-space: nowrap;
 }
 
+:host [hidden] {
+  display: none !important;
+}
+
 :host nav {
   display: flex;
   gap: 4px;
@@ -48,6 +52,13 @@
 :host nav a[aria-current='page'] {
   color: var(--text);
   background: var(--panel-raised);
+}
+
+:host nav.details {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 28px 8px;
+  font-size: 13px;
 }
 
 :host .right {
@@ -146,7 +157,11 @@
     gap: 8px 12px;
   }
 
-  :host nav {
+  :host nav.details {
+    padding: 0 14px 6px;
+  }
+
+  :host .bar nav {
     order: 3;
     flex-basis: 100%;
   }

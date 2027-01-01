@@ -12,9 +12,9 @@ const setup = () => {
 describe('PageContextPublisher', () => {
   test('navigating publishes the route base', () => {
     const { pub, written } = setup();
-    pub.navigate('/ceo');
-    assert.strictEqual(written.at(-1)!.title, 'CEO headline');
-    assert.strictEqual(pub.current()!.path, '/ceo');
+    pub.navigate('/details');
+    assert.strictEqual(written.at(-1)!.title, 'Full report');
+    assert.strictEqual(pub.current()!.path, '/details');
   });
 
   test('parts from several slots merge in the order the slots first published', () => {

@@ -13,7 +13,7 @@ const panel = (page: Page) => page.getByRole('region', { name: 'Your money' });
 test('CEO: the money questions come first, answered now, with no "paper" excuse', async ({ page, request }) => {
   const owner = (await (await request.get('/api/owner')).json()) as Owner;
   expect(owner.answers.map((a) => a.key)).toEqual(QUESTIONS);
-  await open(page, '/ceo');
+  await open(page, '/details');
   const p = panel(page);
   await expect(p.getByRole('term')).toHaveText(owner.answers.map((a) => a.question));
   await expect(p.locator('.owner-answer')).toHaveText(owner.answers.map((a) => a.answer));
@@ -32,7 +32,7 @@ test.describe('recording money (a server of its own)', () => {
   test.use({ baseURL: SETTINGS_URL });
 
   test('money put in shows in the list and the answers; a bad amount says why', async ({ page }) => {
-    await open(page, '/ceo');
+    await open(page, '/details');
     const p = panel(page);
     await p.getByText('Put money in or take it out').click();
     await p.getByRole('button', { name: 'Record' }).click();

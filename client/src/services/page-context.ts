@@ -37,6 +37,7 @@ import {
   treasurySolvencyStats,
   type TileView,
 } from './page-views.ts';
+import type { FundPageView, Row } from './fund-page-view.ts';
 import { floorLabel, leaderboardRow, pctPoints, rankFloors } from './pool-view.ts';
 import { callRows } from './risk-calls-view.ts';
 import { riskTiles } from './floor-risk-view.ts';
@@ -59,8 +60,9 @@ interface RouteInfo {
 }
 
 const ROUTES: RouteInfo[] = [
-  { pattern: /^\/$/, title: 'Home', purpose: () => 'The fund at a glance: every floor side by side, the top strategies, and the seed trials with their positions and recent activity.', paper: true },
-  { pattern: /^\/ceo$/, title: 'CEO headline', purpose: () => "The CEO's glance view: the headline indicators with their status, the open alerts, one line per floor and the directives in force.", paper: true },
+  { pattern: /^\/(?:ceo)?$/, title: 'Fund', purpose: () => 'How the fund is going: what it is worth and why, what it spends, and the profit or loss of each floor and agent.', paper: true },
+  { pattern: /^\/floors$/, title: 'Compare floors', purpose: () => 'Both floors side by side, the top strategies across them, the lab and the gate settings.', paper: true },
+  { pattern: /^\/details$/, title: 'Full report', purpose: () => "The CEO's glance view: the headline indicators with their status, the open alerts, one line per floor and the directives in force.", paper: true },
   { pattern: /^\/ceo\/treasury$/, title: 'Treasury', purpose: () => 'Real operating costs against paper trading income, the reserve the fund must keep and the daily cash flow.', paper: true },
   { pattern: /^\/ceo\/runway$/, title: 'Runway forecast', purpose: () => 'The Bayesian forecast of how many months the fund can pay its costs, with its uncertainty band and how it has moved.', paper: true },
   { pattern: /^\/ceo\/directives$/, title: 'Directives', purpose: () => "The CEO's directives to every agent, the breaches recorded against them, and a form to issue new ones.", paper: false },
@@ -211,7 +213,7 @@ export function treasuryPart(t: Treasury): ContextPart {
     notes,
     links: [
       { label: 'Runway forecast', href: '/ceo/runway' },
-      { label: 'CEO headline', href: '/ceo' },
+      { label: 'Full report', href: '/details' },
     ],
   };
 }
@@ -226,7 +228,7 @@ export function runwayPart(h: RunwayHistory): ContextPart {
     notes: [f.note, `Prior: ${f.prior}`, `${h.history.length} earlier nightly forecasts are charted.`].filter(Boolean),
     links: [
       { label: 'Treasury', href: '/ceo/treasury' },
-      { label: 'CEO headline', href: '/ceo' },
+      { label: 'Full report', href: '/details' },
     ],
   };
 }
@@ -241,7 +243,7 @@ export function directivesPart(s: DirectiveState): ContextPart {
   }));
   const open = s.breaches.filter((b) => b.cleared_at === null);
   const notes = open.length ? [`${open.length} breach${open.length === 1 ? '' : 'es'} open: ${open.map((b) => b.message).join('; ')}`] : ['No breach is open.'];
-  return { entities, notes, links: [{ label: 'CEO headline', href: '/ceo' }] };
+  return { entities, notes, links: [{ label: 'Full report', href: '/details' }] };
 }
 
 /** The settings forms: every number in force. */
@@ -251,10 +253,30 @@ export function settingsPart(s: SettingsState): ContextPart {
       .filter((f) => typeof f.value === 'number')
       .map((f) => num(`${g.title}: ${f.label}`, `${f.value}${f.unit ? ` ${f.unit}` : ''}`, f.value as number, f.unit, 'config'))
   );
-  return { numbers, links: [{ label: 'CEO headline', href: '/ceo' }] };
+  return { numbers, links: [{ label: 'Full report', href: '/details' }] };
 }
 
-/** The fund overview on Home: its tiles, each floor and the top strategies. */
+/** The Fund page: its worth and result, the sums behind them, its spending and each floor and agent. */
+export function fundPagePart(v: FundPageView, asOf: string | null): ContextPart {
+  const row = (r: Row, name: string) => num(`${name} profit or loss`, r.pnl, null, 'USD', 'forward_paper', 'pnl');
+  return {
+    as_of: asOf,
+    numbers: [
+      ...v.sums.filter((s) => s.num !== null).map((s) =>
+        num(s.label, s.value, s.num, 'USD', s.glossary === 'costs' ? 'real' : s.glossary === 'live_pnl' ? 'estimate' : 'forward_paper', s.glossary || null)),
+      ...(v.spending?.lines.length ? [num('Spending a month', v.spending.monthly, null, 'USD', 'real' as const, 'costs')] : []),
+      ...v.floors.flatMap((f) => [row(f, f.name), ...f.agents.map((a) => row(a, `${f.name} ${a.name}`))]),
+    ],
+    entities: v.floors.flatMap((f) => [floorEntity(f.id, f.name), ...f.agents.map((a) => traderEntity(a.id, `${f.name} ${a.name}`))]),
+    notes: [`${v.result}, ${v.worthAt}.`, ...(v.early ? [v.early] : []), ...v.checks.map((c) => `${c.label}: ${c.text}`), v.lab],
+    links: [
+      { label: 'Full report', href: '/details' },
+      { label: 'Settings', href: '/ceo/settings' },
+    ],
+  };
+}
+
+/** The floors compared: its tiles, each floor and the top strategies. */
 export function fundPart(f: Fund): ContextPart {
   return {
     as_of: f.as_of,
@@ -333,7 +355,7 @@ export function leaderboardPart(l: Leaderboard): ContextPart {
   };
 }
 
-/** The seed trials on Home: the KPI row and each trial. */
+/** The seed trials: the KPI row and each trial. */
 export function seedTrialsPart(trials: Trial[], status: Status | null): ContextPart {
   return {
     as_of: status?.data_as_of ?? null,

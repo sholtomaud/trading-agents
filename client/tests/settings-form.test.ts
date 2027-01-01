@@ -83,8 +83,8 @@ test('the API reads the forms and posts one group', async () => {
   ]);
 });
 
-test('the page belongs to the CEO tab, describes itself, and its event has a filter', () => {
-  assert.strictEqual(currentTab('/ceo/settings?form=costs'), '/ceo');
+test('the page has its own tab, describes itself, and its event has a filter', () => {
+  assert.strictEqual(currentTab('/ceo/settings?form=costs'), '/ceo/settings');
   assert.strictEqual(routeBase('/ceo/settings?form=costs').title, 'Settings');
   const part = settingsPart({ groups: [group({ fields: [field({ value: 80 })] })] });
   assert.deepStrictEqual(part.numbers, [

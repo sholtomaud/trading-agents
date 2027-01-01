@@ -9,7 +9,7 @@ const panel = (page: Page) => page.getByRole('region', { name: 'Tonight' });
 
 test('CEO: tonight says in one sentence whether it is safe to leave, with three charts', async ({ page, request }) => {
   const d = (await (await request.get('/api/overnight')).json()) as Overnight;
-  await open(page, '/ceo');
+  await open(page, '/details');
   const p = panel(page);
   await expect(p.getByTestId('verdict')).toHaveText(d.verdict.text);
   await expect(p.locator('figcaption')).toHaveText([

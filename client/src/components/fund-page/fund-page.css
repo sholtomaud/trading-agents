@@ -1,0 +1,277 @@
+:host {
+  display: block;
+}
+
+:host .page-head {
+  margin-bottom: 14px;
+}
+
+:host .page-head .badge {
+  vertical-align: middle;
+}
+
+:host .content {
+  display: grid;
+  gap: 16px;
+}
+
+:host .content[hidden],
+:host .notice:empty,
+:host .message:empty,
+:host .early:empty {
+  display: none;
+}
+
+:host .notice {
+  margin-bottom: 16px;
+}
+
+:host .hero {
+  display: grid;
+  grid-template-columns: minmax(300px, 5fr) 7fr;
+  gap: 18px 36px;
+}
+
+:host .now {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+:host .worth {
+  font-size: 44px;
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+:host .at,
+:host .early {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .result {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+:host .checks {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+
+:host .checks > div {
+  display: grid;
+  grid-template-columns: 10px 76px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+:host .checks > div::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+:host .checks [data-status='ok']::before {
+  background: var(--up);
+}
+
+:host .checks [data-status='warn']::before {
+  background: var(--warn);
+}
+
+:host .checks [data-status='bad']::before {
+  background: var(--down);
+}
+
+:host .checks .why::before {
+  visibility: hidden;
+}
+
+:host .checks .why a {
+  grid-column: 2 / -1;
+  font-size: 13px;
+}
+
+:host .checks dt {
+  color: var(--muted);
+}
+
+:host dd {
+  margin: 0;
+}
+
+/* Started with, made, spent, worth: read left to right as a sum. */
+:host .sums {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+:host .sums dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+:host .sums dd {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+:host .sums > div:last-child {
+  padding-left: 40px;
+  border-left: 1px solid var(--border);
+}
+
+:host .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr);
+  gap: 16px;
+  align-items: start;
+}
+
+:host .scroll {
+  margin-top: 12px;
+}
+
+:host tr.floor > * {
+  padding-top: 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+:host tr.floor .doing {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+:host tr.agent td {
+  border-top-color: color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+:host tr.agent .name {
+  padding-left: 16px;
+}
+
+:host .doing {
+  padding-left: 16px;
+  color: var(--muted);
+}
+
+:host .lab {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .spending > div {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+:host .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+:host .costs th {
+  white-space: normal;
+}
+
+:host .costs tfoot > tr > * {
+  font-weight: 700;
+}
+
+@media (max-width: 1080px) {
+  :host .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  :host .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :host .worth {
+    font-size: 38px;
+  }
+
+  /* A phone has room for the money; what an agent holds is on its page. */
+  :host .doing {
+    display: none;
+  }
+
+  :host .sums {
+    display: grid;
+    gap: 6px;
+  }
+
+  :host .sums > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  :host .sums > div:last-child {
+    padding: 6px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  :host .sums dd {
+    font-size: 17px;
+  }
+}
+:host .offline {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--down) 35%, transparent);
+  background: color-mix(in srgb, var(--down) 8%, var(--panel));
+}
+
+:host .offline svg {
+  flex: none;
+  color: var(--down);
+}
+
+:host .offline strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 15px;
+}
+
+:host .offline p {
+  color: var(--muted);
+}
+
+:host .stale {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--warn) 80%, var(--text));
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+
+:host .connecting {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--muted);
+}
+

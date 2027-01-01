@@ -9,7 +9,7 @@ import { isPlainLabel } from '../src/services/glossary-labels.ts';
 // (a name, a date, a raw parameter name).
 
 const PAGES = [
-  '/ceo', '/ceo/treasury', '/ceo/runway', '/', '/floors/directional', '/floors/market_neutral',
+  '/', '/details', '/floors', '/ceo/treasury', '/ceo/runway', '/floors/directional', '/floors/market_neutral',
   '/strategies', '/strategies/trend_1d', '/traders/directional-top1', '/trials', '/trials/hourly_5x',
   '/floor', '/risk',
 ];

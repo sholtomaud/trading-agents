@@ -1,6 +1,6 @@
 /**
  * Holds the current page's context: the route base plus the parts each source of data on the page
- * published, in named slots (Home has two: the fund overview and the seed trials). DOM-free; the
+ * published, in named slots (a floor has three: the floor, its risk and its traders' calls). DOM-free; the
  * DOM side is page-context-dom.ts.
  */
 import type { PageContext } from '../../../contract/types.ts';

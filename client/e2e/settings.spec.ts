@@ -11,16 +11,16 @@ const form = (page: Page, name: string) => page.getByRole('form', { name, exact:
 
 test.describe('loaded (golden fixtures)', () => {
   test('one form per group, reached from the CEO pages', async ({ page }) => {
-    await open(page, '/ceo');
+    await open(page, '/details');
     await page.locator('ceo-page .ceo-links').getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
     for (const name of ['Costs', 'Risk limits', 'Runway and alerts', 'Assistant', 'Lab']) await expect(form(page, name)).toBeVisible();
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'CEO' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('main')).not.toContainText('.ini');
   });
 
   test('the runway tile links to the costs form, which starts from suggested amounts', async ({ page }) => {
-    await open(page, '/ceo');
+    await open(page, '/details');
     await page.locator('[data-key="runway"] .detail').getByRole('link', { name: 'Settings' }).click();
     const costs = form(page, 'Costs');
     await expect(costs.getByLabel('Hosting', { exact: true })).toBeFocused();
