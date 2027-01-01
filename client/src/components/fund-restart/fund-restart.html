@@ -1,0 +1,32 @@
+<section class="panel" aria-labelledby="restart-title">
+  <h2 class="section-title" id="restart-title">Start the fund again</h2>
+  <p class="lead" data-testid="started"></p>
+  <details>
+    <summary>Choose new starting points</summary>
+    <form novalidate aria-labelledby="restart-title">
+      <div class="fields">
+        <label>Directional floor (USD)
+          <input name="directional" inputmode="decimal" autocomplete="off" aria-describedby="restart-directional-err" />
+          <span class="err" id="restart-directional-err"></span></label>
+        <label>Market-neutral floor (USD)
+          <input name="market_neutral" inputmode="decimal" autocomplete="off" aria-describedby="restart-market_neutral-err" />
+          <span class="err" id="restart-market_neutral-err"></span></label>
+        <label>Count from the close of
+          <input name="start" type="date" aria-describedby="restart-start-err" />
+          <span class="err" id="restart-start-err"></span></label>
+      </div>
+      <p class="total num" data-testid="total"></p>
+      <p class="lead">
+        The latest close begins a new fund now. An earlier day shows what the new amounts would have made since then, on
+        days whose results are already known. Strategies keep their own track records, and costs, limits and directives
+        stay as they are.
+      </p>
+      <div class="actions">
+        <button type="submit" class="primary">Start again</button>
+        <button type="button" data-cancel hidden>Cancel</button>
+        <span class="message" role="status"></span>
+      </div>
+    </form>
+  </details>
+  <div class="earlier"></div>
+</section>

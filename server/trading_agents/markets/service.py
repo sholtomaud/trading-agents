@@ -98,15 +98,7 @@ class MarketService:
 
     def read_fund(self) -> None:
         """The fund's daily paper equity, each floor held at its capital until its first day."""
-        floors = list(self.ctx.fund.book().floors.values())
-        days = sorted({d for f in floors for d in f.dates})
-        held = {f.id: dict(f.equity) for f in floors}
-        now = {f.id: f.capital for f in floors}
-        equity = []
-        for d in days:
-            now.update({k: v[d] for k, v in held.items() if d in v})
-            equity.append((d, sum(now.values())))
-        self._ours = fund_row(equity)
+        self._ours = fund_row(self.ctx.fund.book().fund_equity())
 
     async def run_fund(self) -> None:
         while True:

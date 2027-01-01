@@ -31,6 +31,12 @@ Fund
     ranked on forward Sharpe when they have `min_days` forward days, otherwise on forward return
     (those after the ones ranked on Sharpe); a floor with no forward day is not ranked.
 
+Starting again (`start`, ceo/fresh_start.py)
+    The money counts from the close of `start`: floors, traders and supervisors begin there with their full
+    capital. Strategies keep their whole forward record, so a trader may use evidence from before `start`, as a
+    new fund would; still never from after the close it decides at. Without `start` the fund begins with its
+    strategies.
+
 Directives (docs/ceo-plan.md; `policy`, a ceo.directives.Policy)
     Read at each close, for the directives in force at that close only, so nothing decided at an
     earlier close changes: bans drop strategies from what traders may hold; max_drawdown tightens
@@ -382,7 +388,8 @@ def _risk_call(fl: _Floor, t: int, tr: dict, weights: dict[int, float], unit: np
 
 
 def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.date | None = None,
-               fund_capital: float | None = None, risk: Any = None, market: dict[dt.date, float] | None = None) -> None:
+               fund_capital: float | None = None, risk: Any = None, market: dict[dt.date, float] | None = None,
+               start: dt.date | None = None) -> None:
     T, N = len(fl.dates), fs.traders_per_floor
     ids = _trader_ids(fl.id, N)
     fl.traders = []
@@ -390,7 +397,8 @@ def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.
         name = f'{FLOOR_NAMES[fl.id]} {STYLE_NAMES[style]}' + (tid[len(fl.id) + 1 + len(style):] if tid.count('-') > 1 else '')
         fl.traders.append(dict(id=tid, style=style, name=name, units=[], weights={}, rebalances=[], sleeve=[],
                                calls=[]))
-    if T == 0:
+    t0 = next((t for t, d in enumerate(fl.dates) if start is None or d >= start), None)
+    if t0 is None:      # no day yet since the fund started
         return
     R = np.where(np.isfinite(fl.returns), fl.returns, 0.0)
     # Day by day: each trader's unit grows with the weights it chose at the previous close; the
@@ -403,17 +411,17 @@ def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.
     weights: list[dict[int, float]] = [{} for _ in range(N)]
     M = _market_returns(fl, market or {}) if risk else None
     kept, hedge, cost = [1.0] * N, [0.0] * N, [0.0] * N     # each trader's last risk decision and what it cost
-    for t in range(T):
-        if t > 0:
+    for t in range(t0, T):
+        if t > t0:
             for i in range(N):
                 r = sum(w * R[s, t] for s, w in weights[i].items())
                 if hedge[i]:
                     r -= hedge[i] * ((float(M[t]) if np.isfinite(M[t]) else 0.0) + RC.FUNDING)
                 U[i, t] = U[i, t - 1] * (1 + r - cost[i])
             sleeves[:, t] = sleeves[:, t - 1] * (U[:, t] / U[:, t - 1])
-        if t % every == 0:
-            shares = _shares(U, t, fs)
-            total = cap if t == 0 else float(sleeves[:, t].sum())
+        if (t - t0) % every == 0:
+            shares = _shares(U[:, t0:], t - t0, fs)
+            total = cap if t == t0 else float(sleeves[:, t].sum())
             sleeves[:, t] = np.array(shares) * total
             fl.supervision.append((fl.dates[t], shares))
         for i, tr in enumerate(fl.traders):
@@ -440,7 +448,7 @@ def _run_floor(fl: _Floor, fs: FundSettings, policy: Any = None, fund_start: dt.
     for i, tr in enumerate(fl.traders):
         tr['units'] = U[i].tolist()
         tr['sleeve'] = sleeves[i].tolist()
-    fl.equity = [(d, float(sleeves[:, t].sum())) for t, d in enumerate(fl.dates)]
+    fl.equity = [(d, float(sleeves[:, t].sum())) for t, d in enumerate(fl.dates) if t >= t0]
 
 
 def _obey(fl: _Floor, t: int, weights: dict[int, float], reason: str, floor_equity: float, policy: Any,
@@ -503,7 +511,7 @@ class Book:
 
     def __init__(self, records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None,
                  risk: Any = None, btc_close: tuple[dt.date, float] | None = None,
-                 market: dict[dt.date, float] | None = None):
+                 market: dict[dt.date, float] | None = None, start: dt.date | None = None):
         self.fs, self.max_drawdown, self.policy = fs, max_drawdown, policy
         self.risk, self.btc_close = risk, btc_close     # btc_close: BTC's price at the last close, if known
         market = (market or _market(records)) if risk else {}     # `market`: BTC's curve, where the caller has it
@@ -513,11 +521,13 @@ class Book:
             fl.dates = _timeline(fl.records)
             self.floors[f] = fl
         starts = [fl.dates[0] for fl in self.floors.values() if fl.dates]
-        self.start = min(starts) if starts else None
+        ends = [fl.dates[-1] for fl in self.floors.values() if fl.dates]
+        self.first_day, self.last_day = (min(starts), max(ends)) if starts else (None, None)   # of the evidence
+        self.start = max(self.first_day, start) if starts and start else self.first_day        # of the money
         capital = sum(fl.capital for fl in self.floors.values())
         for fl in self.floors.values():
             _matrices(fl, fs, max_drawdown, policy)
-            _run_floor(fl, fs, policy, self.start, capital, risk, market)
+            _run_floor(fl, fs, policy, self.start, capital, risk, market, start)
         self._strategies: dict[str, dict] = {}
         self._traders: dict[str, dict] = {}
         for fl in self.floors.values():
@@ -603,7 +613,8 @@ class Book:
     def _trader(self, fl: _Floor, i: int, tr: dict) -> dict:
         fs = self.fs
         N = fs.traders_per_floor
-        units = [(d, u) for d, u in zip(fl.dates, tr['units'])]
+        since = len(fl.dates) - len(fl.equity)      # the trader's first day: the fund's start
+        units = list(zip(fl.dates, tr['units']))[since:]
         stats = forward_stats(units, None, sum(1 for _, w, _ in tr['rebalances'] if w), fs.min_days)
         if fl.supervision:
             d_last, shares = fl.supervision[-1]
@@ -621,7 +632,7 @@ class Book:
         return dict(id=tr['id'], name=tr['name'], floor=fl.id, style=tr['style'],
                     style_description=STYLE_DESCRIPTIONS[tr['style']], capital=capital, capital_share=share,
                     equity_now=equity_now, forward=stats, holdings=holdings, spark=spark(units),
-                    equity=[(d, v) for d, v in zip(fl.dates, tr['sleeve'])], rebalances=rebal)
+                    equity=list(zip(fl.dates, tr['sleeve']))[since:], rebalances=rebal)
 
     def happenings(self) -> list[dict]:
         """What the floors decided, day by day, for the event log: strategies ranking, going on probation or
@@ -879,5 +890,6 @@ class Book:
 
 
 def build_book(records: list[Record], fs: FundSettings, max_drawdown: float, policy: Any = None, risk: Any = None,
-               btc_close: tuple[dt.date, float] | None = None, market: dict[dt.date, float] | None = None) -> Book:
-    return Book(records, fs, max_drawdown, policy, risk, btc_close, market)
+               btc_close: tuple[dt.date, float] | None = None, market: dict[dt.date, float] | None = None,
+               start: dt.date | None = None) -> Book:
+    return Book(records, fs, max_drawdown, policy, risk, btc_close, market, start)

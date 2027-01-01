@@ -1463,6 +1463,68 @@
         }
       }
     },
+    "/api/fund/start": {
+      "get": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Get Fund Start",
+        "description": "What the fund started with and when, and the funds the owner replaced by starting again.",
+        "operationId": "get_fund_start_api_fund_start_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundStart"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ceo"
+        ],
+        "summary": "Post Fund Start",
+        "description": "Start the fund again with new amounts, counted from a past close. The fund it replaces is kept in\n`earlier`. Strategies keep their own forward records.",
+        "operationId": "post_fund_start_api_fund_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FundStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundStart"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/directives": {
       "get": {
         "tags": [
@@ -3862,6 +3924,72 @@
         ],
         "title": "DirectiveState"
       },
+      "EarlierFund": {
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Its latest mark when it was replaced"
+          },
+          "replaced_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Replaced At"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "USD it started with"
+          },
+          "owner_money": {
+            "type": "number",
+            "title": "Owner Money",
+            "description": "USD the owner put in since, less what they took out"
+          },
+          "worth": {
+            "type": "number",
+            "title": "Worth",
+            "description": "USD after every cost"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change",
+            "description": "Worth less everything put in, USD"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "replaced_at",
+          "capital",
+          "owner_money",
+          "worth",
+          "change"
+        ],
+        "title": "EarlierFund",
+        "description": "A fund the owner replaced by starting again, as it stood then."
+      },
       "Event": {
         "properties": {
           "seq": {
@@ -5203,6 +5331,132 @@
           "vs_sp500_30d"
         ],
         "title": "FundRow"
+      },
+      "FundStart": {
+        "properties": {
+          "directional": {
+            "type": "number",
+            "title": "Directional"
+          },
+          "market_neutral": {
+            "type": "number",
+            "title": "Market Neutral"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first close the money counts from; null before any mark"
+          },
+          "reset_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reset At",
+            "description": "When the owner last started again; null if never"
+          },
+          "earliest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest",
+            "description": "The first day any strategy has a forward result"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest",
+            "description": "The latest close"
+          },
+          "earlier": {
+            "items": {
+              "$ref": "#/components/schemas/EarlierFund"
+            },
+            "type": "array",
+            "title": "Earlier",
+            "description": "Newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "directional",
+          "market_neutral",
+          "total",
+          "start",
+          "reset_at",
+          "earliest",
+          "latest",
+          "earlier"
+        ],
+        "title": "FundStart",
+        "description": "What the fund started with and when, the days it can start again from, and the funds before it."
+      },
+      "FundStartIn": {
+        "properties": {
+          "directional": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 1.0,
+            "title": "Directional",
+            "description": "USD the Directional floor starts with"
+          },
+          "market_neutral": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 1.0,
+            "title": "Market Neutral",
+            "description": "USD the Market-neutral floor starts with"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The close the money counts from; null is the latest close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "directional",
+          "market_neutral"
+        ],
+        "title": "FundStartIn"
       },
       "GateSetting": {
         "properties": {
