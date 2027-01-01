@@ -25,6 +25,8 @@ async function contextFor(page: Page, path: string, min = 0): Promise<PageContex
 const ROUTES = [
   '/',
   '/ceo',
+  '/details',
+  '/floors',
   '/ceo/treasury',
   '/ceo/runway',
   '/ceo/directives',
@@ -52,15 +54,15 @@ test.describe('every route', () => {
   }
 
   test('navigating replaces the context', async ({ page }) => {
-    await open(page, '/ceo');
-    await contextFor(page, '/ceo');
+    await open(page, '/details');
+    await contextFor(page, '/details');
     await page.getByRole('navigation').getByRole('link', { name: 'Strategies' }).click();
     await contextFor(page, '/strategies');
     await expect(page.locator('script#page-context')).toHaveCount(1);
   });
 });
 
-const KEY_PAGES = ['/ceo', '/ceo/treasury', '/floors/directional', '/strategies', '/trials', '/risk', '/'];
+const KEY_PAGES = ['/details', '/floors', '/ceo/treasury', '/floors/directional', '/strategies', '/trials', '/risk', '/'];
 
 test.describe('numbers match the page', () => {
   for (const path of KEY_PAGES) {

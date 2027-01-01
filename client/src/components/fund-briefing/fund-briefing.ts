@@ -7,7 +7,7 @@ import style from './fund-briefing.css?raw';
 const POLL_MS = 30_000;
 
 /**
- * The fund in plain words, at the top of the CEO page and Home: where the money is, the last
+ * The fund in plain words, in the full report: where the money is, the last
  * decision, why it is quiet, how it is doing and how fresh that is (GET /api/fund, `briefing`).
  * Hidden while the fund is unavailable; the page's own notice says why.
  */

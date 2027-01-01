@@ -21,7 +21,7 @@ test.describe('trainees (lab from fixtures)', () => {
   test('rooms and the table of trainees, filtered and paged', async ({ page }) => {
     await open(page, '/trainees');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trainees');
-    await expect(page.getByRole('link', { name: 'Trainees' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('link', { name: 'Training' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('backtest-note')).toContainText('backtest (train/validation/test)');
     await expect(page.getByTestId('backtest-note')).toContainText('not a ranking');
     await expect(page.getByTestId('lab-status')).toContainText('Not training: [compute] is off');
@@ -76,7 +76,7 @@ test.describe('trainees (lab from fixtures)', () => {
     await table(page).getByRole('link', { name: 'r1-0001' }).click();
     await expect(page).toHaveURL(/\/trainees\/r1-0001$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('r1-0001');
-    await expect(page.getByRole('link', { name: 'Trainees' }).first()).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('link', { name: 'Training' }).first()).toHaveAttribute('aria-current', 'page');
   });
 });
 

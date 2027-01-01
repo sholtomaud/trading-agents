@@ -24,7 +24,7 @@ const COLUMNS = ['Engine', 'Status', 'Days', 'P&L', 'Return', 'vs BTC', 'Max dra
 /**
  * The seed trials: the three velez-agent candidates on their own paper capital. Their KPI row, a
  * card per trial, open positions and every trial in one table, each linking to its page. (These
- * were Home's lower half before the fund overview took Home over.)
+ * were once the front page's lower half.)
  */
 export class TrialsPage extends BaseComponent {
   private readonly onChange = () => this.render(store.getState());

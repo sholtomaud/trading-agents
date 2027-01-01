@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import type { Fund, GlossaryEntry, Headline } from '../../contract/types.ts';
 import { expectNoOverflow, freeze, open } from './page-helpers.ts';
 
-// The CEO's headline ('/ceo'). Loaded tests compare the page with what the golden server's
+// The full report ('/details'), the CEO page until the Fund page took its place. Loaded tests compare the page with what the golden server's
 // /api/headline, /api/fund and /api/glossary return, so they hold whatever the treasury computes;
 // the alert and unknown-value tests use a fixed headline.
 
@@ -29,16 +29,16 @@ const HEADLINE: Headline = {
 
 test.describe('loaded (golden fixtures)', () => {
   test.beforeEach(async ({ page }) => {
-    await open(page, '/ceo');
+    await open(page, '/details');
     await expect(tiles(page).first()).toBeVisible();
   });
 
-  test('heading, and CEO is the first tab', async ({ page }) => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('CEO');
-    const nav = page.getByRole('navigation');
-    await expect(nav.getByRole('link').first()).toHaveText('CEO');
-    await expect(nav.getByRole('link', { name: 'CEO' })).toHaveAttribute('aria-current', 'page');
-    await expect(nav.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current', 'page');
+  test('heading, and the first sub-tab of Details', async ({ page }) => {
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Full report');
+    const nav = page.getByRole('navigation', { name: 'Details' });
+    await expect(nav.getByRole('link').first()).toHaveText('Full report');
+    await expect(nav.getByRole('link', { name: 'Full report' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Compare floors' })).not.toHaveAttribute('aria-current', 'page');
   });
 
   test('five indicators in the API order, each with its value, status, paper badge and link', async ({ page, request }) => {
@@ -102,7 +102,7 @@ test.describe('loaded (golden fixtures)', () => {
 test.describe('a fixed headline', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/headline', (route) => route.fulfill({ json: HEADLINE }));
-    await open(page, '/ceo');
+    await open(page, '/details');
     await expect(tiles(page)).toHaveCount(5);
   });
 
@@ -147,7 +147,7 @@ test.describe('a fixed headline', () => {
 test.describe('the treasury is not running', () => {
   test('a 503 says so and fills in later', async ({ page }) => {
     await page.route('**/api/headline', (route) => route.fulfill({ status: 503, json: { detail: 'the treasury is not running' } }));
-    await open(page, '/ceo');
+    await open(page, '/details');
     const message = page.getByTestId('pool-message');
     await expect(message.locator('strong')).toHaveText('The treasury is not running yet');
     await expect(message).toContainText('fills in by itself');
@@ -157,7 +157,7 @@ test.describe('the treasury is not running', () => {
   test('no server says so', async ({ page }) => {
     await freeze(page);
     await page.route('**/api/headline', (route) => route.abort());
-    await page.goto('/ceo');
+    await page.goto('/details');
     await expect(page.getByTestId('pool-message')).toContainText('Server unreachable');
   });
 });

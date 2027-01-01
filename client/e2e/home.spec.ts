@@ -200,7 +200,7 @@ test.describe('navigation', () => {
     ['Events', '/events', 'Events'],
   ]) {
     test(`${link} tab`, async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/details');
       await page.getByRole('navigation').getByRole('link', { name: link }).click();
       await expect(page).toHaveURL(path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
@@ -221,6 +221,6 @@ test.describe('navigation', () => {
   test('an unknown path shows not found, with the header still there', async ({ page }) => {
     await page.goto('/nowhere');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'Home' })).toBeVisible();
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Fund' })).toBeVisible();
   });
 });

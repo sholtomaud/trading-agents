@@ -14,22 +14,31 @@ than a handful of rows; and hover definitions covered two pages.
 
 ## The structure now
 
-The menu (`client/src/services/nav.ts`) follows the fund from the top down. Every page is one
-click from the menu or from the page above it.
+By January 2027 the menu had nine tabs, and "how is the fund going?" took the CEO page, Home and two floor pages to
+answer. The Fund page now answers it on one screen, and the menu (`client/src/services/nav.ts`) has five tabs:
 
 | Tab | Page | Drills down to |
 | --- | --- | --- |
-| CEO | The briefing ("In plain words"), five headline numbers, alerts, directives | Treasury, runway, directives, the fund |
-| Home | The briefing, then the fund: floors ranked, top strategies, lab pulse, gate settings, recent activity | A floor, a strategy, the lab |
-| Directional, Market-neutral | A floor: its pool, its five traders and their capital, its supervisor | A strategy, a trader |
-| Strategies | Leaderboard: the top 100 on forward paper, then the rest 100 at a time | A strategy (parameters, forward and backtest, holders) |
-| Strategies › Lab candidates | Every configuration the lab scored, backtest only, never ranked | A candidate (parameters, windows, gate rules, evaluations, verdict) |
-| Trainees | The lab's rooms and trainee agents | A trainee (training curve, candidates, gate verdicts) |
-| Seed trials | The three velez-agent candidates on their own paper capital: cards, positions, table | One trial; Live positions (was Trading floor); Risk |
-| Events | Everything the fund decided, grouped by who decided it, plus the seed trials' marks and trades | — |
+| Fund (`/`, and the old `/ceo`) | What it is worth, up or down since it started, the sums behind that, spending, and every floor with its agents | A floor, an agent, Details |
+| Training | The lab's rooms and trainee agents, and simulations of the whole fund | A trainee, a simulation |
+| Markets | Gainers, losers, sectors, regions, blue chips and funds | Each panel in its own window |
+| Details | Everything behind the Fund page, in the sub-tabs below | |
+| Settings | Starting the fund again with new amounts, costs and salary, risk limits, alerts, the assistant, the lab | |
+
+| Details sub-tab | Page | Drills down to |
+| --- | --- | --- |
+| Full report (`/details`) | The old CEO page: your money, tonight, the briefing, five numbers, alerts, directives, market panels in the margins | Treasury, runway, directives |
+| Compare floors (`/floors`) | The old Home's fund overview: floors ranked, their curves, top strategies, lab pulse, gate settings | A floor, a strategy, the lab |
+| Strategies | Leaderboard: the top 100 on forward paper, then the rest 100 at a time; and every lab candidate, backtest only | A strategy, a candidate |
+| Map | The headline numbers, each opening into what drives it | Any page |
+| Seed trials | The three velez-agent candidates on their own paper capital | One trial; live positions; risk |
+| Events | Everything the fund decided, grouped by who decided it, plus the seed trials' marks and trades | |
+
+The price tape and world clock are on Markets and Details only.
 
 Rules that keep it this way:
 
+- **The Fund page stays one screen.** A new number goes under Details unless it replaces one on the Fund page.
 - **A new page replaces or folds an old one, or says why both stay.** Add it to the table above.
 - **Every label explains itself.** A column header, tile label or fact label either carries a
   glossary key or maps to one in `client/src/services/glossary-labels.ts`; the glossary
@@ -37,7 +46,7 @@ Rules that keep it this way:
   fails on any label that does neither, and `server/tests/test_glossary_client.py` on any key the
   glossary lacks.
 - **Lists scale.** Anything that can hold thousands of rows is paged on the server.
-- **Say what is happening before showing a number.** CEO and Home open with the briefing
+- **Say what is happening before showing a number.** The full report opens with the briefing
   (`server/trading_agents/briefing.py`): where the money is, the last decision, why the fund is
   quiet, how it is doing and how fresh that is, in sentences. A number that would mislead says so
   in words instead: no costs entered reads "Costs not set", not a runway; a Sharpe or a benchmark

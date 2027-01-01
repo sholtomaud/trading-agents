@@ -32,10 +32,10 @@ test.describe('loaded (golden fixtures)', () => {
     await expect(nodes(page, 'The five headline numbers').first()).toBeVisible();
   });
 
-  test('heading, and Map is the tab after CEO', async ({ page }) => {
+  test('heading, and Map is a sub-tab of Details', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Map');
     const nav = page.getByRole('navigation');
-    await expect(nav.getByRole('link').nth(1)).toHaveText('Map');
+    await expect(nav.getByRole('link', { name: 'Details' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   });
 

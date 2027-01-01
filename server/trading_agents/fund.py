@@ -622,8 +622,10 @@ class Book:
             share = shares[i]
             capital = share * float(sum(t['sleeve'][t_last] for t in fl.traders))
             equity_now = tr['sleeve'][-1]
+            # Each day's gain on what it held: the day's close before any re-split, less the previous close.
+            pnl = sum(v * (u1 / u0 - 1) for v, u0, u1 in zip(tr['sleeve'], tr['units'], tr['units'][1:]))
         else:
-            share, capital, equity_now = 1 / N, fl.capital / N, fl.capital / N
+            share, capital, equity_now, pnl = 1 / N, fl.capital / N, fl.capital / N, 0.0
         holdings = [dict(strategy_id=fl.records[s].id, strategy_name=fl.records[s].name, weight=w)
                     for s, w in sorted(tr['weights'].items(), key=lambda x: (-x[1], fl.records[x[0]].id))]
         rebal = [dict(date=d, holdings=[dict(strategy_id=fl.records[s].id, strategy_name=fl.records[s].name, weight=w)
@@ -631,7 +633,7 @@ class Book:
                       reason=why) for d, w8, why in reversed(tr['rebalances'])][:REBALANCES_SHOWN]
         return dict(id=tr['id'], name=tr['name'], floor=fl.id, style=tr['style'],
                     style_description=STYLE_DESCRIPTIONS[tr['style']], capital=capital, capital_share=share,
-                    equity_now=equity_now, forward=stats, holdings=holdings, spark=spark(units),
+                    equity_now=equity_now, pnl=pnl, forward=stats, holdings=holdings, spark=spark(units),
                     equity=list(zip(fl.dates, tr['sleeve']))[since:], rebalances=rebal)
 
     def happenings(self) -> list[dict]:

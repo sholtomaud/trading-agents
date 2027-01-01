@@ -8,8 +8,10 @@ import { navigated } from './services/page-context-dom.ts';
 
 const router = Router.getInstance();
 router.notFound = 'not-found-page';
-router.registerRoute({ path: '/', component: 'home-page' });
-router.registerRoute({ path: '/ceo', component: 'ceo-page' });
+router.registerRoute({ path: '/', component: 'fund-page' });
+// The CEO page's old address: the Fund page took its place, and its detail is the full report.
+router.registerRoute({ path: '/ceo', component: 'fund-page' });
+router.registerRoute({ path: '/details', component: 'ceo-page' });
 router.registerRoute({ path: '/ceo/treasury', component: 'treasury-page' });
 router.registerRoute({ path: '/ceo/runway', component: 'runway-page' });
 router.registerRoute({ path: '/ceo/directives', component: 'directives-page' });
@@ -18,6 +20,7 @@ router.registerRoute({ path: '/markets', component: 'markets-page' });
 router.registerRoute({ path: '/markets/:panel', component: 'market-window' });
 router.registerRoute({ path: '/map', component: 'map-page' });
 router.registerRoute({ path: '/floor', component: 'floor-page' });
+router.registerRoute({ path: '/floors', component: 'floors-page' });
 router.registerRoute({ path: '/floors/:id', component: 'floor-detail-page' });
 router.registerRoute({ path: '/strategies', component: 'strategies-page' });
 router.registerRoute({ path: '/strategies/candidates', component: 'candidates-page' });

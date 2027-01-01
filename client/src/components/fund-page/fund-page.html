@@ -1,0 +1,35 @@
+<div class="page-head">
+  <h1>Fund <span class="badge">Paper trading</span></h1>
+</div>
+<div class="notice"></div>
+<div class="message"></div>
+<div class="content" hidden>
+  <section class="panel hero" aria-label="How the fund is going">
+    <div class="now">
+      <p class="worth num" data-testid="worth"></p>
+      <p class="at" data-testid="worth-at"></p>
+      <p class="result" data-testid="result"></p>
+      <p class="early" data-testid="early"></p>
+      <dl class="checks" data-testid="checks"></dl>
+    </div>
+    <div class="chart">
+      <line-chart></line-chart>
+      <p class="none" hidden>The chart starts after two daily closes.</p>
+    </div>
+    <dl class="sums" data-testid="sums"></dl>
+  </section>
+
+  <div class="columns">
+    <section class="panel" aria-labelledby="fp-floors">
+      <h2 class="section-title" id="fp-floors">Floors and agents</h2>
+      <p class="lead" data-testid="floors-note"></p>
+      <div class="scroll"><table aria-label="Floors and agents"></table></div>
+      <p class="lab"><span data-testid="lab"></span> <a href="/trainees">Training →</a></p>
+    </section>
+
+    <section class="panel spending" aria-labelledby="fp-spending">
+      <h2 class="section-title" id="fp-spending">Spending</h2>
+      <div data-testid="spending"></div>
+    </section>
+  </div>
+</div>

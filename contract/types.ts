@@ -1992,6 +1992,8 @@ export interface Trader {
   /** Share of the floor's capital, 0 to 1 */
   capital_share: number;
   equity_now: number;
+  /** Dollars made or lost since the floor started. Money the supervisor moved in or out is left out, so the traders add up to the floor */
+  pnl?: number | null;
   forward: ForwardStats;
   holdings: Holding[];
   spark: number[];
@@ -2018,6 +2020,8 @@ export interface TraderSummary {
   /** Share of the floor's capital, 0 to 1 */
   capital_share: number;
   equity_now: number;
+  /** Dollars made or lost since the floor started. Money the supervisor moved in or out is left out, so the traders add up to the floor */
+  pnl?: number | null;
   forward: ForwardStats;
   holdings: Holding[];
   spark: number[];

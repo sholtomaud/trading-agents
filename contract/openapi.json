@@ -12447,6 +12447,18 @@
             "type": "number",
             "title": "Equity Now"
           },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl",
+            "description": "Dollars made or lost since the floor started. Money the supervisor moved in or out is left out, so the traders add up to the floor"
+          },
           "forward": {
             "$ref": "#/components/schemas/ForwardStats"
           },
@@ -12579,6 +12591,18 @@
           "equity_now": {
             "type": "number",
             "title": "Equity Now"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl",
+            "description": "Dollars made or lost since the floor started. Money the supervisor moved in or out is left out, so the traders add up to the floor"
           },
           "forward": {
             "$ref": "#/components/schemas/ForwardStats"
