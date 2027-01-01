@@ -16,6 +16,7 @@ const replay = JSON.parse(recorded('replay')) as SimReplay;
 async function answers(page: Page) {
   const json = (body: string) => ({ contentType: 'application/json', body });
   await page.route('**/api/sims', (r) => r.fulfill(json(recorded('list'))));
+  await page.route('**/api/studies', (r) => r.fulfill(json('{"enabled":true,"busy":false,"funds":5000,"max_funds":20000,"costs":null,"start_capital":20000,"trained_at":null,"studies":[]}')));
   await page.route('**/api/sims/1', (r) => r.fulfill(json(recorded('batch'))));
   await page.route('**/api/sims/1/runs/*', (r) => r.fulfill(json(recorded('replay'))));
 }
@@ -29,6 +30,7 @@ test('run simulated funds on the server, watch them finish and replay one', asyn
   await page.getByRole('link', { name: /Simulate the whole fund/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Simulations');
   await expect(page.getByTestId('costs')).toContainText('$5,050 a month in costs, $5,000 of it your salary');
+  await page.getByText('Watch agents train inside each fund').click();
   await page.getByLabel('How many funds').fill('0');
   await page.getByRole('button', { name: 'Run simulations' }).click();
   await expect(page.getByText('How many funds: enter 1 to 200.')).toBeVisible();

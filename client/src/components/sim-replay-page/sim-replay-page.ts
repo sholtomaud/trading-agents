@@ -30,6 +30,9 @@ export class SimReplayPage extends BaseComponent {
   /** Set by the router. */
   batch = '';
   run = '';
+  /** Instead of batch and run, for one fund of a study. */
+  study = '';
+  fund = '';
   private readonly api = new Api(document.baseURI);
   private player: Player | null = null;
   private hour = 0;
@@ -52,11 +55,11 @@ export class SimReplayPage extends BaseComponent {
   }
 
   connected() {
-    document.title = `Simulation ${this.batch}, run ${this.run} · Trading Agents`;
-    this.querySelector('h1')!.textContent = `Replay of run ${this.run}`;
+    document.title = this.study ? `Simulated fund ${this.fund} · Trading Agents` : `Simulation ${this.batch}, run ${this.run} · Trading Agents`;
+    this.querySelector('h1')!.textContent = this.study ? `Replay of fund ${this.fund}` : `Replay of run ${this.run}`;
     const up = this.querySelector<HTMLAnchorElement>('.up-link')!;
-    up.href = `/simulations/${encodeURIComponent(this.batch)}`;
-    up.textContent = `Simulation ${this.batch}`;
+    up.href = this.home;
+    up.textContent = this.study ? 'All its funds' : `Simulation ${this.batch}`;
     if (!this.player) void this.load();
   }
 
@@ -64,8 +67,12 @@ export class SimReplayPage extends BaseComponent {
     this.play(false);
   }
 
+  private get home(): string {
+    return this.study ? `/simulations/many/${encodeURIComponent(this.study)}` : `/simulations/${encodeURIComponent(this.batch)}`;
+  }
+
   private async load() {
-    const r = await this.api.simulationReplay(this.batch, this.run);
+    const r = await (this.study ? this.api.studyFund(this.study, this.fund) : this.api.simulationReplay(this.batch, this.run));
     if (!this.isConnected) return;
     if (r.state !== 'ok') {
       const m = r.state === 'missing' ? { title: 'Nothing to replay', text: 'This run has not finished, or it was deleted.' } : loadMessage(r.state, 'The replay');
@@ -83,10 +90,11 @@ export class SimReplayPage extends BaseComponent {
     $('.content').hidden = false;
     $('.transport').style.top = `${document.querySelector<HTMLElement>('app-header')?.offsetHeight ?? 0}px`;   // stays under the header
     $('.picks').innerHTML = picks(r.outcome)
-      .map((p) => `<a href="/simulations/${r.batch}/${p.n}"${p.n === r.n ? ' aria-current="page"' : ''}>${e(p.label)}</a>`)
+      .map((p) => `<a href="${this.home}/${p.n}"${p.n === r.n ? ' aria-current="page"' : ''}>${e(p.label)}</a>`)
       .join('');
     $('select').innerHTML = SPEEDS.map((s) => `<option value="${s}"${s === this.speed ? ' selected' : ''}>${e(speedLabel(s, r.days))}</option>`).join('');
     $<HTMLInputElement>('input[type="range"]').max = String(lastHour(r));
+    $('.agents-panel').hidden = !r.rooms.length;          // a study's agents trained before its funds started
     const end = lastHour(r) / 24;
     const upTo = (values: number[]) => values.slice(0, end + 1).map((v, d): [number, number] => [d, v]);
     this.querySelector<SimChart>('sim-chart')!.data = {
@@ -167,7 +175,7 @@ export class SimReplayPage extends BaseComponent {
     this.put('.strategies', strategiesHtml(f));
     this.put('[data-testid="trades"]', `${plural(f.tradesSoFar, 'trade')} so far, ${f.open.length.toLocaleString('en-US')} open now.${r.trade_count > r.trades.length ? ` This replay lists the first ${r.trades.length.toLocaleString('en-US')} of ${r.trade_count.toLocaleString('en-US')}.` : ''}`);
     this.put('.trades', tradesHtml(f));
-    if (!this.playing || f.over) publishContext(this, 'replay', replayPart(r, tiles, f));
+    if (!this.playing || f.over) publishContext(this, 'replay', replayPart(r, tiles, f, this.study ? { title: `Simulated fund ${r.n}`, up: this.home } : undefined));
   }
 }
 
@@ -177,7 +185,7 @@ function tilesOf(r: SimReplay, f: Frame): SimTile[] {
     { label: 'Money left', value: money(f.money), sub: `started with ${money(r.nav[0])}`, tone: trend(f.money - r.nav[0], 1) },
     { label: 'Made by trading', value: money(f.trading, { signed: true }), sub: `${money(invested)} in strategies now`, tone: trend(f.trading, 0.5) },
     { label: 'Costs paid', value: money(f.costs), sub: r.costs_monthly.monthly > 0 ? `${money(r.costs_monthly.monthly)} a month` : 'no costs entered in Settings' },
-    { label: 'Agents training', value: String(f.training), sub: `${f.tries.toLocaleString('en-US')} strategies tried` },
+    ...(r.rooms.length ? [{ label: 'Agents training', value: String(f.training), sub: `${f.tries.toLocaleString('en-US')} strategies tried` }] : []),
     { label: 'Bitcoin (made up)', value: money(f.btc), sub: `${pct(f.btcChange)} since the start`, tone: trend(f.btcChange, 0.0005) },
   ];
 }

@@ -314,6 +314,12 @@ Simulated funds on made-up markets. Simulated money: none of it is a result of t
 | `GET /api/sims/{batch}/runs/{n}` | One finished run in full, to replay. Day 0 is the evening before trading starts; day d is the close of the d-th day |
 | `POST /api/sims/{batch}/stop` | Stops a batch; finished runs stay |
 | `POST /api/sims/{batch}/delete` | Deletes a batch and its replays |
+| `GET /api/studies` | Agents trained once, then thousands of funds: every study, newest first, and when the agents a new one would use again were trained |
+| `POST /api/studies` | Starts a study: `funds`, `days`, `everyone` (let in the best agents that failed the gate), `retrain`. 422 as above |
+| `GET /api/studies/{study}` | One study: `training` progress, `outcome`, `floors` with each agent, `spend`, and the chart's `band` and `lines` |
+| `GET /api/studies/{study}/agents` | Every agent of its training and how far it got |
+| `GET /api/studies/{study}/funds/{n}` | One fund, worked out again from its seed, in the shape of a run to replay |
+| `POST /api/studies/{study}/stop`, `/delete` | Stops a study (finished funds stay); deletes it |
 
 `outcome` covers the finished runs: how many `survived`, the spread of endings (`worst`, `low`, `typical`, `high`, `best`), `top_up` (the extra money that keeps at least 9 in 10 open), `trials` and which runs are the best, typical and worst. A server with `[sims] enabled = false` answers `enabled: false`, and 503 to the rest.
 

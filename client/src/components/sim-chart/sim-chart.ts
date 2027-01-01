@@ -1,6 +1,6 @@
 import { BaseComponent } from '../../core/base-component.ts';
 import { escapeHtml as e, money } from '../../services/format.ts';
-import { simChartModel, spread, valueOn, type SimChartModel, type SimLine } from '../../services/sim-chart-model.ts';
+import { bandPath, simChartModel, spread, valueOn, type SimChartModel, type SimLine } from '../../services/sim-chart-model.ts';
 import template from './sim-chart.html?raw';
 import style from './sim-chart.css?raw';
 
@@ -18,6 +18,8 @@ export interface SimChartData {
   /** A dashed line across, e.g. where the fund closes. */
   level?: { value: number; label: string };
   legend?: boolean;
+  /** [day, low, high]: a shaded range behind the lines. */
+  band?: [number, number, number][];
   height?: number;
 }
 
@@ -78,7 +80,7 @@ export class SimChart extends BaseComponent {
     const width = (this.#width = Math.round(this.clientWidth) || FALLBACK_WIDTH);
     const height = d.height ?? 260;
     const named = d.lines.filter((l) => l.end);
-    const m = (this.#model = simChartModel(d.lines, d.days, width, height, named.length ? END_LABEL : 14, d.level ? [d.level.value] : []));
+    const m = (this.#model = simChartModel(d.lines, d.days, width, height, named.length ? END_LABEL : 14, [...(d.level ? [d.level.value] : []), ...(d.band ?? []).flatMap((b) => [b[1], b[2]])]));
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('height', String(height));
     svg.setAttribute('aria-label', d.label);
@@ -92,12 +94,13 @@ export class SimChart extends BaseComponent {
     const grid = m.yTicks.map((t) => `<line x1="${left}" x2="${right}" y1="${t.y}" y2="${t.y}"/><text x="${left - 8}" y="${t.y}" text-anchor="end" dominant-baseline="middle">${e(t.label)}</text>`).join('');
     const days = m.xTicks.map((t, i) => `<text x="${t.x}" y="${bottom + 18}" text-anchor="${i === 0 ? 'start' : t.x > right - 20 ? 'end' : 'middle'}">${e(t.label)}</text>`).join('');
     const level = d.level ? `<line class="level" x1="${left}" x2="${right}" y1="${m.y(d.level.value)}" y2="${m.y(d.level.value)}"/><text x="${left + 6}" y="${m.y(d.level.value) - 6}">${e(d.level.label)}</text>` : '';
+    const band = d.band?.length ? `<path class="band" d="${bandPath(d.band.map(([x, lo, hi]) => [m.x(x), m.y(lo), m.y(hi)]))}"/>` : '';
     const paths = d.lines.map((l, i) => `<path class="line ${l.role}" data-key="${e(l.key)}" d="${m.lines[i].d}"/>`).join('');
     const ends = d.lines.flatMap((l, i) => (l.end ? [{ l, at: m.lines[i].end }] : []));
     const ys = ends.length ? spread(ends.map((x) => x.at[1]), 14, top + 6, bottom) : [];
     const labels = ends.map((x, i) => `<circle class="dot ${x.l.role}" cx="${x.at[0]}" cy="${x.at[1]}" r="4"/><text x="${x.at[0] + 9}" y="${ys[i]}" dominant-baseline="middle">${e(x.l.end!)}</text>`).join('');
     svg.innerHTML = `<defs><clipPath id="${this.#clip}"><rect x="0" y="0" width="${width}" height="${height}"/></clipPath></defs>
-      <g class="grid">${grid}</g>${days}${level}<g clip-path="url(#${this.#clip})">${paths}</g>${labels}
+      <g class="grid">${grid}</g>${days}${level}<g clip-path="url(#${this.#clip})">${band}${paths}</g>${labels}
       <line class="now" y1="${top}" y2="${bottom}" hidden/><circle class="dot main head" r="4.5" hidden/><line class="cross" y1="${top}" y2="${bottom}" hidden/>`;
     this.move();
   }

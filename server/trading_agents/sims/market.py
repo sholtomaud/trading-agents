@@ -9,7 +9,7 @@ hourly grid. `World` is one made-up market drawn from it with a seed:
     stretch is made calmer or wilder by a random factor. Spot and perpetual get the same walk.
   * The recorded days are first split in two. One unbroken part (`holdout`, placed at random) supplies the days
     the fund trades; the rest supplies the past the agents learn from. So an agent can't have memorised a day
-    it later trades. A strategy that was fitted to the recorded market itself has seen both (engine.py).
+    it later trades. (`held` names that part instead: the days after the ones agents trained on, training.py.) A strategy that was fitted to the recorded market itself has seen both (engine.py).
   * Trading starts at the last recorded price.
 
 A World answers `bars` and `funding` like lab.data.SymbolCache, so the lab's own code runs on it unchanged.
@@ -107,7 +107,7 @@ def build_history(bars: Callable, funding: Callable, symbols, start: dt.date, en
 
 
 class World:
-    def __init__(self, history: History, plan: SimPlan, seed: int, start: dt.date):
+    def __init__(self, history: History, plan: SimPlan, seed: int, start: dt.date, held: tuple[int, int] | None = None):
         self.history, self.plan, self.start = history, plan, start
         self.pre, self.total = plan.pre_days, plan.pre_days + plan.days
         self.first = start - dt.timedelta(days=self.pre)
@@ -115,10 +115,10 @@ class World:
         rng = np.random.default_rng([seed, 1])
         n = history.days
         usable = np.arange(1, n)                        # a day needs the close before it
-        size = max(1, round(len(usable) * plan.holdout))
+        size = max(1, round(len(usable) * plan.holdout)) if held is None else held[1] - held[0]
         if len(usable) - size < 1:
             raise ValueError(f'{n} recorded days are too few to simulate from')
-        at = int(rng.integers(0, len(usable) - size + 1))
+        at = int(rng.integers(0, len(usable) - size + 1)) if held is None else held[0] - 1
         held = usable[at:at + size]
         self.traded_from = (history.first + dt.timedelta(days=int(held[0])), history.first + dt.timedelta(days=int(held[-1])))
         a, scale_a = self._draw(rng, np.r_[usable[:at], usable[at + size:]], self.pre)

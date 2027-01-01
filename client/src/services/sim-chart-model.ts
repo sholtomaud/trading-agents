@@ -39,6 +39,12 @@ export function simChartModel(lines: SimLine[], days: number, width: number, hei
   };
 }
 
+/** A closed shape between two edges: along the upper one, back along the lower one. Points are [x, lower y, upper y]. */
+export function bandPath(points: [number, number, number][]): string {
+  const at = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  return `M${points.map(([x, , hi]) => at(x, hi)).join('L')}L${points.slice().reverse().map(([x, lo]) => at(x, lo)).join('L')}Z`;
+}
+
 /** Moves labels at `ys` apart so that none is closer than `gap`, keeping their order. */
 export function spread(ys: number[], gap: number, top: number, bottom: number): number[] {
   const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);

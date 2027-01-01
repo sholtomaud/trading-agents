@@ -1864,6 +1864,153 @@ export interface StrategySummary {
 
 export type StreamMessage = SnapshotMessage | MarkMessage | TradeMessage | TrialMessage | EventMessage | PriceMessage | StatusMessage | HeartbeatMessage;
 
+export interface Studies {
+  enabled: boolean;
+  busy: boolean;
+  funds: number;
+  max_funds: number;
+  costs: SimCosts | null;
+  start_capital: number;
+  /** When the agents a new study would use again were trained */
+  trained_at: string | null;
+  studies: Study[];
+}
+
+export interface Study {
+  id: number;
+  created_at: string;
+  state: "preparing" | "training" | "simulating" | "done" | "stopped" | "failed";
+  error: string | null;
+  plan: StudyPlanOut;
+  costs: SimCosts;
+  history: StudyHistory | null;
+  training: StudyTraining | null;
+  finished: number;
+  seconds_left: number | null;
+  outcome: SimOutcome | null;
+}
+
+export interface StudyAgent {
+  id: string;
+  room: number;
+  family: string;
+  generations: number;
+  tried: number;
+  /** Its best score on prices kept out of its lessons */
+  score: number | null;
+  tests: number;
+  outcome: "passed" | "failed" | "training" | "replaced";
+  /** Why it failed the final test */
+  why: string | null;
+}
+
+export interface StudyDetail {
+  id: number;
+  created_at: string;
+  state: "preparing" | "training" | "simulating" | "done" | "stopped" | "failed";
+  error: string | null;
+  plan: StudyPlanOut;
+  costs: SimCosts;
+  history: StudyHistory | null;
+  training: StudyTraining | null;
+  finished: number;
+  seconds_left: number | null;
+  outcome: SimOutcome | null;
+  floors: StudyFloor[];
+  /** What the average fund paid for; adds up to its costs */
+  spend: StudySpend[];
+  /** [day, money left: 1 in 10 below, the middle, 1 in 10 above] */
+  band: [number, number, number, number][];
+  /** Money left by day in the best, typical and worst fund */
+  lines: StudyLine[];
+}
+
+export interface StudyFloor {
+  average: number;
+  /** 1 fund in 10 made less */
+  low: number;
+  /** 1 fund in 10 made more */
+  high: number;
+  /** Funds in which it made money */
+  won: number;
+  id: "directional" | "market_neutral";
+  name: string;
+  /** The average made outside the strategies: hedges and the cost of moving money */
+  other: number;
+  agents: StudyMember[];
+}
+
+/** The recorded days: agents learn from `first` to `last`; funds trade on shuffled days from `held_first` to `held_last`. */
+export interface StudyHistory {
+  first: string;
+  last: string;
+  held_first: string;
+  held_last: string;
+  coins: string[];
+  recorded_for_tests: boolean;
+}
+
+export interface StudyLine {
+  pick: string;
+  n: number;
+  points: [number, number][];
+}
+
+export interface StudyMember {
+  average: number;
+  /** 1 fund in 10 made less */
+  low: number;
+  /** 1 fund in 10 made more */
+  high: number;
+  /** Funds in which it made money */
+  won: number;
+  id: string;
+  name: string;
+  family: string;
+  /** The agent that found it; null for a strategy the fund started with */
+  agent: string | null;
+  /** False for an agent let in although it failed the gate */
+  passed: boolean;
+  /** Funds in which a trader put money in it */
+  traded: number;
+}
+
+/** Train the agents once on recorded history, then simulate this many funds with what they learned. */
+export interface StudyPlanIn {
+  funds?: number;
+  /** Days each fund trades */
+  days?: number;
+  /** Also let in the best agents of each room that failed the gate; the live fund never does */
+  everyone?: boolean;
+  /** Train new agents, even when agents trained under the same rules are there */
+  retrain?: boolean;
+}
+
+export interface StudyPlanOut {
+  funds: number;
+  days: number;
+  randomness: number;
+  agents_per_room: number;
+  generations: number;
+  everyone: boolean;
+}
+
+export interface StudySpend {
+  label: string;
+  average: number;
+}
+
+export interface StudyTraining {
+  agents: number;
+  /** How much of the training is done, 0 to 1 */
+  share: number;
+  tried: number;
+  /** Strategies sent to the final test */
+  tested: number;
+  passed: number;
+  trained_at: string | null;
+}
+
 /** How the floor supervisor splits capital between traders, and when it last did. */
 export interface SupervisorRule {
   rule: string;

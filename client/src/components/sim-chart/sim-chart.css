@@ -53,6 +53,10 @@
   stroke-linejoin: round;
 }
 
+:host .band {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
 :host .main {
   --line: var(--accent);
 }

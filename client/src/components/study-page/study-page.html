@@ -1,0 +1,39 @@
+<div class="page-head">
+  <p class="crumbs"><a href="/simulations">Simulations</a></p>
+  <h1></h1>
+</div>
+<div class="notice"></div>
+<div class="content" hidden>
+  <section class="panel progress" aria-label="Progress">
+    <p data-testid="status" role="status"></p>
+    <div class="track" aria-hidden="true"><span></span></div>
+    <div class="actions"><button type="button" data-act="stop">Stop</button><button type="button" data-act="delete">Delete</button><span class="message" role="status"></span></div>
+  </section>
+  <div class="results" hidden>
+    <section class="outcome" aria-labelledby="outcome-title">
+      <h2 class="section-title" id="outcome-title">Is the fund safe?</h2>
+      <p class="says" data-testid="safety"></p>
+      <div class="tiles"></div>
+    </section>
+    <section class="panel" aria-labelledby="money-title">
+      <h2 class="section-title" id="money-title">Profit, loss and spend</h2>
+      <p class="lead">The average fund, from its starting money to what was left.</p>
+      <div class="scroll statement"></div>
+    </section>
+    <section class="panel" aria-labelledby="curves-title">
+      <h2 class="section-title" id="curves-title">Money left by day</h2>
+      <p class="lead">After costs. Eight in ten funds stayed inside the shaded band.</p>
+      <sim-chart></sim-chart>
+    </section>
+    <section class="panel" aria-labelledby="watch-title">
+      <h2 class="section-title" id="watch-title">Replay a fund</h2>
+      <form class="actions picks" novalidate></form>
+    </section>
+  </div>
+  <section class="panel training" aria-labelledby="agents-title" hidden>
+    <h2 class="section-title" id="agents-title">The agents</h2>
+    <p class="lead" data-testid="training"></p>
+    <details class="all"><summary>See every agent</summary><div class="scroll agents"></div></details>
+  </section>
+  <p class="banner note" data-testid="note"></p>
+</div>

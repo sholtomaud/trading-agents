@@ -20,6 +20,7 @@ from ..lab.jobs import AdaptivePool, JobQueue
 from . import jobs
 from .plan import SimPlan
 from .store import ACTIVE, SimStore
+from .studies import Studies
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +48,10 @@ class SimService:
                                       max_workers=s.sims.max_workers or s.compute.max_workers)
         self.pool = AdaptivePool(self.queue, compute, grow_after=pool.pop('grow_after', GROW_AFTER), **pool)
         self._lock = threading.RLock()
+        self.studies = Studies(self)
+
+    def busy(self) -> bool:
+        return bool(self.store.batches(active=True) or self.studies.store.studies(active=True))
 
     # -- what the owner does
 
@@ -54,8 +59,8 @@ class SimService:
         """Start a batch. ValueError when a number is out of range, Busy while one runs."""
         plan = SimPlan(**dict(dict(seed=secrets.randbelow(10 ** 6)), **asked))
         with self._lock:
-            if self.store.batches(active=True):
-                raise Busy('A batch of simulations is still running. Stop it or wait until it is done.')
+            if self.busy():
+                raise Busy('Simulations are still running. Stop them or wait until they are done.')
             now, s = self.clock(), self.settings()
             batch = self.store.add_batch(plan.as_dict(), jobs.pack(s), now.date(), now,
                                          [plan.seed * 1000 + i for i in range(plan.runs)])
@@ -96,6 +101,7 @@ class SimService:
         with self._lock:
             for b in self.store.batches(active=True):
                 self._advance(b)
+            self.studies.advance()
             self.pool.tick()
 
     def _advance(self, b: dict) -> None:
@@ -143,6 +149,7 @@ class SimService:
     def close(self) -> None:
         self.pool.shutdown()
         self.queue.close()
+        self.studies.close()
         self.store.close()
 
     # -- what the app shows
@@ -151,7 +158,7 @@ class SimService:
         s = self.settings()
         fields = ('runs', 'days', 'randomness', 'agents_per_room')
         plan = SimPlan()
-        return dict(enabled=True, busy=bool(self.store.batches(active=True)), workers=len(self.pool.workers),
+        return dict(enabled=True, busy=self.busy(), workers=len(self.pool.workers),
                     max_workers=max(self.pool.hard_max, 1), costs=_costs(jobs.pack(s)), defaults={k: getattr(plan, k) for k in fields},
                     start_capital=s.fund.directional_capital + s.fund.market_neutral_capital,
                     batches=[self._head(b) for b in self.store.batches()])

@@ -1,18 +1,34 @@
 <div class="page-head">
   <h1>Simulations</h1>
-  <p>The whole fund, agents training and trading, run many times at full computer speed</p>
+  <p>Train the agents on real prices, then see how thousands of funds would do</p>
 </div>
 <div class="notice"></div>
 <div class="content" hidden>
   <p class="banner">
-    <strong>Simulated money on made-up markets.</strong> Each run shuffles recorded prices into a market nobody has seen
-    and adds some randomness. It shows how the fund behaves and what it costs to keep open, not what it will earn. The
-    live fund is not touched.
+    <strong>Simulated money on made-up markets.</strong> It shows how the fund behaves and what it costs to keep open,
+    not what it will earn. The live fund is not touched.
   </p>
   <section class="panel" aria-labelledby="new-title">
     <h2 class="section-title" id="new-title">Run the fund</h2>
     <p class="lead costs" data-testid="costs"></p>
-    <form novalidate>
+    <form class="many" novalidate>
+      <div class="actions">
+        <label for="study-funds">Simulated funds</label>
+        <select id="study-funds" name="funds"><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="10000">10,000</option><option value="20000">20,000</option></select>
+        <button type="submit" class="primary">Train and simulate</button>
+        <span class="message" role="status"></span>
+      </div>
+      <label class="again"><input type="checkbox" name="everyone" /> <span>Also let in each room’s best agents that failed the final test. The real fund never does.</span></label>
+      <label class="again new" hidden><input type="checkbox" name="retrain" /> <span></span></label>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="batches-title">
+    <h2 class="section-title" id="batches-title">Earlier simulations</h2>
+    <div class="batches"></div>
+  </section>
+  <details class="panel">
+    <summary>Watch agents train inside each fund (slower, up to 200 funds)</summary>
+    <form class="each" novalidate>
       <div class="fields">
         <div class="field"><label for="sim-runs">How many funds</label><input id="sim-runs" name="runs" type="number" min="1" max="200" required /><span class="help">Each lives through its own market. 20 or more give a fair spread.</span></div>
         <div class="field"><label for="sim-days">How long each trades</label><select id="sim-days" name="days"><option value="90">3 months</option><option value="180">6 months</option><option value="365">1 year</option><option value="730">2 years</option><option value="1095">3 years</option></select><span class="help">Simulated time, not yours.</span></div>
@@ -21,9 +37,5 @@
       </div>
       <div class="actions"><button type="submit" class="primary">Run simulations</button><span class="message" role="status"></span></div>
     </form>
-  </section>
-  <section class="panel" aria-labelledby="batches-title">
-    <h2 class="section-title" id="batches-title">Earlier runs</h2>
-    <div class="batches"></div>
-  </section>
+  </details>
 </div>

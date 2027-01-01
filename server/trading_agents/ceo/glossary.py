@@ -328,6 +328,10 @@ ENTRIES = [
     _e('sim_in_it', 'Money in it', 'Simulated dollars the traders had in this strategy at the last daily close.', None, 'USD'),
     _e('sim_made', 'Made so far', 'What the money the traders put in this strategy had made or lost by the last daily '
        'close.', None, 'USD'),
+    _e('sim_average', 'Average fund', 'What the simulated funds made, lost or paid on average. Averages add up, so the '
+       'lines run from the starting money to what was left.', 'sum over the funds / number of funds', 'USD'),
+    _e('sim_luck', 'Bad luck and good luck', '1 simulated fund in 10 did worse than the bad-luck amount and 1 in 10 did '
+       'better than the good-luck amount.', '10th and 90th percentile', 'USD'),
     _e('alert', 'Alert', 'Raised when a headline indicator enters warn or critical and cleared when it leaves. Critical '
        'alerts go straight to the headline (Beer\'s algedonic channel).', None, None),
 ]

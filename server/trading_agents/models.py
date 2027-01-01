@@ -1692,6 +1692,124 @@ class SimBatchDetail(SimBatch):
     runs: list[SimRun]
 
 
+StudyState = Literal['preparing', 'training', 'simulating', 'done', 'stopped', 'failed']
+
+
+class StudyPlanIn(Model):
+    """Train the agents once on recorded history, then simulate this many funds with what they learned."""
+    funds: int = Field(5000, ge=1, le=20000)
+    days: int = Field(365, ge=30, le=1095, description='Days each fund trades')
+    everyone: bool = Field(False, description='Also let in the best agents of each room that failed the gate; the live fund never does')
+    retrain: bool = Field(False, description='Train new agents, even when agents trained under the same rules are there')
+
+
+class StudyPlanOut(Model):
+    funds: int
+    days: int
+    randomness: float
+    agents_per_room: int
+    generations: int
+    everyone: bool
+
+
+class StudyHistory(Model):
+    """The recorded days: agents learn from `first` to `last`; funds trade on shuffled days from `held_first` to `held_last`."""
+    first: dt.date
+    last: dt.date
+    held_first: dt.date
+    held_last: dt.date
+    coins: list[str]
+    recorded_for_tests: bool
+
+
+class StudyTraining(Model):
+    agents: int
+    share: float = Field(description='How much of the training is done, 0 to 1')
+    tried: int
+    tested: int = Field(description='Strategies sent to the final test')
+    passed: int
+    trained_at: dt.datetime | None
+
+
+class Study(Model):
+    id: int
+    created_at: dt.datetime
+    state: StudyState
+    error: str | None
+    plan: StudyPlanOut
+    costs: SimCosts
+    history: StudyHistory | None
+    training: StudyTraining | None
+    finished: int
+    seconds_left: int | None
+    outcome: SimOutcome | None
+
+
+class Studies(Model):
+    enabled: bool
+    busy: bool = False
+    funds: int = 5000
+    max_funds: int = 20000
+    costs: SimCosts | None = None
+    start_capital: float = 0.0
+    trained_at: dt.datetime | None = Field(None, description='When the agents a new study would use again were trained')
+    studies: list[Study] = []
+
+
+class StudyMade(Model):
+    """Made or lost by trading over a fund's life, simulated USD, before the fund's costs."""
+    average: float
+    low: float = Field(description='1 fund in 10 made less')
+    high: float = Field(description='1 fund in 10 made more')
+    won: int = Field(description='Funds in which it made money')
+
+
+class StudyMember(StudyMade):
+    id: str
+    name: str
+    family: str
+    agent: str | None = Field(description='The agent that found it; null for a strategy the fund started with')
+    passed: bool = Field(description='False for an agent let in although it failed the gate')
+    traded: int = Field(description='Funds in which a trader put money in it')
+
+
+class StudyFloor(StudyMade):
+    id: FloorName
+    name: str
+    other: float = Field(description='The average made outside the strategies: hedges and the cost of moving money')
+    agents: list[StudyMember]
+
+
+class StudySpend(Model):
+    label: str
+    average: float
+
+
+class StudyLine(Model):
+    pick: str
+    n: int
+    points: list[tuple[int, float]]
+
+
+class StudyDetail(Study):
+    floors: list[StudyFloor]
+    spend: list[StudySpend] = Field(description='What the average fund paid for; adds up to its costs')
+    band: list[tuple[int, float, float, float]] = Field(description='[day, money left: 1 in 10 below, the middle, 1 in 10 above]')
+    lines: list[StudyLine] = Field(description='Money left by day in the best, typical and worst fund')
+
+
+class StudyAgent(Model):
+    id: str
+    room: int
+    family: str
+    generations: int
+    tried: int
+    score: float | None = Field(description='Its best score on prices kept out of its lessons')
+    tests: int
+    outcome: Literal['passed', 'failed', 'training', 'replaced']
+    why: str | None = Field(description='Why it failed the final test')
+
+
 class SimFloor(Model):
     id: FloorName
     name: str

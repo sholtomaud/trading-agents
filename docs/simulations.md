@@ -4,9 +4,29 @@ A simulation answers in minutes what paper trading answers in months: how the fu
 
 **A simulation is not evidence of returns.** Its markets are made up, so nothing it shows may be quoted as a return, an edge or a Sharpe ratio (AGENTS.md, "Backtest and performance integrity"). It tests the machinery and the money needed to keep it going.
 
+There are two kinds:
+
+- **Train once, then simulate thousands** ("Train and simulate"). The agents train on real recorded prices, as they do live. What they found then trades in 1,000 to 20,000 funds, each on its own made-up market. Use it to see whether the fund can pay its costs, and what each floor and each agent adds.
+- **Train inside each fund** (up to 200 funds). Every fund trains its own agents while it trades, which is slow. Use it to watch agents learn and trade side by side in a replay.
+
+## Train once, then simulate thousands
+
+1. **Training** (`sims/training.py`). The recorded days since October 2020 are split in order: a warm-up, then 40% to train, 25% to validate and 35% for the final test, and the newest quarter of all the days kept back. The live lab, its gate and its tuning run on the first parts: 120 agents in each room, 40 lessons each (`[sims] agents_per_room`, `generations`). A strategy joins only by passing the live gate. Nothing in the training can read the days kept back.
+2. **Funds** (`sims/studies.py`, `engine.trade`). Each fund starts with the strategies that passed, plus the funding carry, and trades a year on a market made by shuffling the days kept back and adding randomness. Floors, traders, risk calls, costs and the closing rule are the live fund's own code. One fund takes about half a second on one processor, so 5,000 take about 15 minutes on three.
+3. **The page** (`/simulations/many/<id>`) answers whether the fund is safe, then gives one table: the average fund's starting money, what each floor and each agent made or lost, each cost, and what was left. The averages add up. "Bad luck" and "Good luck" are the amounts 1 fund in 10 fell below or rose above. Any fund can be replayed: it is worked out again from its seed, so replays take no disk space.
+
+The trained agents are used again by the next simulation while the prices and the lab's rules stay the same, unless you tick "Train new agents".
+
+**"Also let in each room's best agents that failed the final test"** adds, for each room, its best agents by validation score until the room has three. The live fund never does this. It shows what a looser gate would do to the money; it is not a reason to loosen it.
+
+Agents train in groups of 40 so that every processor is used. Each group has its own archive, its own tuning of the validation bar and its part of the room's daily budget of final tests.
+
+The rest of this page is about the second kind, except where it says otherwise.
+
 ## In the app
 
-- `/simulations` (under Trainees): start a batch and open earlier ones.
+- `/simulations` (under Trainees): start one and open earlier ones.
+- `/simulations/many/<id>` and `/simulations/many/<id>/<fund>`: thousands of funds, and one of them replayed.
 - `/simulations/<batch>`: progress, then the spread across runs. The best run never stands alone: it is the best of many, so partly luck.
 - `/simulations/<batch>/<run>`: the replay. Play, pause, drag to any moment, or jump to the next event. Speeds go from 10x (a year takes 37 days) to 1,000,000x (a year takes about 30 seconds); 100,000x plays a year in 5 minutes. Money moves at each daily close, bitcoin's price every hour and trades at their hour. Nothing between two recorded values is invented, and nothing shows what comes next.
 
@@ -14,7 +34,7 @@ The costs, the salary, the starting money and the lab's rules are the ones in fo
 
 ## The made-up markets (`sims/market.py`)
 
-1. Recorded hourly prices (spot and futures) and funding for nine coins since 2022 are the raw material: `[sims] symbols`, `history_start`, `history_end`. They are public Binance archive files, about 50 MB, downloaded once.
+1. Recorded hourly prices (spot and futures) and funding for nine coins since October 2020 are the raw material: `[sims] symbols`, `history_start`, `history_end`. They are public Binance archive files, about 70 MB, downloaded once.
 2. Each run sets aside a random stretch, 30% of the recorded days, for trading. The days before trading starts, on which agents train, are drawn from the other 70%. No agent ever trains on a day the fund trades.
 3. Days are drawn in blocks of about 20, all coins together, so what happens inside a day, across coins and over a few weeks stays as recorded.
 4. Randomness goes on top: a random walk for each coin, sized as a share of that coin's own volatility (25% by default). It moves spot and futures alike. The same setting makes each block a little calmer or wilder.

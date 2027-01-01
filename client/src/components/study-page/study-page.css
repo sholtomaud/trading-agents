@@ -1,0 +1,95 @@
+:host .progress,
+:host .outcome {
+  display: grid;
+  gap: 12px;
+}
+
+:host .results {
+  display: grid;
+  gap: 22px;
+}
+
+:host .results[hidden],
+:host .training[hidden] {
+  display: none;
+}
+
+:host .message {
+  color: var(--down);
+}
+
+:host .picks a {
+  display: inline-block;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+:host .picks a:hover {
+  border-color: var(--muted);
+  text-decoration: none;
+}
+
+:host .picks {
+  margin-top: 12px;
+}
+
+:host .picks label {
+  color: var(--muted);
+}
+
+:host .picks input {
+  width: 90px;
+}
+
+:host tr.floor td,
+:host tr.total td {
+  font-weight: 650;
+}
+
+:host tr.agent td {
+  border-top: 0;
+  padding-top: 3px;
+  color: var(--muted);
+}
+
+:host tr.agent td:first-child {
+  padding-left: 18px;
+}
+
+:host tr.agent small,
+:host tr.floor small {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+:host tr.total td {
+  border-top: 2px solid var(--muted);
+}
+
+:host summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+:host .agents {
+  max-height: 480px;
+  margin-top: 12px;
+  overflow: auto;
+}
+
+:host .agents thead th {
+  position: sticky;
+  top: 0;
+  padding-top: 4px;
+  background: var(--panel);
+}
+
+:host .agents tr.passed td {
+  color: var(--up);
+}

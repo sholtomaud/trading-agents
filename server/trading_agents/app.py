@@ -21,7 +21,7 @@ from .config import Settings
 from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, Overnight, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, MarketsMessage, PoolStats, RiskLimits, Status, Strategy,
-                     SimBatchDetail, SimPlanIn, SimReplay, Simulations, StrategyStatus, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
+                     SimBatchDetail, SimPlanIn, SimReplay, Simulations, StrategyStatus, Studies, StudyAgent, StudyDetail, StudyPlanIn, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -474,6 +474,49 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
         if got is None:
             raise HTTPException(404, 'no such simulation')
         return got
+
+    @app.get('/api/studies', response_model=Studies, tags=['simulations'])
+    def get_studies() -> Studies:
+        """Studies: agents trained once on recorded history, then thousands of funds simulated with what they learned.
+        Simulated money on made-up markets, never a result of the fund."""
+        if ctx.sims is None:
+            return Studies(enabled=False)
+        return Studies.model_validate(ctx.sims.studies.overview())
+
+    @app.post('/api/studies', response_model=StudyDetail, tags=['simulations'])
+    def post_study(body: StudyPlanIn) -> StudyDetail:
+        """Start a study under the settings in force now. One runs at a time."""
+        from .sims.service import Busy
+        try:
+            return StudyDetail.model_validate(sims_or_503().studies.start(**body.model_dump()))
+        except (Busy, ValueError) as e:
+            raise HTTPException(422, str(e)) from None
+
+    @app.get('/api/studies/{study}', response_model=StudyDetail, tags=['simulations'])
+    def get_study(study: int) -> StudyDetail:
+        """One study: its training, how many funds lasted, and what each floor and each strategy made."""
+        return StudyDetail.model_validate(sim_or_404(sims_or_503().studies.study(study)))
+
+    @app.get('/api/studies/{study}/agents', response_model=list[StudyAgent], tags=['simulations'])
+    def get_study_agents(study: int) -> list[StudyAgent]:
+        """Every agent of the study's training and how far it got."""
+        return [StudyAgent.model_validate(a) for a in sim_or_404(sims_or_503().studies.agents(study))]
+
+    @app.get('/api/studies/{study}/funds/{n}', response_model=SimReplay, tags=['simulations'])
+    def get_study_fund(study: int, n: int) -> SimReplay:
+        """One simulated fund of a study, worked out again from its seed: everything a replay shows."""
+        return SimReplay.model_validate(sim_or_404(sims_or_503().studies.replay(study, n)))
+
+    @app.post('/api/studies/{study}/stop', response_model=StudyDetail, tags=['simulations'])
+    def stop_study(study: int) -> StudyDetail:
+        """Stop a study. The funds that finished stay."""
+        return StudyDetail.model_validate(sim_or_404(sims_or_503().studies.stop(study)))
+
+    @app.post('/api/studies/{study}/delete', response_model=Studies, tags=['simulations'])
+    def delete_study(study: int) -> Studies:
+        """Delete a study and its funds."""
+        sim_or_404(sims_or_503().studies.delete(study) or None)
+        return Studies.model_validate(ctx.sims.studies.overview())
 
     @app.get('/api/sims/{batch}', response_model=SimBatchDetail, tags=['simulations'])
     def get_sim_batch(batch: int) -> SimBatchDetail:
