@@ -27,6 +27,15 @@ class TraderPnl(unittest.TestCase):
             if t.forward.max_drawdown == 0 and t.forward.return_pct > 0:
                 self.assertGreater(t.pnl, 0)
 
+    def test_after_starting_again_only_the_new_money_counts(self):
+        recs = [rec('a', wobble(20, 0.01)), rec('b', wobble(20, 0.004, phase=1)), rec('c', wobble(20, -0.003, phase=2))]
+        days = [d for d, _ in self.book.floor('directional')['equity']]
+        again = B.build_book(recs, FS, max_drawdown=0.5, start=days[8]).floor('directional')
+        self.assertNotAlmostEqual(again['equity_now'], again['capital'])
+        self.assertAlmostEqual(sum(t['pnl'] for t in again['traders_list']), again['equity_now'] - again['capital'])
+        today = B.build_book(recs, FS, max_drawdown=0.5, start=days[-1]).floor('directional')
+        self.assertEqual([t['pnl'] for t in today['traders_list']], [0.0] * len(today['traders_list']))
+
     def test_before_the_first_day_nothing_is_made(self):
         f = B.build_book([], FS, max_drawdown=0.5).floor('directional')
         self.assertEqual([t['pnl'] for t in f['traders_list']], [0.0] * len(f['traders_list']))

@@ -23,7 +23,7 @@ answer. The Fund page now answers it on one screen, and the menu (`client/src/se
 | Training | The lab's rooms and trainee agents, and simulations of the whole fund | A trainee, a simulation |
 | Markets | Gainers, losers, sectors, regions, blue chips and funds | Each panel in its own window |
 | Details | Everything behind the Fund page, in the sub-tabs below | |
-| Settings | Costs and salary, risk limits, alerts, the assistant, the lab | |
+| Settings | Starting the fund again with new amounts, costs and salary, risk limits, alerts, the assistant, the lab | |
 
 | Details sub-tab | Page | Drills down to |
 | --- | --- | --- |

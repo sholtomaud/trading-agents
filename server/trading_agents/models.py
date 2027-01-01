@@ -1317,6 +1317,36 @@ class CapitalFlow(CapitalFlowIn):
     ts: dt.datetime
 
 
+class FundStartIn(Model):
+    directional: float = Field(ge=1, le=1e9, allow_inf_nan=False, description='USD the Directional floor starts with')
+    market_neutral: float = Field(ge=1, le=1e9, allow_inf_nan=False,
+                                  description='USD the Market-neutral floor starts with')
+    start: dt.date | None = Field(None, description='The close the money counts from; null is the latest close')
+
+
+class EarlierFund(Model):
+    """A fund the owner replaced by starting again, as it stood then."""
+    start: dt.date | None
+    end: dt.date | None = Field(description='Its latest mark when it was replaced')
+    replaced_at: dt.datetime
+    capital: float = Field(description='USD it started with')
+    owner_money: float = Field(description='USD the owner put in since, less what they took out')
+    worth: float = Field(description='USD after every cost')
+    change: float = Field(description='Worth less everything put in, USD')
+
+
+class FundStart(Model):
+    """What the fund started with and when, the days it can start again from, and the funds before it."""
+    directional: float
+    market_neutral: float
+    total: float
+    start: dt.date | None = Field(description='The first close the money counts from; null before any mark')
+    reset_at: dt.datetime | None = Field(description='When the owner last started again; null if never')
+    earliest: dt.date | None = Field(description='The first day any strategy has a forward result')
+    latest: dt.date | None = Field(description='The latest close')
+    earlier: list[EarlierFund] = Field(description='Newest first')
+
+
 class OvernightVerdict(Model):
     status: Literal['ok', 'warn', 'bad']
     text: str = Field(description='"Safe to sleep" with its condition, or the one thing to fix tonight')

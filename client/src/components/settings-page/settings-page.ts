@@ -7,6 +7,7 @@ import { ceoMessage } from '../../services/ceo-view.ts';
 import { escapeHtml as e } from '../../services/format.ts';
 import { inputType, readGroup, savedText, startingValues, suggestedValues, type Raw, type SettingValue } from '../../services/settings-form.ts';
 import { messageHtml } from '../pool-markup.ts';
+import '../fund-restart/fund-restart.ts';
 import pool from '../../styles/pool.css?raw';
 import ceo from '../../styles/ceo.css?raw';
 import template from './settings-page.html?raw';
@@ -16,7 +17,8 @@ const RETRY_MS = 10_000;
 
 /**
  * The owner's settings as forms (GET /api/settings, POST /api/settings/{group}), one per group. It
- * loads once, so nothing overwrites what is being typed; `?form=costs` opens at that form.
+ * loads once, so nothing overwrites what is being typed; `?form=costs` opens at that form
+ * and `?form=start` at starting the fund again (fund-restart).
  */
 export class SettingsPage extends BaseComponent {
   /** Set by the router. */
@@ -44,6 +46,7 @@ export class SettingsPage extends BaseComponent {
   }
 
   connected() {
+    this.querySelector('fund-restart')!.toggleAttribute('open', this.query.form === 'start');
     if (!this.groups.length) void this.load();
   }
 
