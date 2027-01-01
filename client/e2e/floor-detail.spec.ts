@@ -20,7 +20,7 @@ test.describe('loaded (golden fixtures)', () => {
       await expect(page.getByRole('group', { name: label, exact: true })).toBeVisible();
     }
     await expect(page.getByRole('region', { name: 'Floor equity' })).toBeVisible();
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'Directional' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Fund' })).toHaveAttribute('aria-current', 'page');
   });
 
   test('the leaderboard keeps forward and backtest apart', async ({ page }) => {

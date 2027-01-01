@@ -17,7 +17,7 @@ test('a strategy in cash says why and when it decides next', async ({ page }) =>
   await freeze(page);
   const sockets: WebSocketRoute[] = [];
   await page.routeWebSocket(/\/ws\/live$/, (ws) => void sockets.push(ws));
-  await page.goto('/ceo');
+  await page.goto('/details');
   await expect(page.getByTestId('connection')).toHaveText('Live');
   sockets.at(-1)!.send(JSON.stringify(MESSAGE));
   const row = page.getByRole('table', { name: 'Strategies in cash and what they wait for' }).locator('tbody tr');

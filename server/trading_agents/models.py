@@ -724,6 +724,8 @@ class Holding(Model):
 
 
 class TraderSummary(Model):
+    # pnl is newer than the rest; clients written before it treat it as absent, so it is optional in the types.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=False)
     id: str
     name: str
     floor: FloorName
@@ -732,6 +734,8 @@ class TraderSummary(Model):
     capital: float = Field(description='Paper capital the floor supervisor gives it now')
     capital_share: float = Field(description='Share of the floor\'s capital, 0 to 1')
     equity_now: float
+    pnl: float | None = Field(default=None, description='Dollars made or lost since the floor started. Money the '
+                              'supervisor moved in or out is left out, so the traders add up to the floor')
     forward: ForwardStats
     holdings: list[Holding]
     spark: list[float]

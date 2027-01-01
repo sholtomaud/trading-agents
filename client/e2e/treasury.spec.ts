@@ -41,7 +41,7 @@ test.describe('loaded (golden fixtures)', () => {
 
   test('heading, the CEO tab, and paper against real', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Treasury');
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'CEO' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Details' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByText('Costs are real; trading income is paper.')).toBeVisible();
   });
 

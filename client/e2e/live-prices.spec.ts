@@ -38,7 +38,7 @@ const message = (sol: number, over: Partial<LiveMessage> = {}): LiveMessage => (
 const strip = (page: Page) => page.getByRole('region', { name: 'Right now' });
 const pnl = (page: Page) => strip(page).getByRole('group', { name: 'Since the last daily mark' });
 
-for (const path of ['/', '/ceo']) {
+for (const path of ['/details']) {
   test(`prices and P&L move on ${path} with each message`, async ({ page }) => {
     await freeze(page);
     const live = await liveSocket(page);
@@ -68,7 +68,7 @@ for (const path of ['/', '/ceo']) {
 test('a dropped socket says so, reconnects and carries on', async ({ page }) => {
   await freeze(page);
   const live = await liveSocket(page);
-  await page.goto('/');
+  await page.goto('/details');
   await expect(page.getByTestId('connection')).toHaveText('Live');
   live.send(message(101));
   await expect(pnl(page)).toContainText('+$5.00');
@@ -84,7 +84,7 @@ test('a dropped socket says so, reconnects and carries on', async ({ page }) => 
 test('a dead feed shows dashes, not old numbers', async ({ page }) => {
   await freeze(page);
   const live = await liveSocket(page);
-  await page.goto('/');
+  await page.goto('/details');
   await expect(page.getByTestId('connection')).toHaveText('Live');
   const m = message(101, { feed: 'down', live: false });
   m.fund!.pnl = m.fund!.equity = null;
@@ -94,7 +94,7 @@ test('a dead feed shows dashes, not old numbers', async ({ page }) => {
 });
 
 test('a server without a feed shows no live strip', async ({ page }) => {
-  await open(page, '/');
+  await open(page, '/details');
   await expect(strip(page)).toBeHidden();
 });
 
@@ -102,7 +102,7 @@ test('fits a 390 px phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await freeze(page);
   const live = await liveSocket(page);
-  await page.goto('/');
+  await page.goto('/details');
   await expect(page.getByTestId('connection')).toHaveText('Live');
   live.send(message(101));
   await expect(pnl(page)).toBeVisible();

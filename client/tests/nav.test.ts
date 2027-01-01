@@ -1,28 +1,55 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { MENU, SEED_TABS, currentTab, currentSeedTab } from '../src/services/nav.ts';
+import { DETAILS, MENU, SEED_TABS, currentDetail, currentTab, currentSeedTab, showsMarketStrip } from '../src/services/nav.ts';
 
-test('the menu follows the fund from the top down, with no tab per older concept', () => {
+test('the menu is the fund, what trains it, the market, the detail and the settings', () => {
   assert.deepStrictEqual(
     MENU.map((m) => m.label),
-    ['CEO', 'Map', 'Home', 'Directional', 'Market-neutral', 'Strategies', 'Trainees', 'Seed trials', 'Events']
+    ['Fund', 'Training', 'Markets', 'Details', 'Settings']
+  );
+  assert.deepStrictEqual(
+    DETAILS.map((m) => m.label),
+    ['Full report', 'Compare floors', 'Strategies', 'Map', 'Seed trials', 'Events']
   );
   // The seed trials' live floor and risk pages hang under Seed trials, not beside the real floors.
-  for (const gone of ['/floor', '/risk']) assert.ok(!MENU.some((m) => m.href === gone), gone);
-  for (const m of MENU) assert.ok(m.title.length > 20, `${m.label} explains itself on hover`);
+  for (const gone of ['/floor', '/risk']) assert.ok(![...MENU, ...DETAILS].some((m) => m.href === gone), gone);
+  for (const m of [...MENU, ...DETAILS]) assert.ok(m.title.length > 20, `${m.label} explains itself on hover`);
 });
 
 test('the current tab covers the pages under it', () => {
-  assert.strictEqual(currentTab('/'), '/');
-  assert.strictEqual(currentTab('/ceo/treasury'), '/ceo');
-  assert.strictEqual(currentTab('/strategies/lab-12'), '/strategies');
-  assert.strictEqual(currentTab('/strategies/candidates/7'), '/strategies');
-  assert.strictEqual(currentTab('/floors/directional'), '/floors/directional');
-  assert.strictEqual(currentTab('/traders/directional-top1'), null);
-  // The seed trials' pages: the overview, one trial, the live floor and their risk.
-  for (const p of ['/trials', '/trials/hourly_5x', '/floor', '/risk']) assert.strictEqual(currentTab(p), '/trials', p);
-  assert.strictEqual(currentTab('/events?limit=5'), '/events');
+  for (const p of ['/', '/ceo', '/floors/directional', '/traders/directional-top1']) assert.strictEqual(currentTab(p), '/', p);
+  for (const p of ['/trainees', '/trainees/r1-0001', '/simulations/1/2']) assert.strictEqual(currentTab(p), '/trainees', p);
+  for (const p of ['/markets', '/markets/sectors']) assert.strictEqual(currentTab(p), '/markets', p);
+  assert.strictEqual(currentTab('/ceo/settings?form=costs'), '/ceo/settings');
   assert.strictEqual(currentTab('/nowhere'), null);
+});
+
+test('everything under Details has its own sub-tab too', () => {
+  for (const [path, detail] of [
+    ['/details', '/details'],
+    ['/ceo/treasury', '/details'],
+    ['/ceo/runway', '/details'],
+    ['/ceo/directives', '/details'],
+    ['/floors', '/floors'],
+    ['/strategies/lab-12', '/strategies'],
+    ['/strategies/candidates/7', '/strategies'],
+    ['/map', '/map'],
+    // The seed trials' pages: the overview, one trial, the live floor and their risk.
+    ['/trials', '/trials'],
+    ['/trials/hourly_5x', '/trials'],
+    ['/floor', '/trials'],
+    ['/risk', '/trials'],
+    ['/events?limit=5', '/events'],
+  ]) {
+    assert.strictEqual(currentTab(path), '/details', path);
+    assert.strictEqual(currentDetail(path), detail, path);
+  }
+  for (const p of ['/', '/ceo', '/floors/directional', '/ceo/settings', '/nowhere']) assert.strictEqual(currentDetail(p), null, p);
+});
+
+test('the price tape and clocks stay off the pages about the fund itself', () => {
+  for (const p of ['/', '/ceo', '/floors/directional', '/trainees', '/ceo/settings']) assert.strictEqual(showsMarketStrip(p), false, p);
+  for (const p of ['/markets', '/details', '/strategies', '/trials', '/nowhere']) assert.strictEqual(showsMarketStrip(p), true, p);
 });
 
 test('the seed trials have their own sub-tabs', () => {

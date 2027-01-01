@@ -58,7 +58,7 @@ const panel = (page: Page, name: string) => page.getByRole('region', { name });
 test.describe('in the CEO page', () => {
   test('a server without a live feed shows no panels', async ({ page }) => {
     const answered = page.waitForEvent('websocket', (ws) => ws.url().endsWith('/ws/markets')).then((ws) => ws.waitForEvent('framereceived'));
-    await open(page, '/ceo');
+    await open(page, '/details');
     await answered;
     await expect(page.locator('market-rail aside')).toBeHidden();
     await expect(page.locator('html')).not.toHaveClass(/has-market-rail/);
@@ -67,7 +67,7 @@ test.describe('in the CEO page', () => {
   test('the margins fill with live boards', async ({ page }) => {
     const live = await marketSocket(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/ceo');
+    await open(page, '/details');
     const gainers = panel(page, 'Top gainers');
     await expect(gainers.getByRole('row').nth(1)).toContainText('ZEC');
     await expect(gainers.getByRole('row').nth(2)).toContainText('+7.13%');
@@ -85,7 +85,7 @@ test.describe('in the CEO page', () => {
   test('beside the page on a laptop, on both sides of a monitor, under it on a phone', async ({ page }) => {
     await marketSocket(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/ceo');
+    await open(page, '/details');
     await expect(panel(page, 'Top gainers')).toBeVisible();
     const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
     const page1 = await box('ceo-page .page-head');
@@ -104,7 +104,7 @@ test.describe('in the CEO page', () => {
 
   test('a lost connection is said, and the old numbers stay faded', async ({ page }) => {
     const live = await marketSocket(page);
-    await open(page, '/ceo');
+    await open(page, '/details');
     const gainers = panel(page, 'Top gainers');
     await expect(gainers).toContainText('ZEC');
     await live.drop();
@@ -117,7 +117,7 @@ test.describe('in the CEO page', () => {
 test.describe('in a window of its own', () => {
   test('a panel pops out, updates there, and has no header', async ({ page, context }) => {
     const live = await marketSocket(page);
-    await open(page, '/ceo');
+    await open(page, '/details');
     const [win] = await Promise.all([
       context.waitForEvent('page'),
       panel(page, 'Sectors').getByRole('button', { name: 'Open Sectors in its own window' }).click(),

@@ -210,6 +210,8 @@ export const PLAIN = new Set(
     // the owner's money questions: questions, not indicators
     'What did the fund start with?', 'What is it worth now?', 'Do you need to put more money in?',
     'Can the fund pay your salary?', 'Is it trading right now?',
+    // the Fund page's sums and checks
+    'Started with', 'You added', 'You took out', 'Trading', 'Needs you',
     // tonight's checks: plain names, each explained in its own line
     'Where it runs', 'Prices', 'Loss limit', 'Money', 'Alerts', 'Strategies'].map((s) => s.toLowerCase())
 );

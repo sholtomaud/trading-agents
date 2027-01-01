@@ -55,7 +55,7 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('panel', () => {
   test('closed by default; Ask opens it, the close button and Escape close it', async ({ page }) => {
-    await open(page, '/ceo');
+    await open(page, '/details');
     const ask = askButton(page);
     await expect(ask).toHaveAttribute('aria-expanded', 'false');
     await expect(panel(page)).toBeHidden();
@@ -95,7 +95,7 @@ test.describe('panel', () => {
 test.describe('enabled (mocked)', () => {
   test('shows the model and the budget', async ({ page }) => {
     await mockAssistant(page, [reply({})]);
-    await open(page, '/ceo');
+    await open(page, '/details');
     await askButton(page).click();
     await expect(page.getByTestId('assistant-model')).toHaveText('claude-test-model');
     await expect(page.getByTestId('assistant-budget')).toHaveText('$1.50 spent of $20.00 a month (last 30 days)');
@@ -124,7 +124,7 @@ test.describe('enabled (mocked)', () => {
 
   test('a typed question carries the history and the context of the page now shown', async ({ page }) => {
     const asked = await mockAssistant(page, [reply({ text: 'First.' }), reply({ text: 'Second.' })]);
-    await open(page, '/ceo');
+    await open(page, '/details');
     await askButton(page).click();
     const box = panel(page).getByRole('textbox', { name: 'Your question' });
     await box.fill('How is the fund?');
@@ -146,7 +146,7 @@ test.describe('enabled (mocked)', () => {
 
   test('a refused reply is marked', async ({ page }) => {
     await mockAssistant(page, [reply({ text: 'I cannot help with that.', stop: 'refused', tool_calls: [] })]);
-    await open(page, '/ceo');
+    await open(page, '/details');
     await askButton(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('Something odd');
     await panel(page).getByRole('button', { name: 'Send' }).click();
@@ -167,7 +167,7 @@ test.describe('enabled (mocked)', () => {
       const d: Directive = { ...proposal.directive, id: 42, issued_at: '2026-12-16T09:30:00Z', revoked_at: null, active: true, enforced: true, summary: 'Keep 6 months of costs liquid' };
       return route.fulfill({ status: 201, json: d });
     });
-    await open(page, '/ceo');
+    await open(page, '/details');
     await askButton(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('What should I do?');
     await panel(page).getByRole('button', { name: 'Send' }).click();
@@ -197,7 +197,7 @@ test.describe('enabled (mocked)', () => {
       posts += 1;
       return route.fulfill({ status: 422, json: { detail: 'a note needs a text' } });
     });
-    await open(page, '/ceo');
+    await open(page, '/details');
     await askButton(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('Ideas?');
     await panel(page).getByRole('button', { name: 'Send' }).click();
@@ -213,7 +213,7 @@ test.describe('enabled (mocked)', () => {
 
   test('the conversation survives a reload in the same tab', async ({ page }) => {
     await mockAssistant(page, [reply({ text: 'Kept.' })]);
-    await open(page, '/ceo');
+    await open(page, '/details');
     await askButton(page).click();
     await panel(page).getByRole('textbox', { name: 'Your question' }).fill('Remember me');
     await panel(page).getByRole('button', { name: 'Send' }).click();

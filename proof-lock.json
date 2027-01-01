@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "0984d3c29b10f9a1a7e0f74a03f90764cc8bece1340108b1c9e2058416176e370af8419af90b9e6fcbe6a2f983228bbf",
+  "rootDigest": "2fc0934cbac2c1ab96f634a1fc879f37f575456c33fc095ce638194aa1900353f74c044ab3ba6ad3de81cad5fa996506",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -42,12 +42,12 @@
     {
       "path": "client/e2e/assistant.spec.ts",
       "zone": "tests",
-      "digest": "c992b97dd907cfc46956618f9080937f007fc3d7609b9be3e6f803bf2560f87a36e740832b88ded844a27eceba79df99"
+      "digest": "ed67dca3bc14c743c39cada1c595a9fa58d035db0267e30766e0ffe6b0a44dfb6f77f7be22c79c5c792ea6252465b688"
     },
     {
       "path": "client/e2e/briefing.spec.ts",
       "zone": "tests",
-      "digest": "0ab8705669ff2855b22fff5c294a014489696b61c01da7382826eb36d255a915fad667959d620516bcc613ed8c169301"
+      "digest": "b4f5c7e9f2c2941519d22121ae49d48d7003e5b29f0137cb8359d7ae50ab824f32cc14f7f7e23d4aa36bcd80c0e4d87d"
     },
     {
       "path": "client/e2e/candidates.spec.ts",
@@ -57,7 +57,7 @@
     {
       "path": "client/e2e/ceo.spec.ts",
       "zone": "tests",
-      "digest": "df7e4a2bc63f3d623cd7840c32b57b5cff0b462d604c5625f278817fcd5e87ffae1ccee60458501c62e8018449fe8dd4"
+      "digest": "a06f34122a434503594479dd9da66013770509b1ef54489ff0c5139871bec0a7ba8b54dac1921a7a965c6e00a44cd9e5"
     },
     {
       "path": "client/e2e/desk.spec.ts",
@@ -82,7 +82,7 @@
     {
       "path": "client/e2e/floor-detail.spec.ts",
       "zone": "tests",
-      "digest": "0f2069b6c0541fecc33789b2aa9c136abdd250ece39e630fd9d16b6b991709c6fc62c08d135037a0ba6f2ac96c97b6b4"
+      "digest": "cd8c7c937a09ca147c9fe5789d6b0c884c0490219371345eb3ca9449ac2802406c6412e855dba242ba75248712c32a69"
     },
     {
       "path": "client/e2e/floor-risk.spec.ts",
@@ -95,29 +95,34 @@
       "digest": "2121910bf88b7d05abddac9dad5d0199baa316f0f0a727b5d7540c13953bd2b9e1a0231e97ca12a79674436abfaa92fc"
     },
     {
+      "path": "client/e2e/fund-page.spec.ts",
+      "zone": "tests",
+      "digest": "fe05407d981d9dad2fe103734a29c86646599857968f83716e55d2e04a7068d332a9cdd6550fe9afd35ce7a1b46f669f"
+    },
+    {
       "path": "client/e2e/fund.spec.ts",
       "zone": "tests",
-      "digest": "226d45a5cc16b1b1a4b5a05d167924b757b4e2fb1005e05f17bdd18314259a830ccc2f63a45c41b1b72441f84d5935ca"
+      "digest": "f5cac45e3bc4118c02e6108f6412e0373ec526a7529c7bed732d51fb87c77a8ad4f79ee5d7c79b6da370bec3f65e5728"
     },
     {
       "path": "client/e2e/glossary-coverage.spec.ts",
       "zone": "tests",
-      "digest": "2667d1a362f06726b61c87d9ddbac9fc08147199802893e71de5c18cf17ca096b3273ac5103d60a575bcff202bd5e76d"
+      "digest": "ee1025ba13681abe2360fbe57de6d045463614cf741d23895e9d17398696c3d61939648b7a97499c6d7a6fb2ab0042b7"
     },
     {
       "path": "client/e2e/home.spec.ts",
       "zone": "tests",
-      "digest": "53abb06336c1f14e37f875761d85baff561ca94a3805a22f45fe60902e9cc4e00abfdff346c0422a7c5bd6c9a510dc0b"
+      "digest": "3f6521883d9bad6d860a3ed79656ccc4990f39d5c08e650bae2b9768847a7ed1d475c8f0675cbac9d0f893c7204a55bc"
     },
     {
       "path": "client/e2e/live-idle.spec.ts",
       "zone": "tests",
-      "digest": "bf25fc7e8fcc072d801250050c6b073bb977b6a9abe756ad0f596bf9f1d1303edb0075cea7f4c81072df0384e430c145"
+      "digest": "2c72bd794e125b6c5ac50f367bc844fbcd965194313b3499f81e654b2dc0537340cab8bc30712dc3021cb1d4639e3bd7"
     },
     {
       "path": "client/e2e/live-prices.spec.ts",
       "zone": "tests",
-      "digest": "e7a35081068ce3388ad656c8c6d1b726dee6d81126fc9859d6e14a98d42e709e06f65b7868f7ad4ad7543afee8e236f3"
+      "digest": "daa78920a4fcbbf35ce6ce38a2ba1212c574161817d7082f3f9ca62b88db0661373e5ab9c1725692ebeeddabfab6a549"
     },
     {
       "path": "client/e2e/live.spec.ts",
@@ -127,27 +132,27 @@
     {
       "path": "client/e2e/map.spec.ts",
       "zone": "tests",
-      "digest": "24ff4e4053ea900b3750dd4cef5e8d30ed728105eb2687924156dbc2caa5b6baf315020dc84340b7e707131049467db6"
+      "digest": "dae903c1288507bd94be9f1897fcf390e4b61f1527335df0a5ee440fd95f899f145651ee44887df8c96c2c37de7395c2"
     },
     {
       "path": "client/e2e/markets.spec.ts",
       "zone": "tests",
-      "digest": "c632bdca8fb8155a367605c7a0e1c3892d82c878b2cb2ef3c84ba1c412e21c3cc13f1f31c925a469004c734092cb4e4c"
+      "digest": "c195fa24b8ade0fc3a1230e73a102965b1ef729d28547109138ac9f9615e5c36f187526f2ead57ceb92235d993f0c374"
     },
     {
       "path": "client/e2e/overnight.spec.ts",
       "zone": "tests",
-      "digest": "54c6ae3d9392b7a4444ff1c8c4fe52bc39e5de9aee46a9004d6add9f72305fb87fa754f969b888ecd71cbcd0b439fef5"
+      "digest": "608eb77ef55373817e425681ed208ba8e4702001028469d3dabfbb47c20d696309906d458f9095b791ca610aa8570a17"
     },
     {
       "path": "client/e2e/owner.spec.ts",
       "zone": "tests",
-      "digest": "ad9d47597fc67bcabf0c6e7bc68e5f8f1be3316bd0e450490db9c9fe5e906a75f985f507064f8818b293d9e213ecee1e"
+      "digest": "a5b3050823412f46d028d746e5dad5f69ab21793ae947c14d6467906c7c719a85206b277ce58922bc44f542a52d237ee"
     },
     {
       "path": "client/e2e/page-context.spec.ts",
       "zone": "tests",
-      "digest": "085851aaf6e5c60b48656766672799991b6445ef9728d6df9d31d1c4ed784f19c125d0b5f88438e03cd3c15f8b10b044"
+      "digest": "2ec63f982c4fec8ea47959bee00e994d03bbdf184e5f0d7625a4018c2b65bff3bc45fb50994f6e8f9f7152efe96d6586"
     },
     {
       "path": "client/e2e/risk-calls.spec.ts",
@@ -172,7 +177,7 @@
     {
       "path": "client/e2e/settings.spec.ts",
       "zone": "tests",
-      "digest": "2a1ffbdba2e7f8896485bac9ab9fe292b3a80a895ba91e0818278e9c8c4f95fd33ef4d0e2a2721b38228897378e03c5a"
+      "digest": "25a405684f79f52ee3a482a27573a97d28581f56202ceadf9650bc32fb8b96a34a8aca67ff869aa31adcd3bb643e524e"
     },
     {
       "path": "client/e2e/simulations.spec.ts",
@@ -187,7 +192,7 @@
     {
       "path": "client/e2e/ticker-clock.spec.ts",
       "zone": "tests",
-      "digest": "383f1b1735c1034f97de356626727d17d0bcc1e7bafb25d70e0ffb71c02c35ccb8ad3cc92531c7f219153992ddd2534a"
+      "digest": "23f6c926a164337f11e80d9a22ebd55eaea5028a92e4f2c3429882740aad604a56b0a9d85ba80b554b78e8dd2733aa93"
     },
     {
       "path": "client/e2e/trader.spec.ts",
@@ -197,12 +202,12 @@
     {
       "path": "client/e2e/trainees.spec.ts",
       "zone": "tests",
-      "digest": "aafbe307d85478a5b16ac3f2094f5de04518e5da3eb3295b53ea24014d80101ce8a6d3eedf0b43446c3810277916c699"
+      "digest": "d912e2dba52b2e81f75caa7de838c5472a23fe25eff7a8e890f9f54354764e30702b5402d291a5be706e263a4a17c17a"
     },
     {
       "path": "client/e2e/treasury.spec.ts",
       "zone": "tests",
-      "digest": "d0a97438d4415043dd8fb35a1f62093b4ee468ddf8e99ed3f7934ec46ffe5c793f8f0aa06676cb0ee6bbf0e0e5a89780"
+      "digest": "5c3ec099567b3734ec8627941026b1804c9859cb2c021d3698035dc74117f989378846c210f9321f4459d58f66c8e04b"
     },
     {
       "path": "client/e2e/trials.spec.ts",
@@ -330,6 +335,11 @@
       "digest": "4cc2fd78baf72b2bf30117ec5b225a0b7ebe26e1428c72ee1b6481c5785c3e6aba33083291a735fd013e50f3655796ad"
     },
     {
+      "path": "client/tests/fund-page-view.test.ts",
+      "zone": "tests",
+      "digest": "fb421ea27be5c41b1bcd3e466bdab963f6cbc9a2e5c134a93a4bdb288ebf9ba64c743b14cd16cd9c93dd66ff08738500"
+    },
+    {
       "path": "client/tests/glossary-labels.test.ts",
       "zone": "tests",
       "digest": "c1a0ccc12f825fe62ed943eb942bd1b5a24c773fd7ef285c347a3b246533593dd8b1ed4366198b2b6f27778aaf9f4f4a"
@@ -397,7 +407,7 @@
     {
       "path": "client/tests/nav.test.ts",
       "zone": "tests",
-      "digest": "08a2caf2814f0eecc633f8a2e2dfa78c171994f21a7e18c0811b4dd64f217f20268d797e823e6d1d184f933507e5ba12"
+      "digest": "8326bb917fd5ab1c012394f837d95737e575bed7befb4caaa09adda194d3da32eb44cacf0a0f864b547509b4000aecda"
     },
     {
       "path": "client/tests/overnight-view.test.ts",
@@ -412,7 +422,7 @@
     {
       "path": "client/tests/page-context-publisher.test.ts",
       "zone": "tests",
-      "digest": "f69243b1fc2d9d6aa45dc9bc50ac74c6c922f9eda93732976a658435ec8dc9d509992a54776f038bca29437e9fee6a68"
+      "digest": "e4f2b35e16944d075be252729c48bb83214d0236ba4d2cf6f4a853353352872976b19ff0caafcb9b68736487f381b48d"
     },
     {
       "path": "client/tests/page-context.test.ts",
@@ -467,7 +477,7 @@
     {
       "path": "client/tests/settings-form.test.ts",
       "zone": "tests",
-      "digest": "d44030145aed8570ea1b70af5696bd482ad1eaf3efc2244b30fbd1a6775968395e60d526189a843d585c8cdf37401f83"
+      "digest": "12d2188b407018a5437fdf8e5b5cff4386ffcd6a3b7a4cfb6e6bd1ed6524917ed4865b4f78ea8f3d81f89661d7698ae1"
     },
     {
       "path": "client/tests/sim-chart-model.test.ts",
@@ -1078,6 +1088,11 @@
       "path": "server/tests/test_ticker.py",
       "zone": "tests",
       "digest": "4acc10c74e96a52539a0c66e89f8967368a33bf830050cd74889c8a4faa5b95d27e0cd26c6aa1a0ab72af9c20aabd0c0"
+    },
+    {
+      "path": "server/tests/test_trader_pnl.py",
+      "zone": "tests",
+      "digest": "675536cccb69c1934cc2cf2a28a02c44cc9f189ba7560523943951fc875598f4ad15f961e025d52d1d1f008bfa96dabf"
     },
     {
       "path": "server/tests/test_treasury.py",
