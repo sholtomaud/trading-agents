@@ -8,6 +8,7 @@
     snapshots     the headline's indicator values, one row per UTC day (for the trend arrows)
     meter         metered real costs (LLM tokens, compute), one row per charge
     settings      what the settings forms saved (settings_form.py): one row per save, never edited
+    fund_starts   each time the owner started the fund again, with the fund it replaced; rows are only added
     meta          key/value
 """
 from __future__ import annotations
@@ -38,6 +39,9 @@ CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY AUTOINCREMENT, saved_at TEXT NOT NULL, grp TEXT NOT NULL, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS capital_flows (id INTEGER PRIMARY KEY, ts TEXT NOT NULL, usd REAL NOT NULL, note TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS fund_starts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, start TEXT, as_of TEXT, directional REAL NOT NULL,
+    market_neutral REAL NOT NULL, replaced TEXT NOT NULL);
 """
 
 
@@ -89,17 +93,19 @@ class CeoStore:
                      (iso(run_at), run_at.astimezone(dt.timezone.utc).date().isoformat(),
                       as_of.isoformat() if as_of else None, json.dumps(doc, default=str)))
 
-    def runs(self, limit: int) -> list[dict]:
+    def runs(self, limit: int, since: dt.datetime | None = None) -> list[dict]:
         return [dict(json.loads(r['doc']), _day=r['day'], _as_of=r['as_of'])
-                for r in self.rows('SELECT * FROM runway_runs ORDER BY id DESC LIMIT ?', (limit,))]
+                for r in self.rows('SELECT * FROM runway_runs WHERE run_at >= ? ORDER BY id DESC LIMIT ?',
+                                    (iso(since) or '', limit))]
 
     # -- snapshots
 
     def set_snapshot(self, day: dt.date, doc: dict) -> None:
         self.execute('INSERT OR REPLACE INTO snapshots (day, doc) VALUES (?, ?)', (day.isoformat(), json.dumps(doc)))
 
-    def previous_snapshot(self, day: dt.date) -> dict | None:
-        r = self.rows('SELECT doc FROM snapshots WHERE day < ? ORDER BY day DESC LIMIT 1', (day.isoformat(),))
+    def previous_snapshot(self, day: dt.date, since: dt.date | None = None) -> dict | None:
+        r = self.rows('SELECT doc FROM snapshots WHERE day < ? AND day >= ? ORDER BY day DESC LIMIT 1',
+                      (day.isoformat(), since.isoformat() if since else ''))
         return json.loads(r[0]['doc']) if r else None
 
     # -- meter
@@ -139,7 +145,24 @@ class CeoStore:
         r = self.rows('SELECT * FROM capital_flows WHERE id = ?', (fid,))[0]
         return dict(id=r['id'], ts=parse_ts(r['ts']), usd=r['usd'], note=r['note'])
 
-    def flows(self) -> list[dict]:
-        """Oldest first."""
+    def flows(self, after: dt.datetime | None = None) -> list[dict]:
+        """Oldest first; with `after`, only what was recorded later than that."""
         return [dict(id=r['id'], ts=parse_ts(r['ts']), usd=r['usd'], note=r['note'])
-                for r in self.rows('SELECT * FROM capital_flows ORDER BY ts, id')]
+                for r in self.rows('SELECT * FROM capital_flows WHERE ts > ? ORDER BY ts, id', (iso(after) or '',))]
+
+    # -- starting the fund again
+
+    def add_start(self, ts: dt.datetime, start: dt.date | None, as_of: dt.date | None, directional: float,
+                  market_neutral: float, replaced: dict) -> None:
+        """`as_of`: the latest mark when it was started. `replaced`: the fund it ends, as it stood."""
+        self.execute('INSERT INTO fund_starts (ts, start, as_of, directional, market_neutral, replaced)'
+                     ' VALUES (?, ?, ?, ?, ?, ?)',
+                     (iso(ts), start.isoformat() if start else None, as_of.isoformat() if as_of else None,
+                      directional, market_neutral, json.dumps(replaced, default=str)), bump=True)
+
+    def starts(self) -> list[dict]:
+        """Oldest first."""
+        day = lambda x: dt.date.fromisoformat(x) if x else None  # noqa: E731
+        return [dict(id=r['id'], ts=parse_ts(r['ts']), start=day(r['start']), as_of=day(r['as_of']),
+                     directional=r['directional'], market_neutral=r['market_neutral'],
+                     replaced=json.loads(r['replaced'])) for r in self.rows('SELECT * FROM fund_starts ORDER BY id')]

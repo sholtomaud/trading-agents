@@ -11,6 +11,7 @@ nothing. With the lab off it works on the seed strategies alone.
                the alerts first, so a critical alert is on the headline the moment it holds
 * directives, issue, revoke: ceo/directives.py; the policy they make is what the book, the floor risk
                manager and the lab read
+* fund_start(), start_again(): ceo/fresh_start.py, the fund from new amounts and another day
 * charge(), within_budget(): the meter for real costs (LLM tokens, compute) and the cost_budget check
 * run():       the background task: forecast after each daily mark, breaches and alerts every
                [ceo] check_seconds
@@ -26,6 +27,7 @@ import threading
 from typing import Any, Callable
 
 from . import directives as D
+from . import fresh_start as FS
 from . import glossary as G
 from . import headline as H
 from . import owner as O
@@ -195,6 +197,19 @@ class CeoService:
                     out[d] = out.get(d, 0.0) + float(tr.fee) * scale[d]
         return out
 
+    def _since(self) -> dt.datetime | None:
+        """When the owner last started the fund again (fresh_start.py): what was recorded before belongs to the
+        fund it replaced."""
+        form = getattr(self.ctx, 'form', None)
+        return form.begun['ts'] if form is not None and form.begun else None
+
+    def _since_day(self) -> dt.date | None:
+        ts = self._since()
+        return ts.astimezone(dt.timezone.utc).date() if ts else None
+
+    def _flows(self) -> list[dict]:
+        return self.store.flows(self._since()) if self._opened() else []
+
     def reserve_months(self) -> float:
         xs = self.policy().in_force_at('solvency', self.clock())
         return max(x['params']['reserve_months'] for x in xs) if xs else self.settings.ceo.default_reserve_months
@@ -207,7 +222,7 @@ class CeoService:
         return TR.build(book.fund_equity(), capital=capital, costs=self.settings.costs, charges=charges,
                         schedule=[(d, s.costs) for d, s in form.steps] if form is not None else None,
                         reserve_months=self.reserve_months(), fees=self._fees(book), now=self.clock(),
-                        flows=self.store.flows() if self._opened() else [])
+                        flows=self._flows())
 
     def treasury(self) -> dict:
         with self._lock:
@@ -231,7 +246,7 @@ class CeoService:
             book = self._book()
             t = t or self.calc()
             today = self.clock().astimezone(dt.timezone.utc).date().isoformat()
-            last = self.store.runs(1)
+            last = self.store.runs(1, self._since())
             as_of = t.as_of.isoformat() if t.as_of else None
             if not force and last and last[0]['_day'] == today and (last[0]['_as_of'] or '') >= (as_of or ''):
                 return None
@@ -246,13 +261,13 @@ class CeoService:
         return {k: v for k, v in doc.items() if not k.startswith('_')}
 
     def latest_forecast(self) -> dict | None:
-        runs = self.store.runs(1)
+        runs = self.store.runs(1, self._since())
         return self._clean(runs[0]) if runs else None
 
     def runway(self) -> dict:
         with self._lock:
             self.maybe_forecast()
-            runs = self.store.runs(RUNS_SHOWN + 1)
+            runs = self.store.runs(RUNS_SHOWN + 1, self._since())
             if not runs:
                 return dict(latest=None, history=[])
             return dict(latest=self._clean(runs[0]), history=[dict(self._clean(r), band=[]) for r in runs[1:]])
@@ -367,7 +382,7 @@ class CeoService:
             today = now.astimezone(dt.timezone.utc).date()
             xs = H.indicators(t, self.latest_forecast(), self._benchmark(book), self._drawdown_limit(),
                               D.listing(self.store, now), D.open_breaches(self.store), self.settings.ceo,
-                              self.store.previous_snapshot(today), self.settings.fund.min_days,
+                              self.store.previous_snapshot(today, self._since_day()), self.settings.fund.min_days,
                               self.settings.fund.judge_days)
             self.store.set_snapshot(today, H.snapshot(xs))
             raised, cleared = H.update_alerts(self.store, xs, now)
@@ -415,6 +430,14 @@ class CeoService:
             self.maybe_forecast(force=True)
             return f
 
+    def fund_start(self) -> dict:
+        with self._lock:
+            return FS.state(self)
+
+    def start_again(self, directional: float, market_neutral: float, start: dt.date | None) -> dict:
+        with self._lock:
+            return FS.start_again(self, directional, market_neutral, start)
+
     def _money(self, t: TR.TreasuryCalc) -> O.Money:
         book, doc = self._book(), t.api()
         desk = getattr(self.ctx, 'desk', None)
@@ -423,14 +446,14 @@ class CeoService:
                        salary_monthly=self.settings.costs.salary_monthly, reserve_months=t.reserve_months,
                        income_monthly=doc['income_30d'], owner_in=t.owner_in, owner_out=t.owner_out,
                        forecast=self.latest_forecast(), p_safe=self.settings.ceo.p_close_12m_warn,
-                       desk=desk.states() if desk is not None else None)
+                       desk=desk.states() if desk is not None else None, reset_at=self._since())
 
     def owner(self) -> dict:
         with self._lock:
             now = self.clock()
             t = self.calc()
             self.maybe_forecast(t)
-            flows = sorted(self.store.flows() if self._opened() else [], key=lambda f: (f['ts'], f['id']), reverse=True)
+            flows = sorted(self._flows(), key=lambda f: (f['ts'], f['id']), reverse=True)
             return dict(as_of=t.as_of, at=now, answers=O.answers(self._money(t), now), flows=flows)
 
     def _net(self) -> float | None:

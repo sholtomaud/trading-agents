@@ -51,6 +51,7 @@ class Money:
     settings_link: str = '/ceo/settings?form=costs'
     trading_days: int = 0
     notes: list[str] = field(default_factory=list)
+    reset_at: dt.datetime | None = None     # when the owner last started the fund again in the app
 
 
 def _answer(key, question, answer, why, status, link=None, link_text=None) -> dict:
@@ -64,11 +65,15 @@ def _start(m: Money) -> dict:
     extra = ''
     if m.owner_in >= 0.5 or m.owner_out >= 0.5:
         extra = (f' Since then you put in {_usd(m.owner_in)} and took out {_usd(m.owner_out)}.')
+    if m.reset_at:
+        where = (f'You started the fund again on {_date(m.reset_at.date())}, and every figure counts from there. The '
+                 'funds before it are listed in Settings.')
+    else:
+        where = ('It is set in the server\'s settings file ([fund] directional_capital and market_neutral_capital); '
+                 'changing it there rewrites their history. Starting again in Settings keeps it.')
     return _answer('start', 'What did the fund start with?', f'{_usd(total)}{when}',
-                   f'{split}. It is set in the server\'s settings file ([fund] directional_capital and '
-                   'market_neutral_capital), not in the app: the floors are replayed from their first day with it, '
-                   'so changing it rewrites their history. Money you add later is recorded below, from its date.'
-                   + extra, 'info')
+                   f'{split}. {where} Money you add later is recorded below, from its date.' + extra, 'info',
+                   '/ceo/settings?form=start', 'Start again')
 
 
 def _worth(m: Money) -> dict:

@@ -302,6 +302,21 @@ rank, strategy or trade reads it. `[markets] enabled` turns it on (auto: with th
   a time, 20 s apart while someone watches and 75 s otherwise, and back off from 1 to 10 minutes when refused.
 - **Nothing is made up.** No fresh price, no row.
 
+### Starting the fund again: `/api/fund/start` (issue #55)
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/fund/start` | `FundStart`: each floor's starting capital, the first close it counts from, `reset_at` (null if never), the days a new start may use (`earliest` to `latest`) and the `earlier` funds, newest first |
+| `POST /api/fund/start` | Body `directional`, `market_neutral` (USD, 1 or more) and `start` (a past close; null for the latest). Returns the new `FundStart`; 422 with the reason when refused |
+
+The fund is replayed from `start` with the new capital: floors, traders, supervisors, treasury, runway and headline all
+count from there. At each close a trader still uses only results up to that close, but it may use the strategies'
+results from before `start`. Strategies' own forward records and ranks do not change. Owner money, runway forecasts,
+trends and open alerts from before the reset stay with the fund it replaced. Costs metered or configured since `start`
+are charged to the new fund. Nothing is deleted: `fund_starts` in the CEO's file keeps each replaced fund with its
+daily value. From the latest close the fund has 0 forward days, so its return, Sharpe and drawdown are null until the
+next close.
+
 ### Simulations (`docs/simulations.md`)
 
 Simulated funds on made-up markets. Simulated money: none of it is a result of the fund, and none of it is on `/ws`.
