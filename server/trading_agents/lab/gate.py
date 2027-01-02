@@ -8,6 +8,10 @@ refuses a second score of the same candidate) and applies velez-agent's gate, al
     test trades >= [lab] gate_min_trades (30)
     total return beats buy-and-hold of the same market over the same window, net of the same costs
 
+With [lab] gate_max_luck set (the .ini default is 0.10) a fourth rule allows for how many candidates have had a final
+test: the chance that the best of that many strategies with no edge looks this good must be at most gate_max_luck.
+A wider search therefore needs a better result, and testing until something passes does not work.
+
 The deflated Sharpe ratio of the test-window equity is recorded with every verdict, with the
 number of trials the room has run (N) and the variance of their daily Sharpe: the evidence a
 reader needs to discount luck. Every verdict is kept, pass or fail.
@@ -70,7 +74,10 @@ CREATE TABLE IF NOT EXISTS graduates (
 """
 
 
-def floor_of(family: str) -> str:
+def floor_of(family: str, params: dict | None = None) -> str:
+    """The floor a strategy trades on. An explorer chooses for itself whether it hedges, so its parameters decide."""
+    if params and params.get('hedged') is True:
+        return 'market_neutral'
     return FLOOR_OF_FAMILY.get(family, 'directional')
 
 
@@ -79,8 +86,10 @@ def _f(x, fmt='.2f'):
     return format(x, fmt).replace('-', '\u2212') if isinstance(x, (int, float)) else 'n/a'
 
 
-def judge(m: dict[str, Any], min_sharpe: float = 1.0, min_trades: int = 30) -> tuple[bool, list[dict]]:
-    """velez-agent's gate on test-window metrics (after full costs): (passed, one reason per rule)."""
+def judge(m: dict[str, Any], min_sharpe: float = 1.0, min_trades: int = 30, luck: float | None = None, tests: int = 1,
+          max_luck: float = 0.0) -> tuple[bool, list[dict]]:
+    """velez-agent's gate on test-window metrics (after full costs): (passed, one reason per rule). `luck` is
+    metrics.chance_of_luck after `tests` final tests, judged when `max_luck` is above 0."""
     sharpe, trades = m.get('sharpe'), m.get('trades')
     ret, bh = m.get('total_return'), m.get('buy_and_hold_return')
     rules = [
@@ -94,12 +103,18 @@ def judge(m: dict[str, Any], min_sharpe: float = 1.0, min_trades: int = 30) -> t
              text=f'Return {_f(ret, "+.2%")} {"beats" if ret is not None and bh is not None and ret > bh else "does not beat"}'
                   f' buy-and-hold {_f(bh, "+.2%")}'),
     ]
+    if max_luck > 0:
+        ok = luck is not None and luck <= max_luck
+        rules.append(dict(rule='luck', passed=ok, value=luck, threshold=max_luck,
+                          text=f'{_f(luck, ".0%")} chance that luck alone does this well in {tests} final test{"" if tests == 1 else "s"}, '
+                               + (f'at most {max_luck:.0%} allowed' if ok else f'more than the {max_luck:.0%} allowed')))
     return all(r['passed'] for r in rules), rules
 
 
 class Gate:
-    def __init__(self, path: str, ledger: TrialLedger, min_sharpe: float = 1.0, min_trades: int = 30):
-        self.ledger, self.min_sharpe, self.min_trades = ledger, min_sharpe, min_trades
+    def __init__(self, path: str, ledger: TrialLedger, min_sharpe: float = 1.0, min_trades: int = 30,
+                 max_luck: float = 0.0):
+        self.ledger, self.min_sharpe, self.min_trades, self.max_luck = ledger, min_sharpe, min_trades, max_luck
         self._lock = threading.RLock()
         self.db = sqlite3.connect(path, check_same_thread=False, timeout=30)
         self.db.row_factory = sqlite3.Row
@@ -129,7 +144,9 @@ class Gate:
                 passed, reasons = False, [dict(rule='once', passed=False, value=None, threshold=None,
                                                text='This candidate was already scored on the test window')]
             else:
-                passed, reasons = judge(m, self.min_sharpe, self.min_trades)
+                tests = self.ledger.count_tests()
+                passed, reasons = judge(m, self.min_sharpe, self.min_trades, _metrics.chance_of_luck(ev['equity'], tests),
+                                        tests, self.max_luck)
                 dsr, luck = _metrics.deflated_sharpe(ev['equity'], max(n, 1), var)
         else:
             why = result.get('error') or ('missing data: ' + ', '.join(result.get('missing') or []))
@@ -148,7 +165,7 @@ class Gate:
                     'INSERT INTO graduates (agent_id, room_id, floor, family, params, symbols, code_hash, data_cutoff,'
                     ' windows, validation, test, deflated_sharpe, n_trials, gate_id, trial_id, created_at)'
                     ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    (trial.agent_id, room, floor_of(trial.family), trial.family, json.dumps(trial.params),
+                    (trial.agent_id, room, floor_of(trial.family, trial.params), trial.family, json.dumps(trial.params),
                      json.dumps(list(trial.symbols)), trial.code_hash, test_window.end.isoformat(),
                      json.dumps(windows), json.dumps(trial.metrics), json.dumps(m), dsr, n, gate_id, trial.id, now))
         return self.result(gate_id)

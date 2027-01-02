@@ -40,6 +40,7 @@ export const FAMILY_LABELS: Record<string, string> = {
   minute_reversal: 'minute reversal',
   minute_breakout: 'minute breakout',
   lead_lag: 'lead-lag (minutes)',
+  explorer: 'explorer (finds its own style)',
 };
 export const familyLabel = (f: string) => FAMILY_LABELS[f] ?? f;
 

@@ -108,7 +108,8 @@ class Lab:
         self.ledger = TrialLedger(path)
         for db in (self.store.db, self.ledger.db):
             db.execute('PRAGMA synchronous=NORMAL')
-        self.gate = Gate(path, self.ledger, self.lab.gate_min_sharpe, self.lab.gate_min_trades)
+        self.gate = Gate(path, self.ledger, self.lab.gate_min_sharpe, self.lab.gate_min_trades,
+                         self.lab.gate_max_luck)
         # The room manager's validation bar: [lab] min_validation_sharpe until the bots tune it
         # (pool.FundService; docs/rooms-plan.md, Amendment 2, rule 4). The gate's Sharpe is gate.min_sharpe.
         self.min_validation_sharpe = self.lab.min_validation_sharpe
@@ -164,7 +165,8 @@ class Lab:
             for room in self.rooms():
                 for _ in range(self.lab.agents_per_room):
                     self._spawn(room, now)
-        self._add_minute_rooms()
+        self._add_rooms_of(MINUTE_FAMILIES, self.lab.minute_rooms)
+        self._add_rooms_of(('explorer',), self.lab.explorer_rooms)
         self._rooms = None
         if self.pool is not None:
             for room in self.rooms():
@@ -175,20 +177,20 @@ class Lab:
                                  universe=list(universe), share=1.0, created_at=now,
                                  seed=int(np.random.SeedSequence([self.lab.seed, i]).generate_state(1)[0])))
 
-    def _add_minute_rooms(self) -> None:
-        """Rooms of the minute-bar families, up to [lab] minute_rooms, also in a lab that is already running. They
+    def _add_rooms_of(self, families: tuple[str, ...], wanted: int) -> None:
+        """Rooms of the minute-bar families or of explorers, up to `wanted`, also in a lab that is already running. They
         search the most traded symbols, where a paper fill at the close is closest to a real one. The recorded
         fixtures have no perpetual bars, so a lab on them gets none."""
         if self.settings.market == 'fixtures':
             return
         rooms = self.store.rooms()
-        missing = self.lab.minute_rooms - sum(set(r['families']) <= set(MINUTE_FAMILIES) for r in rooms)
+        missing = wanted - sum(set(r['families']) <= set(families) for r in rooms)
         if missing <= 0:
             return
         now, symbols = iso(self.clock()), self.universe()[:self.lab.symbols_per_room]
         start = max((r['index'] for r in rooms), default=-1) + 1
         for i in range(start, start + missing):
-            self._add_room(i, 'directional', MINUTE_FAMILIES, symbols, now)
+            self._add_room(i, 'directional', families, symbols, now)
         self._rooms = None
         for room in self.rooms():
             if room['index'] >= start:

@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 
 from ..lab import methods
+from ..lab.methods import explorer
 from ..lab.methods.base import CAPITAL, DAY_MS, HOUR_MS, iso_day
 from ..lab.types import Bars, Costs, Funding, Window
 from . import cadence
@@ -284,10 +285,17 @@ class EvaluateDecider(Decider):
         trades = [dict(t, symbol=t.get('symbol') or self.params.get('symbol') or self.row['symbols'][0]) for t in ev.trades]
         market = {s: m for s, _, m in self.needs.bars}
         close = {b.symbol: float(b.data[-1, 4]) for b in bars if len(b.data)}
+        last = {(b.symbol, b.market): float(b.data[-1, 4]) for b in bars if len(b.data)}
         legs = []
         for t in trades:
             sym = t['symbol']
-            if t.get('exit_time') is None and sym in close and t['side'] in ('long', 'short'):
+            if t.get('exit_time') is None and t['side'] == explorer.HEDGED_SIDE and {(sym, 'spot'), (sym, 'perp')} <= set(last):
+                spot = last[sym, 'spot']
+                value = float(t['notional']) * spot / float(t['entry_price'])
+                for m, side in explorer.legs(t):
+                    legs.append(self._leg(equity, at, sym, m, side, value, last[sym, m], t['entry_time'],
+                                          float(t['entry_price']), spot if m == 'perp' else None))
+            elif t.get('exit_time') is None and sym in close and t['side'] in ('long', 'short'):
                 value = float(t['notional']) * close[sym] / float(t['entry_price'])
                 legs.append(self._leg(equity, at, sym, market.get(sym, 'perp'), t['side'], value, close[sym],
                                       t['entry_time'], float(t['entry_price'])))

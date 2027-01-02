@@ -19,6 +19,7 @@ import logging
 from typing import Any
 
 from . import methods
+from .methods import explorer
 from .methods.base import CAPITAL, Evaluation, MarketData, Needs, iso_day, parse_time
 from .types import Bars, Costs, Window
 from .work import load, span
@@ -83,6 +84,23 @@ def open_positions(family: str, ev: Evaluation, md: MarketData, spot: Bars | Non
     return [_leg(sym, market, held['side'], value, held, entry, mark, float(spot.data[-1, 4]))]
 
 
+def explorer_positions(ev: Evaluation, md: MarketData, spot_of) -> list[dict] | None:
+    """`open_positions` of an explorer, which may hold several coins at once. `spot_of(symbol)` is its daily spot bars."""
+    out, interval = [], ev.params['interval']
+    for t in ev.trades:
+        if t.get('exit_time') is not None:
+            continue
+        sym, spot = t['symbol'], spot_of(t['symbol'])
+        if spot is None or not len(spot.data) or iso_day(spot.data[-1, 0]) != str(ev.equity[-1][0]):
+            return None
+        ref = float(spot.data[-1, 4])
+        for market, side in explorer.legs(t):
+            mark = float(md.bars(sym, interval, market).data[-1, 4])
+            value = t['notional'] / t['entry_price'] * (ref if len(explorer.legs(t)) > 1 else mark)
+            out.append(_leg(sym, market, side, value, t, t['entry_price'], mark, ref))
+    return out
+
+
 def _spot(symbol: str | None, data: dict[str, Any]) -> Bars | None:
     if symbol is None:
         return None
@@ -118,7 +136,10 @@ def replay(family: str, universe: list[str], params: dict, start: str, end: str,
     except Exception as e:  # noqa: BLE001 - reported, never made up
         return {'error': f'{type(e).__name__}: {e}'}
     try:
-        positions = open_positions(family, ev, md, _spot(params.get('symbol'), dict(data, end=end)))
+        if family == 'explorer':
+            positions = explorer_positions(ev, md, lambda s: _spot(s, dict(data, end=end)))
+        else:
+            positions = open_positions(family, ev, md, _spot(params.get('symbol'), dict(data, end=end)))
     except Exception as e:  # noqa: BLE001 - the curve stands without them: unknown, never made up
         log.warning('forward replay: %s: open positions unknown: %s: %s', family, type(e).__name__, e)
         positions = None

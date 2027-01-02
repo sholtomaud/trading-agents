@@ -102,7 +102,7 @@ def sim_settings(settings: Settings, plan: SimPlan, history: History, seed: int,
     lab = settings.lab
     rooms = tuple(r for r in (tuple(f for f in fams if f not in MINUTE_FAMILIES) for fams in lab.room_families) if r)
     lab = dataclasses.replace(
-        lab, enabled=True, minute_rooms=0, room_families=rooms or type(lab)().room_families,
+        lab, enabled=True, minute_rooms=0, explorer_rooms=0, room_families=rooms or type(lab)().room_families,
         agents_per_room=plan.agents_per_room, seed=seed, symbols=history.symbols, train_start=train,
         validation_start=validation, test_start=test, test_end=start, history_days=plan.warmup_days,
         generation_seconds=plan.generation_days * 86400.0)
