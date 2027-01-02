@@ -45,7 +45,7 @@ from ..config import MINUTE_FAMILIES, Settings
 from ..lab import metrics, work
 from ..lab.forward import _with_capital
 from ..lab.methods import carry, get as method_of, simulator
-from ..lab.methods.base import CAPITAL, parse_time
+from ..lab.methods.base import CAPITAL, MarketData, Needs, parse_time
 from ..lab.rooms import Lab
 from ..lab.types import Costs, Window
 from ..pool import FundService, _params_summary, graduate_row
@@ -142,11 +142,18 @@ def daily_positions(family: str, ev, closes: dict[dt.date, float]) -> dict[dt.da
     return {d: (abs(held[d]) / v if v > 0 else 0.0, held[d] / v if v > 0 else 0.0) for d, v in days}
 
 
-def _forward(world: World, data: dict, family: str, universe, params: dict, start: dt.date, end: dt.date):
+def _market(world: World, needs: Needs) -> MarketData | None:
+    """All the world's bars and funding a strategy needs (as lab.work.load gives them); None when one is missing."""
+    bars = [world.bars(s, i, m, world.first, world.end) for s, i, m in needs.bars]
+    funding = [world.funding(s, world.first, world.end) for s in needs.funding]
+    return MarketData(bars, funding) if all(len(x.data) for x in bars + funding) else None
+
+
+def _forward(world: World, family: str, universe, params: dict, start: dt.date, end: dt.date):
     """A frozen strategy's evaluation over [start, end), as lab.forward.replay runs it; None if there is too little."""
     method = method_of(family, tuple(universe))
-    md, missing = work.load(method.needs(params), data)
-    if missing or (end - start).days < 2:
+    md = _market(world, method.needs(params))
+    if md is None or (end - start).days < 2:
         return None
     try:
         ev = method.evaluate(params, md, Window('forward', start, end), Costs())
@@ -200,7 +207,7 @@ def simulate(history: History, plan: SimPlan, settings: Settings, seed: int, sta
         lab.setup()
         _stagger(lab, plan, clock())
         run = _live(world, plan, s, lab, fund, clock, progress)
-        out = _report(world, plan, s, lab, fund, run)
+        out = report(world, plan, s, run, lab, fund)
     finally:
         if fund is not None:
             fund.close()
@@ -229,7 +236,7 @@ def _live(world: World, plan: SimPlan, s: Settings, lab: Lab, fund: _Fund, clock
     known: set[str] = set()
 
     def join(row: dict, day: int, universe) -> None:
-        got = _forward(world, dict(lab.data, end=world.end.isoformat()), row['family'], universe, row['params'], row['forward_start'], world.end)
+        got = _forward(world, row['family'], universe, row['params'], row['forward_start'], world.end)
         joined[row['id']] = day
         if got is not None:
             records.append(_record(row, *got))
@@ -275,7 +282,29 @@ def _money(plan: SimPlan, s: Settings, trading: list[tuple[dt.date, float]]) -> 
                 top_up=max(0.0, level - min(nav[1:])) if closed is not None else 0.0)
 
 
-def _report(world: World, plan: SimPlan, s: Settings, lab: Lab, fund: _Fund, run: dict) -> dict:
+def trade(history: History, plan: SimPlan, settings: Settings, seed: int, start: dt.date, pool: list[dict],
+          held: tuple[int, int]) -> dict[str, Any]:
+    """One simulated fund whose strategies are already trained: `pool` (training.py) joins on day 0, nothing trains
+    inside, and the traded days come from the recorded days `held` = [from, to), which the training never saw. The same
+    floors, traders, risk calls and costs as `simulate`, and the same answer."""
+    began = time.monotonic()
+    world = World(history, plan, seed, start, held)
+    records, trades = [], {}
+    seeded = _seed_row(history.symbols, start)
+    for row in ([dict(seeded, universe=history.symbols)] if seeded else []) + pool:
+        got = _forward(world, row['family'], row['universe'], row['params'], start, world.end)
+        if got is not None:
+            records.append(_record(dict(row, forward_start=start), *got))
+            trades[row['id']] = got[0].trades
+    flat = [0] * (plan.days + 1)
+    out = report(world, plan, settings, dict(records=records, trades=trades, joined={r.id: 0 for r in records},
+                                             trials=flat, graduates=flat))
+    out['summary'].update(seed=seed, seconds=round(time.monotonic() - began, 1))
+    return out
+
+
+def report(world: World, plan: SimPlan, s: Settings, run: dict, lab: Lab | None = None, fund: _Fund | None = None) -> dict:
+    """The run as the pages show it. Without a `lab` nothing trained inside the run."""
     n, zero = plan.days, world.start - dt.timedelta(days=1)
     dates = [zero + dt.timedelta(days=i) for i in range(n + 1)]
     at = {d: i for i, d in enumerate(dates)}
@@ -332,7 +361,7 @@ def _report(world: World, plan: SimPlan, s: Settings, lab: Lab, fund: _Fund, run
                           round(dollars * float(t['notional']), 2), round(dollars * pnl, 2) if pnl is not None else None])
     deals.sort(key=lambda x: (x[0], x[2]))
     made = sum(x['made'] for x in strategies)
-    agents = _agents(lab, world.start, by_agent, end)
+    agents = _agents(lab, world.start, by_agent, end) if lab else []
     hold = metrics.buy_and_hold(btc_daily[:end + 1], Costs(), sum(f.capital for f in book.floors.values()))
     charged = np.arange(end + 1) * money['monthly'] / treasury.MONTH_DAYS
     summary = dict(
@@ -348,7 +377,7 @@ def _report(world: World, plan: SimPlan, s: Settings, lab: Lab, fund: _Fund, run
         hold=_r((np.array(hold) - charged)), floors=floors, strategies=strategies, other_made=round(float(trading[end] - trading[0]) - made, 2),
         traders=[dict(id=t['id'], name=t['name'], floor=fl.id, worth=_r(t['sleeve'])) for fl in book.floors.values() for t in fl.traders],
         trades=deals[:MAX_TRADES], trade_count=deal_count, agents=agents, trials=run['trials'], graduates=run['graduates'],
-        rooms=[dict(id=r['id'], name=r['name'], families=list(r['families'])) for r in lab.rooms()],
+        rooms=[dict(id=r['id'], name=r['name'], families=list(r['families'])) for r in (lab.rooms() if lab else [])],
         drawn_from=[d.isoformat() for d in world.traded_from],
         events=_events(world, book, run, agents, strategies, money, dates, at, end, fund))
     return dict(summary=summary, replay=replay)
@@ -415,7 +444,7 @@ def _events(world, book, run, agents, strategies, money, dates, at, end, fund) -
                 if c['action'] != 'hold':
                     did = 'cut its positions' if c['action'] == 'cut' else 'hedged with a short in bitcoin'
                     out.append([at[c['date']], 'risk', f'{tr["name"]} {did}. {c["reason"]}'])
-    for t in fund.store.tuning_log():
+    for t in fund.store.tuning_log() if fund else []:
         bar = 'reach the final test' if t['name'] == 'min_validation_sharpe' else 'graduate'
         out.append([_day(t['ts'], world.start), 'gate', f'The bar to {bar} went {"up" if t["new"] > t["old"] else "down"} '
                                                         f'from {t["old"]:.1f} to {t["new"]:.1f}.'])

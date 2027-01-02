@@ -9,3 +9,5 @@ export const LAB_URL = 'http://127.0.0.1:8784';
 export const SETTINGS_URL = 'http://127.0.0.1:8785';
 /** Simulated funds on the recorded test prices, with costs entered (sims.ini). */
 export const SIMS_URL = 'http://127.0.0.1:8786';
+/** Agents trained once, then simulated funds, on the recorded test prices (studies.ini). */
+export const STUDIES_URL = 'http://127.0.0.1:8787';

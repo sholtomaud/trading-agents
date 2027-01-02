@@ -30,6 +30,35 @@
   font-size: 12px;
 }
 
+:host .many {
+  margin-top: 12px;
+}
+
+:host .again {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+:host .again[hidden] {
+  display: none;
+}
+
+:host .again input {
+  min-height: 0;
+}
+
+:host summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+:host .each {
+  margin-top: 16px;
+}
+
 :host .message {
   color: var(--muted);
 }
@@ -41,4 +70,8 @@
 :host .batches {
   margin-top: 12px;
   overflow-x: auto;
+}
+
+:host .batches td:first-child {
+  min-width: 140px;
 }

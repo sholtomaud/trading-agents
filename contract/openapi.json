@@ -1879,6 +1879,296 @@
         }
       }
     },
+    "/api/studies": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Studies",
+        "description": "Studies: agents trained once on recorded history, then thousands of funds simulated with what they learned.\nSimulated money on made-up markets, never a result of the fund.",
+        "operationId": "get_studies_api_studies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Studies"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Post Study",
+        "description": "Start a study under the settings in force now. One runs at a time.",
+        "operationId": "post_study_api_studies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studies/{study}": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Study",
+        "description": "One study: its training, how many funds lasted, and what each floor and each strategy made.",
+        "operationId": "get_study_api_studies__study__get",
+        "parameters": [
+          {
+            "name": "study",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Study"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studies/{study}/agents": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Study Agents",
+        "description": "Every agent of the study's training and how far it got.",
+        "operationId": "get_study_agents_api_studies__study__agents_get",
+        "parameters": [
+          {
+            "name": "study",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Study"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyAgent"
+                  },
+                  "title": "Response Get Study Agents Api Studies  Study  Agents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studies/{study}/funds/{n}": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Study Fund",
+        "description": "One simulated fund of a study, worked out again from its seed: everything a replay shows.",
+        "operationId": "get_study_fund_api_studies__study__funds__n__get",
+        "parameters": [
+          {
+            "name": "study",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Study"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "N"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimReplay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studies/{study}/stop": {
+      "post": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Stop Study",
+        "description": "Stop a study. The funds that finished stay.",
+        "operationId": "stop_study_api_studies__study__stop_post",
+        "parameters": [
+          {
+            "name": "study",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Study"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/studies/{study}/delete": {
+      "post": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Delete Study",
+        "description": "Delete a study and its funds.",
+        "operationId": "delete_study_api_studies__study__delete_post",
+        "parameters": [
+          {
+            "name": "study",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Study"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Studies"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sims/{batch}": {
       "get": {
         "tags": [
@@ -12056,6 +12346,757 @@
           }
         },
         "title": "StreamMessage"
+      },
+      "Studies": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy",
+            "default": false
+          },
+          "funds": {
+            "type": "integer",
+            "title": "Funds",
+            "default": 5000
+          },
+          "max_funds": {
+            "type": "integer",
+            "title": "Max Funds",
+            "default": 20000
+          },
+          "costs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimCosts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_capital": {
+            "type": "number",
+            "title": "Start Capital",
+            "default": 0.0
+          },
+          "trained_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained At",
+            "description": "When the agents a new study would use again were trained"
+          },
+          "studies": {
+            "items": {
+              "$ref": "#/components/schemas/Study"
+            },
+            "type": "array",
+            "title": "Studies",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "busy",
+          "funds",
+          "max_funds",
+          "costs",
+          "start_capital",
+          "trained_at",
+          "studies"
+        ],
+        "title": "Studies"
+      },
+      "Study": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "training",
+              "simulating",
+              "done",
+              "stopped",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/StudyPlanOut"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/SimCosts"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "training": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyTraining"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished"
+          },
+          "seconds_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Left"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "state",
+          "error",
+          "plan",
+          "costs",
+          "history",
+          "training",
+          "finished",
+          "seconds_left",
+          "outcome"
+        ],
+        "title": "Study"
+      },
+      "StudyAgent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "room": {
+            "type": "integer",
+            "title": "Room"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "generations": {
+            "type": "integer",
+            "title": "Generations"
+          },
+          "tried": {
+            "type": "integer",
+            "title": "Tried"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Its best score on prices kept out of its lessons"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "training",
+              "replaced"
+            ],
+            "title": "Outcome"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "Why it failed the final test"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "room",
+          "family",
+          "generations",
+          "tried",
+          "score",
+          "tests",
+          "outcome",
+          "why"
+        ],
+        "title": "StudyAgent"
+      },
+      "StudyDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "training",
+              "simulating",
+              "done",
+              "stopped",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/StudyPlanOut"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/SimCosts"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "training": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyTraining"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished"
+          },
+          "seconds_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Left"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/StudyFloor"
+            },
+            "type": "array",
+            "title": "Floors"
+          },
+          "spend": {
+            "items": {
+              "$ref": "#/components/schemas/StudySpend"
+            },
+            "type": "array",
+            "title": "Spend",
+            "description": "What the average fund paid for; adds up to its costs"
+          },
+          "band": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4
+            },
+            "type": "array",
+            "title": "Band",
+            "description": "[day, money left: 1 in 10 below, the middle, 1 in 10 above]"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StudyLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "Money left by day in the best, typical and worst fund"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "state",
+          "error",
+          "plan",
+          "costs",
+          "history",
+          "training",
+          "finished",
+          "seconds_left",
+          "outcome",
+          "floors",
+          "spend",
+          "band",
+          "lines"
+        ],
+        "title": "StudyDetail"
+      },
+      "StudyFloor": {
+        "properties": {
+          "average": {
+            "type": "number",
+            "title": "Average"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low",
+            "description": "1 fund in 10 made less"
+          },
+          "high": {
+            "type": "number",
+            "title": "High",
+            "description": "1 fund in 10 made more"
+          },
+          "won": {
+            "type": "integer",
+            "title": "Won",
+            "description": "Funds in which it made money"
+          },
+          "id": {
+            "type": "string",
+            "enum": [
+              "directional",
+              "market_neutral"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "other": {
+            "type": "number",
+            "title": "Other",
+            "description": "The average made outside the strategies: hedges and the cost of moving money"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/StudyMember"
+            },
+            "type": "array",
+            "title": "Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "low",
+          "high",
+          "won",
+          "id",
+          "name",
+          "other",
+          "agents"
+        ],
+        "title": "StudyFloor"
+      },
+      "StudyHistory": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "held_first": {
+            "type": "string",
+            "format": "date",
+            "title": "Held First"
+          },
+          "held_last": {
+            "type": "string",
+            "format": "date",
+            "title": "Held Last"
+          },
+          "coins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coins"
+          },
+          "recorded_for_tests": {
+            "type": "boolean",
+            "title": "Recorded For Tests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "held_first",
+          "held_last",
+          "coins",
+          "recorded_for_tests"
+        ],
+        "title": "StudyHistory",
+        "description": "The recorded days: agents learn from `first` to `last`; funds trade on shuffled days from `held_first` to `held_last`."
+      },
+      "StudyLine": {
+        "properties": {
+          "pick": {
+            "type": "string",
+            "title": "Pick"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "points": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pick",
+          "n",
+          "points"
+        ],
+        "title": "StudyLine"
+      },
+      "StudyMember": {
+        "properties": {
+          "average": {
+            "type": "number",
+            "title": "Average"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low",
+            "description": "1 fund in 10 made less"
+          },
+          "high": {
+            "type": "number",
+            "title": "High",
+            "description": "1 fund in 10 made more"
+          },
+          "won": {
+            "type": "integer",
+            "title": "Won",
+            "description": "Funds in which it made money"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent",
+            "description": "The agent that found it; null for a strategy the fund started with"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed",
+            "description": "False for an agent let in although it failed the gate"
+          },
+          "traded": {
+            "type": "integer",
+            "title": "Traded",
+            "description": "Funds in which a trader put money in it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "low",
+          "high",
+          "won",
+          "id",
+          "name",
+          "family",
+          "agent",
+          "passed",
+          "traded"
+        ],
+        "title": "StudyMember"
+      },
+      "StudyPlanIn": {
+        "properties": {
+          "funds": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "Funds",
+            "default": 5000
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 30.0,
+            "title": "Days",
+            "description": "Days each fund trades",
+            "default": 365
+          },
+          "everyone": {
+            "type": "boolean",
+            "title": "Everyone",
+            "description": "Also let in the best agents of each room that failed the gate; the live fund never does",
+            "default": false
+          },
+          "retrain": {
+            "type": "boolean",
+            "title": "Retrain",
+            "description": "Train new agents, even when agents trained under the same rules are there",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "StudyPlanIn",
+        "description": "Train the agents once on recorded history, then simulate this many funds with what they learned."
+      },
+      "StudyPlanOut": {
+        "properties": {
+          "funds": {
+            "type": "integer",
+            "title": "Funds"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "randomness": {
+            "type": "number",
+            "title": "Randomness"
+          },
+          "agents_per_room": {
+            "type": "integer",
+            "title": "Agents Per Room"
+          },
+          "generations": {
+            "type": "integer",
+            "title": "Generations"
+          },
+          "everyone": {
+            "type": "boolean",
+            "title": "Everyone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "funds",
+          "days",
+          "randomness",
+          "agents_per_room",
+          "generations",
+          "everyone"
+        ],
+        "title": "StudyPlanOut"
+      },
+      "StudySpend": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "average": {
+            "type": "number",
+            "title": "Average"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "average"
+        ],
+        "title": "StudySpend"
+      },
+      "StudyTraining": {
+        "properties": {
+          "agents": {
+            "type": "integer",
+            "title": "Agents"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "How much of the training is done, 0 to 1"
+          },
+          "tried": {
+            "type": "integer",
+            "title": "Tried"
+          },
+          "tested": {
+            "type": "integer",
+            "title": "Tested",
+            "description": "Strategies sent to the final test"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "trained_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agents",
+          "share",
+          "tried",
+          "tested",
+          "passed",
+          "trained_at"
+        ],
+        "title": "StudyTraining"
       },
       "SupervisorRule": {
         "properties": {

@@ -1,7 +1,9 @@
 /** What the simulations pages show, for an assistant (page-context.ts): simulated numbers are labelled as such. */
-import type { PageContext, PageNumber, SimBatchDetail, SimReplay, Simulations } from '../../../contract/types.ts';
+import type { PageContext, PageNumber, SimBatchDetail, SimReplay, Simulations, StudyDetail } from '../../../contract/types.ts';
 import type { ContextPart } from './page-context.ts';
-import { batchStatus, costsText, endingText, outcomeTiles, safetyText, type Frame, type SimTile } from './sim-view.ts';
+import { money } from './format.ts';
+import { agentsText, statement, studyNote, studyStatus, studyTitle } from './study-view.ts';
+import { batchStatus, costsText, endingText, outcomeTiles, picks, safetyText, type Frame, type SimTile } from './sim-view.ts';
 
 const SIMULATED = 'Simulated money on made-up markets: how the fund behaves, never a result of the fund.';
 
@@ -24,11 +26,22 @@ export function batchPart(b: SimBatchDetail): ContextPart {
   };
 }
 
-export function replayPart(r: SimReplay, tiles: SimTile[], f: Frame): ContextPart {
+export function studyPart(s: StudyDetail): ContextPart {
+  const o = s.outcome;
   return {
-    title: `Simulation ${r.batch}, run ${r.n}`,
+    title: studyTitle(s),
+    numbers: o ? outcomeTiles(o, s.plan.days).map(number) : [],
+    links: o ? picks(o).map((p) => link(`${p.label} fund`, `/simulations/many/${s.id}/${p.n}`)) : [],
+    notes: [SIMULATED, studyStatus(s), ...(o ? [safetyText(o, s.plan.days)] : []), agentsText(s), studyNote(s),
+      ...statement(s).map((r) => `${r.label}: ${money(r.average, { signed: r.kind !== 'start' && r.kind !== 'total' })} in the average fund`)].filter(Boolean),
+  };
+}
+
+export function replayPart(r: SimReplay, tiles: SimTile[], f: Frame, study?: { title: string; up: string }): ContextPart {
+  return {
+    title: study?.title ?? `Simulation ${r.batch}, run ${r.n}`,
     numbers: tiles.map(number),
-    links: [link(`Simulation ${r.batch}`, `/simulations/${r.batch}`)],
+    links: [study ? link('All its funds', study.up) : link(`Simulation ${r.batch}`, `/simulations/${r.batch}`)],
     notes: [SIMULATED, `The replay is at day ${f.day} of ${r.days}.`, ...(f.over ? [endingText(r)] : [])],
   };
 }

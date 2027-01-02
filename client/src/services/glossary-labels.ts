@@ -191,6 +191,12 @@ export const LABEL_KEYS: Record<string, string> = {
   'Bitcoin (made up)': 'sim_market',
   'Money in it': 'sim_in_it',
   'Made so far': 'sim_made',
+  'Average fund': 'sim_average',
+  'Bad luck': 'sim_luck',
+  'Good luck': 'sim_luck',
+  'Made money in': 'sim_average',
+  'Strategies tried': 'trials',
+  'Best score': 'validation_sharpe',
 };
 
 /** Labels that name a row or a column of names, not an indicator: no bubble. */
@@ -198,7 +204,7 @@ export const PLAIN = new Set(
   ['Date', 'Value', 'Kind', 'Side', 'Entry', 'Exit', 'Bar', 'Strategy name', 'Name', 'Issued', 'Expires',
     'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates', 'Opened', 'Opening price', 'Last close',
     // simulations
-    'Run', 'Batch', 'Started', 'How it went', 'Closed', 'Size', 'Made',
+    'Run', 'Batch', 'Simulation', 'Started', 'How it went', 'Closed', 'Size', 'Made',
     // the briefing's headings: questions, not indicators
     'Where the money is', 'Last decision', 'Why it is quiet', 'How it is doing', 'How fresh this is',
     // the owner's money questions: questions, not indicators

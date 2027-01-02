@@ -1,4 +1,4 @@
-import type { Simulations } from '../../../../contract/types.ts';
+import type { Simulations, Studies } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { Router } from '../../core/router/router.ts';
 import { Api } from '../../services/api.ts';
@@ -6,7 +6,8 @@ import { escapeHtml as e, formatEventTime, money } from '../../services/format.t
 import { publishContext } from '../../services/page-context-dom.ts';
 import { unavailablePart } from '../../services/page-context.ts';
 import { simulationsPart } from '../../services/sim-context.ts';
-import { batchStatus, costsText, isActive, planText } from '../../services/sim-view.ts';
+import { costsText } from '../../services/sim-view.ts';
+import { batchesAndStudies } from '../../services/study-view.ts';
 import { loadMessage } from '../../services/pool-view.ts';
 import { messageHtml } from '../pool-markup.ts';
 import pool from '../../styles/pool.css?raw';
@@ -16,7 +17,7 @@ import style from './simulations-page.css?raw';
 
 const POLL_MS = 3000;
 
-/** Start a batch of simulated funds, and every batch so far (GET and POST /api/sims). */
+/** Train the agents and simulate thousands of funds (/api/studies), or a few that train inside (/api/sims); and every one so far. */
 export class SimulationsPage extends BaseComponent {
   private readonly api = new Api(document.baseURI);
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -29,7 +30,8 @@ export class SimulationsPage extends BaseComponent {
   init() {
     this.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      void this.start(ev.target as HTMLFormElement);
+      const form = ev.target as HTMLFormElement;
+      void (form.classList.contains('many') ? this.startMany(form) : this.start(form));
     });
   }
 
@@ -45,7 +47,7 @@ export class SimulationsPage extends BaseComponent {
   }
 
   private async load() {
-    const r = await this.api.simulations();
+    const [r, many] = await Promise.all([this.api.simulations(), this.api.studies()]);
     if (!this.isConnected) return;
     if (r.state !== 'ok' || !r.data.enabled) {
       const m = r.state === 'ok'
@@ -58,33 +60,53 @@ export class SimulationsPage extends BaseComponent {
     }
     this.querySelector('.notice')!.innerHTML = '';
     this.querySelector<HTMLElement>('.content')!.hidden = false;
-    this.render(r.data);
+    this.render(r.data, many.state === 'ok' ? many.data : { enabled: false, busy: false, funds: 0, max_funds: 0, costs: null, start_capital: 0, trained_at: null, studies: [] });
   }
 
-  private render(s: Simulations) {
-    const form = this.querySelector('form')!;
+  private render(s: Simulations, many: Studies) {
+    const form = this.querySelector<HTMLFormElement>('.each')!;
     if (!this.filled) {
       for (const [k, v] of Object.entries(s.defaults)) (form.elements.namedItem(k) as HTMLInputElement | null)!.value = String(v);
       this.filled = true;
     }
     const costs = costsText(s);
     this.querySelector('.costs')!.innerHTML = `${e(costs.text)} <a href="/ceo/settings?form=costs">${costs.missing ? 'Enter your costs first' : 'Change your costs'}</a>`;
-    const button = form.querySelector('button')!;
-    button.disabled = s.busy;
-    button.textContent = s.busy ? 'Simulations are running' : 'Run simulations';
-    this.querySelector('.batches')!.innerHTML = s.batches.length
-      ? `<table aria-label="Earlier runs"><thead><tr><th>Batch</th><th>Started</th><th>How it went</th><th class="r">Funds still open</th><th class="r">Typical ending</th><th class="r">Money you would add</th></tr></thead><tbody>${s.batches
-          .map((b) => `<tr><td><a class="name" href="/simulations/${b.id}">Simulation ${b.id}</a><br><span class="muted">${e(planText(b.plan))}</span></td>
-            <td class="num">${e(formatEventTime(b.created_at))}</td><td>${e(batchStatus(b))}${isActive(b) ? `<div class="track" aria-hidden="true"><span style="width:${(100 * b.finished) / b.plan.runs}%"></span></div>` : ''}</td>
-            <td class="r num">${b.outcome ? `${b.outcome.survived} of ${b.outcome.runs}` : '—'}</td><td class="r num">${e(money(b.outcome?.typical))}</td><td class="r num">${e(money(b.outcome?.top_up))}</td></tr>`)
+    for (const [which, text] of [['.each', 'Run simulations'], ['.many', 'Train and simulate']] as const) {
+      const button = this.querySelector<HTMLButtonElement>(`${which} button`)!;
+      button.disabled = s.busy;
+      button.textContent = s.busy ? 'Simulations are running' : text;
+    }
+    this.querySelector<HTMLElement>('.new')!.hidden = !many.trained_at;
+    this.querySelector('.new span')!.textContent = many.trained_at ? `Train new agents. Otherwise the ones trained ${formatEventTime(many.trained_at)} are used again.` : '';
+    const rows = batchesAndStudies(many.studies, s.batches);
+    this.querySelector('.batches')!.innerHTML = rows.length
+      ? `<table aria-label="Earlier simulations"><thead><tr><th>Simulation</th><th>Started</th><th>How it went</th><th class="r">Funds still open</th><th class="r">Typical ending</th><th class="r">Money you would add</th></tr></thead><tbody>${rows
+          .map((b) => `<tr><td><a class="name" href="${b.href}">${e(b.name)}</a><br><span class="muted">${e(b.sub)}</span></td>
+            <td class="num">${e(formatEventTime(b.created))}</td><td>${e(b.status)}${b.progress === null ? '' : `<div class="track" aria-hidden="true"><span style="width:${100 * b.progress}%"></span></div>`}</td>
+            <td class="r num">${e(b.open)}</td><td class="r num">${e(money(b.typical))}</td><td class="r num">${e(money(b.topUp))}</td></tr>`)
           .join('')}</tbody></table>`
-      : '<p class="none">None yet. Run the fund above, then pick a run to replay it.</p>';
+      : '<p class="none">None yet.</p>';
     publishContext(this, 'simulations', simulationsPart(s));
+  }
+
+  private async startMany(form: HTMLFormElement) {
+    const say = form.querySelector('.message')!;
+    const f = new FormData(form);
+    form.querySelector('button')!.disabled = true;
+    say.textContent = 'Starting…';
+    const r = await this.api.startStudy({ funds: Number(f.get('funds')), everyone: f.has('everyone'), retrain: f.has('retrain') });
+    if (r.state === 'ok') {
+      void Router.getInstance().navigate(`/simulations/many/${r.data.id}`);
+      return;
+    }
+    form.querySelector('button')!.disabled = false;
+    say.textContent = r.state === 'invalid' ? r.message : 'Could not reach the server. Nothing was started.';
+    say.classList.add('error');
   }
 
   private async start(form: HTMLFormElement) {
     const say = (text: string, error = false) => {
-      const el = this.querySelector('.message')!;
+      const el = form.querySelector('.message')!;
       el.textContent = text;
       el.classList.toggle('error', error);
     };

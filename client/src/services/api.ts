@@ -48,6 +48,10 @@ import type {
   SimPlanIn_Input as SimPlanIn,
   SimReplay,
   Simulations,
+  Studies,
+  StudyAgent,
+  StudyDetail,
+  StudyPlanIn,
 } from '../../../contract/types.ts';
 
 /**
@@ -347,6 +351,35 @@ export class Api {
   /** The app functions an LLM may call. */
   tools(): Promise<Loaded<ToolSpec[]>> {
     return this.load<ToolSpec[]>('api/tools');
+  }
+
+  /** Agents trained once on recorded prices, then thousands of simulated funds: every study, and what a new one would use. */
+  studies(): Promise<Loaded<Studies>> {
+    return this.load<Studies>('api/studies');
+  }
+
+  startStudy(body: StudyPlanIn): Promise<Sent<StudyDetail>> {
+    return this.send<StudyDetail>('api/studies', body);
+  }
+
+  study(id: string): Promise<Loaded<StudyDetail>> {
+    return this.load<StudyDetail>(`api/studies/${encodeURIComponent(id)}`);
+  }
+
+  studyAgents(id: string): Promise<Loaded<StudyAgent[]>> {
+    return this.load<StudyAgent[]>(`api/studies/${encodeURIComponent(id)}/agents`);
+  }
+
+  studyFund(id: string, n: string): Promise<Loaded<SimReplay>> {
+    return this.load<SimReplay>(`api/studies/${encodeURIComponent(id)}/funds/${encodeURIComponent(n)}`);
+  }
+
+  stopStudy(id: string): Promise<Sent<StudyDetail>> {
+    return this.send<StudyDetail>(`api/studies/${encodeURIComponent(id)}/stop`);
+  }
+
+  deleteStudy(id: string): Promise<Sent<Studies>> {
+    return this.send<Studies>(`api/studies/${encodeURIComponent(id)}/delete`);
   }
 
   /** Simulated funds on made-up markets: every batch, and what a new one would use. */

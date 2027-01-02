@@ -298,3 +298,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Merged with the tests for starting the fund again (pull request 56). The Fund page replaces the CEO page and Home at the front of the app, so existing tests changed: nav.test.ts for the five-tab menu, and browser and context tests that opened / or /ceo now open /details or /floors, with their screenshots re-recorded for the new header. Two assertions that Home lists recent activity went with Home; the same list is still tested on Seed trials. New: fund-page.spec.ts, fund-page-view.test.ts, test_trader_pnl.py.
 - **Previous Attestation:** `ac78794449a373a49a64b3b63d9cd4137e29da961d189cd86cbb23c16f83453c1f30aecd1431b895ee9da725dfdddb63`
 - **Attestation SHA-384:** `19a8f4ae04b8754abddbbfde130f6c876b6f26fa8e50431a72a155449e18036f23ff8c91b5aec38d4f38f7599f9a6db3`
+
+## 2027-01-01T07:42:00Z — `9bc083a` (PASS)
+
+- **Commit:** `9bc083a`
+- **Timestamp:** `2027-01-01T07:42:00Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `b5a8099d34f323d07401056c0556d69687bd1bd70de21f88162dbb8da684ab0cf2dcd1ac39044a158adec79da12060d9`
+- **Verdict:** `PASS`
+- **Summary:** Adds tests for training the agents once and simulating thousands of funds. simulations.spec.ts changes in two places only: it answers the new /api/studies request and opens the section that the older form moved into; every assertion is kept.
+- **Previous Attestation:** `19a8f4ae04b8754abddbbfde130f6c876b6f26fa8e50431a72a155449e18036f23ff8c91b5aec38d4f38f7599f9a6db3`
+- **Attestation SHA-384:** `7e60da3f2c008a259e5a2e2c37a93f3502492263931c6bf5e683149d8b5db074b6a12eccdd25f6453e411ddb322de8b0`

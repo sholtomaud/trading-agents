@@ -30,6 +30,8 @@ router.registerRoute({ path: '/traders/:id', component: 'trader-page' });
 router.registerRoute({ path: '/trainees', component: 'trainees-page' });
 router.registerRoute({ path: '/trainees/:id', component: 'trainee-page' });
 router.registerRoute({ path: '/simulations', component: 'simulations-page' });
+router.registerRoute({ path: '/simulations/many/:study', component: 'study-page' });
+router.registerRoute({ path: '/simulations/many/:study/:fund', component: 'sim-replay-page' });
 router.registerRoute({ path: '/simulations/:batch', component: 'sim-batch-page' });
 router.registerRoute({ path: '/simulations/:batch/:run', component: 'sim-replay-page' });
 router.registerRoute({ path: '/trials', component: 'trials-page' });

@@ -54,7 +54,8 @@ DEFAULTS = {
             'close_reserve_months': '1', 'horizon_months': '24', 'paths': '2000', 'seed': '0', 'prior_days': '30',
             'prior_vol_annual': '0.6', 'prior_edge_annual': '0.5', 'innovation_df': '4', 'token_cost_uncertainty': '0.5',
             'check_seconds': '600'},
-    'sims': {'enabled': 'true', 'db': '', 'max_workers': '0', 'history_start': '2022-01-01', 'history_end': '2026-12-01',
+    'sims': {'enabled': 'true', 'db': '', 'max_workers': '0', 'history_start': '2020-10-01', 'history_end': '2026-12-01',
+             'agents_per_room': '120', 'generations': '40',
              'symbols': 'BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, DOGEUSDT, ADAUSDT, AVAXUSDT, LINKUSDT'},
     'assistant': {'enabled': 'false', 'model': 'claude-opus-5-5', 'effort': 'low', 'max_iterations': '8',
                   'max_tokens': '16000', 'price_input_per_mtok': '4', 'price_output_per_mtok': '20',
@@ -528,8 +529,10 @@ class SimSettings:
     enabled: bool = True
     db: str = ''                          # empty: <data dir>/sims.sqlite3
     max_workers: int = 0                  # 0: as [compute] max_workers
-    history_start: dt.date = dt.date(2022, 1, 1)     # the recorded days the synthetic markets are drawn from
+    history_start: dt.date = dt.date(2020, 10, 1)    # the recorded days the synthetic markets are drawn from
     history_end: dt.date = dt.date(2026, 12, 1)
+    agents_per_room: int = 120            # a study (sims/studies.py): agents that train once on the recorded days ...
+    generations: int = 40                 # ... and the lessons each has before the funds start
     symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['sims']['symbols'].split(','))
 
 
@@ -545,11 +548,15 @@ def read_sims(cp: configparser.ConfigParser, resolve=str) -> SimSettings:
     db = cp.get(sec, 'db').strip()
     s = SimSettings(enabled=cp.getboolean(sec, 'enabled'), db=resolve(db) if db else '', max_workers=cp.getint(sec, 'max_workers'),
                     history_start=day('history_start'), history_end=day('history_end'),
+                    agents_per_room=cp.getint(sec, 'agents_per_room'), generations=cp.getint(sec, 'generations'),
                     symbols=tuple(x.strip() for x in cp.get(sec, 'symbols').split(',') if x.strip()))
     if s.max_workers < 0:
         raise ValueError(f'[sims] max_workers = {s.max_workers}: expected 0 or more')
-    if (s.history_end - s.history_start).days < 365:
-        raise ValueError('[sims] history_start and history_end: expected at least a year of recorded days')
+    for name, most in (('agents_per_room', 480), ('generations', 500)):
+        if not 1 <= getattr(s, name) <= most:
+            raise ValueError(f'[sims] {name} = {getattr(s, name)}: expected 1 to {most}')
+    if (s.history_end - s.history_start).days < 730:       # training, the final test and the days kept back share them
+        raise ValueError('[sims] history_start and history_end: expected at least two years of recorded days')
     for x in s.symbols:
         if not _SYMBOL.match(x):
             raise ValueError(f'[sims] symbols: {x!r} is not a symbol such as BTCUSDT')
