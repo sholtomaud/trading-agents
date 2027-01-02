@@ -84,6 +84,8 @@ def answer(trading: np.ndarray, start: float, goal: float, p: PaySettings, runni
     rows = []
     for money in sorted({float(start), *(float(x) for x in INVESTED if x > start)}):
         step, left = live(gains, money, running, pays[1:], reserve, close, provision)
-        rows.append(dict(invested=money, funds=[int((step >= k).sum()) for k in range(STEPS + 1)], left=round(float(np.median(left)), 2)))
+        unpaid, _ = live(gains, money, running, [], reserve, close, provision)      # hosting alone: nobody was paid first
+        rows.append(dict(invested=money, funds=[int((unpaid >= 0).sum()), *(int((step >= k).sum()) for k in range(1, STEPS + 1))],
+                         left=round(float(np.median(left)), 2)))
     return dict(goal=goal, currency=p.currency, usd_rate=p.usd_rate, funds=len(trading), days=days, yearly_gain=round(year, 6),
                 running_monthly=round(running, 2), reserve_months=reserve, steps=steps, rows=rows)

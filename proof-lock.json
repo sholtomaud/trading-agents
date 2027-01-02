@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "35803bf73cb8a992d0f039782ed0ce7150d86ab5a7c2c7f8d78cf24d289028f7ffa594143223cdfbf786a92d2a847ba3",
+  "rootDigest": "4b9bf4bfae13abb9e15d3b03f83a9ac0e9baf176dbf4fac6cf3a09638a852ec2a924bbafa82535ec0457b72733a3e5b9",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -532,7 +532,7 @@
     {
       "path": "client/tests/study-pay.test.ts",
       "zone": "tests",
-      "digest": "400f3359ee37661cbbe5f8d912a4700352837c6cc78b6b920390e622d67dcb7b926fb9d9749515457c0cbfc590671ae7"
+      "digest": "5f73a8995eb4aba22e8d75c4034b57c1b890cbca41dd79fdab792eea0047c7c566ec4a1b52ee4083107f183769f1ff7a"
     },
     {
       "path": "client/tests/study-view.test.ts",
@@ -1097,7 +1097,7 @@
     {
       "path": "server/tests/test_sims_pay.py",
       "zone": "tests",
-      "digest": "002b3a4119b359ab98329037ce34e418814994265f4a2fc01ecca5af9742119bdc9704ded03b2fe0a392f54b5f39f390"
+      "digest": "bfc48a6c3f18e285acf6f89e48f7eeef5b630639fc220516b844c9f9c50179e5f1292fd1080a650130673237afd8cc2d"
     },
     {
       "path": "server/tests/test_sims_service.py",

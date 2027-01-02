@@ -60,5 +60,5 @@ export function payRows(p: StudyPay): PayRow[] {
 export function payRule(p: StudyPay): string {
   const full = p.steps.at(-1)!;
   const rate = p.currency === 'USD' ? '' : `, ${money(full.monthly_usd)} a month in US dollars`;
-  return `Each number is the share of funds that could pay you that much after ${p.days} days. You start on no pay. Each month, pay goes up one step if the profit covers ${p.reserve_months} months of hosting and the new pay, and down if it can’t cover the next month. ${local(p, full.after_tax)} after tax is about ${local(p, full.before_tax)} before tax${rate}.`;
+  return `Each number is the share of funds that could pay you that much after ${p.days} days. Hosting comes first, and you start on no pay. Each month, pay goes up one step if the profit covers ${p.reserve_months} months of hosting and the new pay, and down if it can’t cover the next month. ${local(p, full.after_tax)} after tax is about ${local(p, full.before_tax)} before tax${rate}.`;
 }

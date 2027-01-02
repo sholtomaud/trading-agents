@@ -107,6 +107,17 @@ class Answer(unittest.TestCase):
         self.assertEqual([r['invested'] for r in self.ask(0.10)['rows']][:2], [20_000, 100_000])
 
 
+class Hosting(unittest.TestCase):
+    def test_hosting_is_judged_without_any_pay(self):
+        """Good months pay the CEO, then a slow loss: with pay taken out the fund ends below the money invested, without it above."""
+        g = np.concatenate([steady(0.5, 150, 1), steady(-0.2, 215, 1)], axis=1)
+        t = np.cumprod(np.concatenate([np.full((1, 1), 20_000.0), g], axis=1), axis=1)
+        a = pay.answer(t, 20_000, 400_000, PaySettings(), 100, 2, 1, 0.0)
+        row = next(r for r in a['rows'] if r['invested'] == 1_000_000)
+        self.assertLess(row['left'], 1_000_000)
+        self.assertEqual(row['funds'], [1, 0, 0, 0, 0])
+
+
 class Size(unittest.TestCase):
     def test_a_fund_with_ten_times_the_money_gains_the_same_percent(self):
         """What lets one simulated fund stand for the same fund with more money."""

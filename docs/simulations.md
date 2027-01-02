@@ -19,7 +19,8 @@ There are two kinds:
 
 `sims/pay.py` answers this on the same page, from the same funds, without trading again. A floor's gain in percent doesn't depend on its size, so one simulated fund also shows what the same year would have done to more money. The table has a row for each amount invested and a column for each step of pay, a quarter of your goal apart. A number is the share of funds that could pay that much on the last day.
 
-- Hosting and the other running costs are paid first, every day. You start on no pay, whatever salary is in Settings.
+- Hosting and the other running costs are paid first, every day. The "Hosting" column is the funds whose profit covered them with nobody paid.
+- You start on no pay, whatever salary is in Settings.
 - Every 30 days, pay goes up one step if the profit kept in the fund covers `[ceo] default_reserve_months` months of the running costs and the new pay. It drops to what the next month allows if the profit runs low. So pay comes out of profit.
 - "Typical fund needs" is a year's running costs and pay divided by what the typical (median) fund gained in a year. When the typical fund gains nothing, no amount of money is enough, and the page says so.
 - The goal is what you take home, in your own currency. `[pay]` holds the goal, the exchange rate and the income tax: by default Australian resident rates for 2026-27 and the 2% Medicare levy. Employer superannuation and the low-income rules are left out. It is an estimate, not tax advice.

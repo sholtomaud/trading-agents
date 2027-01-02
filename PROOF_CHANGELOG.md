@@ -310,13 +310,13 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Previous Attestation:** `19a8f4ae04b8754abddbbfde130f6c876b6f26fa8e50431a72a155449e18036f23ff8c91b5aec38d4f38f7599f9a6db3`
 - **Attestation SHA-384:** `7e60da3f2c008a259e5a2e2c37a93f3502492263931c6bf5e683149d8b5db074b6a12eccdd25f6453e411ddb322de8b0`
 
-## 2027-01-02T02:05:04Z — `76c4b69` (PASS)
+## 2027-01-02T02:22:29Z — `a9f64b9` (PASS)
 
-- **Commit:** `76c4b69`
-- **Timestamp:** `2027-01-02T02:05:04Z`
+- **Commit:** `a9f64b9`
+- **Timestamp:** `2027-01-02T02:22:29Z`
 - **Hash Algorithm:** `sha384`
-- **Proof Lock Root SHA-384:** `35803bf73cb8a992d0f039782ed0ce7150d86ab5a7c2c7f8d78cf24d289028f7ffa594143223cdfbf786a92d2a847ba3`
+- **Proof Lock Root SHA-384:** `4b9bf4bfae13abb9e15d3b03f83a9ac0e9baf176dbf4fac6cf3a09638a852ec2a924bbafa82535ec0457b72733a3e5b9`
 - **Verdict:** `PASS`
 - **Summary:** Adds tests for when simulated funds could pay their CEO. No existing test changes.
 - **Previous Attestation:** `7e60da3f2c008a259e5a2e2c37a93f3502492263931c6bf5e683149d8b5db074b6a12eccdd25f6453e411ddb322de8b0`
-- **Attestation SHA-384:** `9f91e35ed16c70e6e68b91163e712f30492cb5347a11018084b3d5f3365ecaf6fb9327ad84f5b1ff68ca93906297db6c`
+- **Attestation SHA-384:** `501409ff9692c58766c29fb126560011e4e24f8fa134867b3cc5c203e50e6c2ee48a8205b93d8ad1103fb04953f248b1`

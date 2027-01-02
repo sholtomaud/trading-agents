@@ -32,7 +32,7 @@ describe('can the fund pay you', () => {
   });
 
   test('the rule says when pay goes up and what it is before tax', () => {
-    assert.match(payRule(pay), /after 365 days\. You start on no pay\..*covers 6 months of hosting.*A\$100,000 after tax is about A\$133,118 before tax, \$7,211 a month in US dollars\.$/);
+    assert.match(payRule(pay), /after 365 days\. Hosting comes first, and you start on no pay\..*covers 6 months of hosting.*A\$100,000 after tax is about A\$133,118 before tax, \$7,211 a month in US dollars\.$/);
     assert.match(payRule({ ...pay, currency: 'USD' }), /\$100,000 after tax is about \$133,118 before tax\.$/);
   });
 });
