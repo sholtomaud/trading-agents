@@ -2031,6 +2031,67 @@
         }
       }
     },
+    "/api/studies/{study}/pay": {
+      "get": {
+        "tags": [
+          "simulations"
+        ],
+        "summary": "Get Study Pay",
+        "description": "How many of the study's funds could pay their CEO, by money invested and by steps of pay up to `goal` a year after\ntax. Hosting is paid first and pay comes out of profit.",
+        "operationId": "get_study_pay_api_studies__study__pay_get",
+        "parameters": [
+          {
+            "name": "study",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Study"
+            }
+          },
+          {
+            "name": "goal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 10000000,
+                  "minimum": 1000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Goal"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/studies/{study}/funds/{n}": {
       "get": {
         "tags": [
@@ -12959,6 +13020,148 @@
           "traded"
         ],
         "title": "StudyMember"
+      },
+      "StudyPay": {
+        "properties": {
+          "goal": {
+            "type": "number",
+            "title": "Goal"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "usd_rate": {
+            "type": "number",
+            "title": "Usd Rate"
+          },
+          "funds": {
+            "type": "integer",
+            "title": "Funds",
+            "description": "0 for a study from before this was kept"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "yearly_gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Gain",
+            "description": "What the typical fund gained in a year before costs, as a fraction"
+          },
+          "running_monthly": {
+            "type": "number",
+            "title": "Running Monthly"
+          },
+          "reserve_months": {
+            "type": "number",
+            "title": "Reserve Months",
+            "description": "Months of the new bill the profit must cover before pay goes up"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StudyPayStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/StudyPayRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal",
+          "currency",
+          "usd_rate",
+          "funds",
+          "days",
+          "yearly_gain",
+          "running_monthly",
+          "reserve_months",
+          "steps",
+          "rows"
+        ],
+        "title": "StudyPay",
+        "description": "Whether the simulated funds could pay their CEO, out of profit and a step at a time (sims/pay.py). Simulated money."
+      },
+      "StudyPayRow": {
+        "properties": {
+          "invested": {
+            "type": "number",
+            "title": "Invested"
+          },
+          "funds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Funds",
+            "description": "For each step: the funds that could pay it at the end"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left",
+            "description": "Money left in the typical fund"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invested",
+          "funds",
+          "left"
+        ],
+        "title": "StudyPayRow"
+      },
+      "StudyPayStep": {
+        "properties": {
+          "after_tax": {
+            "type": "number",
+            "title": "After Tax",
+            "description": "In the pay currency"
+          },
+          "before_tax": {
+            "type": "number",
+            "title": "Before Tax",
+            "description": "In the pay currency, with the tax set in [pay]; an estimate, not tax advice"
+          },
+          "monthly_usd": {
+            "type": "number",
+            "title": "Monthly Usd"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed",
+            "description": "Money invested at which a typical fund's yearly gain covers the running costs and this pay, USD; null when the typical fund gains nothing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after_tax",
+          "before_tax",
+          "monthly_usd",
+          "needed"
+        ],
+        "title": "StudyPayStep",
+        "description": "A level of CEO pay a year. The first one is no pay: hosting and the other running costs only."
       },
       "StudyPlanIn": {
         "properties": {

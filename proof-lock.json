@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "b5a8099d34f323d07401056c0556d69687bd1bd70de21f88162dbb8da684ab0cf2dcd1ac39044a158adec79da12060d9",
+  "rootDigest": "35803bf73cb8a992d0f039782ed0ce7150d86ab5a7c2c7f8d78cf24d289028f7ffa594143223cdfbf786a92d2a847ba3",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -198,6 +198,11 @@
       "path": "client/e2e/studies.spec.ts",
       "zone": "tests",
       "digest": "a482bd67bf95baad4513d1e952eb8476ab143290e908dc2af1eb86e9a74a651a944921e97067f94911ef04f540b8d3f1"
+    },
+    {
+      "path": "client/e2e/study-pay.spec.ts",
+      "zone": "tests",
+      "digest": "eb0c6e3f55a2a6a08dca4a00508befde8a67a933deb5e120a02299096de5956b8fafd8e868637d62465b2504b7095ed3"
     },
     {
       "path": "client/e2e/ticker-clock.spec.ts",
@@ -523,6 +528,11 @@
       "path": "client/tests/stream-reducer.test.ts",
       "zone": "tests",
       "digest": "9f52ae3efbc5f54d6790c2dd88a335c7a8c9145884209e5db14b05d2717acfd4205141fa118ae76086bd717d665553dd"
+    },
+    {
+      "path": "client/tests/study-pay.test.ts",
+      "zone": "tests",
+      "digest": "400f3359ee37661cbbe5f8d912a4700352837c6cc78b6b920390e622d67dcb7b926fb9d9749515457c0cbfc590671ae7"
     },
     {
       "path": "client/tests/study-view.test.ts",
@@ -1085,6 +1095,11 @@
       "digest": "851aebceeaaff5fe6161e72c1d513640b94a5dcd57b6be4d7ddeccecafab10fb3333fbe8b48d377c9bc3db3c302f6d7b"
     },
     {
+      "path": "server/tests/test_sims_pay.py",
+      "zone": "tests",
+      "digest": "002b3a4119b359ab98329037ce34e418814994265f4a2fc01ecca5af9742119bdc9704ded03b2fe0a392f54b5f39f390"
+    },
+    {
       "path": "server/tests/test_sims_service.py",
       "zone": "tests",
       "digest": "13391e861fd9080c84006d7f08bdcc03c2b2195d01b783fed39f7f4f8565f89e797cd0c96fa9604cbef76409c4523db5"
@@ -1093,6 +1108,11 @@
       "path": "server/tests/test_sims_studies.py",
       "zone": "tests",
       "digest": "08f90c630096b92ab57507363ba3f44ea7cc08996eaf381b2f81a51c415dada25196388fdcc11aa627a47197d0c66339"
+    },
+    {
+      "path": "server/tests/test_sims_study_pay.py",
+      "zone": "tests",
+      "digest": "1eec37c74735bf6bd88735fe9b7bfdd4eaf585eef8c1e47f7a86cb350f206b3043d7ea3189364733219f23e1e6d3a2a7"
     },
     {
       "path": "server/tests/test_sims_training.py",

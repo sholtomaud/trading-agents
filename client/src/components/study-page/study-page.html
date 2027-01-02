@@ -15,6 +15,18 @@
       <p class="says" data-testid="safety"></p>
       <div class="tiles"></div>
     </section>
+    <section class="panel pay" aria-labelledby="pay-title" hidden>
+      <h2 class="section-title" id="pay-title">Can the fund pay you?</h2>
+      <p class="says" data-testid="pay-answer"></p>
+      <form class="actions goal" novalidate>
+        <label for="pay-goal"></label>
+        <input id="pay-goal" type="number" min="1000" max="10000000" step="1000" required />
+        <button type="submit">Show</button>
+        <span class="message" role="status"></span>
+      </form>
+      <div class="scroll pays"></div>
+      <p class="lead" data-testid="pay-rule"></p>
+    </section>
     <section class="panel" aria-labelledby="money-title">
       <h2 class="section-title" id="money-title">Profit, loss and spend</h2>
       <p class="lead">The average fund, from its starting money to what was left.</p>

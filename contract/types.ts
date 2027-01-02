@@ -2017,6 +2017,42 @@ export interface StudyMember {
   traded: number;
 }
 
+/** Whether the simulated funds could pay their CEO, out of profit and a step at a time (sims/pay.py). Simulated money. */
+export interface StudyPay {
+  goal: number;
+  currency: string;
+  usd_rate: number;
+  /** 0 for a study from before this was kept */
+  funds: number;
+  days: number;
+  /** What the typical fund gained in a year before costs, as a fraction */
+  yearly_gain: number | null;
+  running_monthly: number;
+  /** Months of the new bill the profit must cover before pay goes up */
+  reserve_months: number;
+  steps: StudyPayStep[];
+  rows: StudyPayRow[];
+}
+
+export interface StudyPayRow {
+  invested: number;
+  /** For each step: the funds that could pay it at the end */
+  funds: number[];
+  /** Money left in the typical fund */
+  left: number;
+}
+
+/** A level of CEO pay a year. The first one is no pay: hosting and the other running costs only. */
+export interface StudyPayStep {
+  /** In the pay currency */
+  after_tax: number;
+  /** In the pay currency, with the tax set in [pay]; an estimate, not tax advice */
+  before_tax: number;
+  monthly_usd: number;
+  /** Money invested at which a typical fund's yearly gain covers the running costs and this pay, USD; null when the typical fund gains nothing */
+  needed: number | null;
+}
+
 /** Train the agents once on recorded history, then simulate this many funds with what they learned. */
 export interface StudyPlanIn {
   funds?: number;
