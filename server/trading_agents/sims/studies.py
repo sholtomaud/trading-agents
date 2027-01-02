@@ -36,7 +36,7 @@ ACTIVE = ('preparing', 'training', 'simulating')
 MAX_FUNDS = 20_000
 CHUNK = 25                  # funds to a job: long enough to be worth handing out, short enough to stop soon
 POINTS = 61                 # days of a fund's money kept for the chart
-TRAINING_VERSION = 2
+TRAINING_VERSION = 2        # raise when training.py changes what it finds
 SECONDS = dict(generation=7.0, fund=0.6)     # per agent group and per fund on one worker, until measured
 FLOORS = ('directional', 'market_neutral')
 HEAD = ('final', 'top_up', 'survived', 'days', 'trading', 'costs', 'held_bitcoin', 'trades') + FLOORS

@@ -320,3 +320,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Adds tests for when simulated funds could pay their CEO. No existing test changes.
 - **Previous Attestation:** `7e60da3f2c008a259e5a2e2c37a93f3502492263931c6bf5e683149d8b5db074b6a12eccdd25f6453e411ddb322de8b0`
 - **Attestation SHA-384:** `501409ff9692c58766c29fb126560011e4e24f8fa134867b3cc5c203e50e6c2ee48a8205b93d8ad1103fb04953f248b1`
+
+## 2027-01-02T02:38:30Z — `69e6fe8` (PASS)
+
+- **Commit:** `69e6fe8`
+- **Timestamp:** `2027-01-02T02:38:30Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `cb35e29ce63dad8bcd3d0aa6c9120147fce908abfc0387a17b25520592e109669bbe5f39ef8304a115b8ea1a8b4c4d6f`
+- **Verdict:** `PASS`
+- **Summary:** Adds tests for the explorer family and its rooms, for explorers in the simulations, and for the final test's rule on luck. No existing test or harness file changed.
+- **Previous Attestation:** `501409ff9692c58766c29fb126560011e4e24f8fa134867b3cc5c203e50e6c2ee48a8205b93d8ad1103fb04953f248b1`
+- **Attestation SHA-384:** `8a0ce37f07b83dcb9df391edab87d9d90281eab078045bec78f8bf557cf35237ea0a517bd214433b8fd4d01bf9af583f`
