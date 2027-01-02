@@ -100,3 +100,50 @@
     display: none;
   }
 }
+
+:host .pay[hidden] {
+  display: none;
+}
+
+:host .pay .says {
+  margin-top: 8px;
+}
+
+:host .goal {
+  margin: 12px 0;
+}
+
+:host .goal label {
+  color: var(--muted);
+}
+
+:host .goal input {
+  width: 120px;
+}
+
+:host .pay > .lead {
+  margin: 12px 0 0;
+}
+
+:host .pays td.up {
+  color: var(--up);
+}
+
+@media (max-width: 600px) {
+  :host .pays :is(th, td) {
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  :host .pays td:first-child {
+    max-width: 62px;
+    white-space: normal;
+  }
+
+  :host .pays th {
+    letter-spacing: 0;
+  }
+}

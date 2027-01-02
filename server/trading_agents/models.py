@@ -1825,6 +1825,35 @@ class StudyLine(Model):
     points: list[tuple[int, float]]
 
 
+class StudyPayStep(Model):
+    """A level of CEO pay a year. The first one is no pay: hosting and the other running costs only."""
+    after_tax: float = Field(description='In the pay currency')
+    before_tax: float = Field(description='In the pay currency, with the tax set in [pay]; an estimate, not tax advice')
+    monthly_usd: float
+    needed: float | None = Field(description="Money invested at which a typical fund's yearly gain covers the running costs and this "
+                                             'pay, USD; null when the typical fund gains nothing')
+
+
+class StudyPayRow(Model):
+    invested: float
+    funds: list[int] = Field(description='For each step: the funds that could pay it at the end')
+    left: float = Field(description='Money left in the typical fund')
+
+
+class StudyPay(Model):
+    """Whether the simulated funds could pay their CEO, out of profit and a step at a time (sims/pay.py). Simulated money."""
+    goal: float
+    currency: str
+    usd_rate: float
+    funds: int = Field(description='0 for a study from before this was kept')
+    days: int
+    yearly_gain: float | None = Field(description='What the typical fund gained in a year before costs, as a fraction')
+    running_monthly: float
+    reserve_months: float = Field(description='Months of the new bill the profit must cover before pay goes up')
+    steps: list[StudyPayStep]
+    rows: list[StudyPayRow]
+
+
 class StudyDetail(Study):
     floors: list[StudyFloor]
     spend: list[StudySpend] = Field(description='What the average fund paid for; adds up to its costs')

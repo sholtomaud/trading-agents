@@ -57,6 +57,8 @@ DEFAULTS = {
     'sims': {'enabled': 'true', 'db': '', 'max_workers': '0', 'history_start': '2020-10-01', 'history_end': '2026-12-01',
              'agents_per_room': '120', 'generations': '40',
              'symbols': 'BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, DOGEUSDT, ADAUSDT, AVAXUSDT, LINKUSDT'},
+    'pay': {'goal_after_tax': '100000', 'currency': 'AUD', 'usd_rate': '0.65', 'levy': '0.02',
+            'tax_brackets': '0: 0, 18200: 0.15, 45000: 0.30, 135000: 0.37, 190000: 0.45'},
     'assistant': {'enabled': 'false', 'model': 'claude-opus-5-5', 'effort': 'low', 'max_iterations': '8',
                   'max_tokens': '16000', 'price_input_per_mtok': '4', 'price_output_per_mtok': '20',
                   'price_cache_read_per_mtok': '0.2', 'price_cache_write_per_mtok': '5'},
@@ -523,6 +525,48 @@ def read_assistant(cp: configparser.ConfigParser) -> AssistantSettings:
 
 
 @dataclass(frozen=True)
+class PaySettings:
+    """[pay]: what the CEO wants to take home, and the income tax on a salary that pays it (sims/pay.py). The defaults are
+    Australian resident rates for 2026-27 and the Medicare levy. An estimate, not tax advice."""
+    goal_after_tax: float = 100_000.0     # a year, in `currency`
+    currency: str = 'AUD'
+    usd_rate: float = 0.65                # US dollars for one unit of `currency`
+    tax_brackets: tuple[tuple[float, float], ...] = ((0.0, 0.0), (18_200.0, 0.15), (45_000.0, 0.30), (135_000.0, 0.37), (190_000.0, 0.45))
+    levy: float = 0.02                    # on the whole salary
+
+
+def read_pay(cp: configparser.ConfigParser) -> PaySettings:
+    sec = 'pay'
+
+    def bad(name: str, want: str) -> ValueError:
+        return ValueError(f'[pay] {name} = {cp.get(sec, name)}: expected {want}')
+
+    def number(name: str, above: float, most: float) -> float:
+        want = f'a number above {above:g}, at most {most:g}' if above >= 0 else f'a number from 0 to {most:g}'
+        try:
+            x = cp.getfloat(sec, name)
+        except ValueError:
+            raise bad(name, want) from None
+        if not above < x <= most:
+            raise bad(name, want)
+        return x
+
+    try:
+        pairs = [x.split(':') for x in cp.get(sec, 'tax_brackets').split(',')]
+        brackets = tuple((float(a), float(b)) for a, b in pairs)
+    except ValueError:
+        raise bad('tax_brackets', 'income: rate, ... such as 0: 0, 18200: 0.15') from None
+    levy, currency = number('levy', -1e-12, 0.2), cp.get(sec, 'currency').strip().upper()
+    overs = [a for a, _ in brackets]
+    if overs[0] != 0 or any(a >= b for a, b in zip(overs, overs[1:])) or not all(0 <= r <= 0.75 for _, r in brackets):
+        raise bad('tax_brackets', 'incomes that start at 0 and go up, each with a rate from 0 to 0.75')
+    if not re.fullmatch('[A-Z]{3}', currency):
+        raise bad('currency', 'three letters, such as AUD or USD')
+    return PaySettings(goal_after_tax=number('goal_after_tax', 0, 1e7), currency=currency, usd_rate=number('usd_rate', 0, 1000),
+                       tax_brackets=brackets, levy=levy)
+
+
+@dataclass(frozen=True)
 class SimSettings:
     """[sims]: simulations of the whole fund on synthetic markets (docs/simulations.md). Their results stay in a file
     of their own and never reach the live fund."""
@@ -592,6 +636,7 @@ class Settings:
     costs: CostSettings = field(default_factory=CostSettings)
     ceo: CeoSettings = field(default_factory=CeoSettings)
     sims: SimSettings = field(default_factory=SimSettings)
+    pay: PaySettings = field(default_factory=PaySettings)
     assistant: AssistantSettings = field(default_factory=AssistantSettings)
     ticker_symbols: tuple[str, ...] = tuple(x.strip() for x in DEFAULTS['feed']['ticker_symbols'].split(','))
     extra: dict = field(default_factory=dict)
@@ -718,6 +763,7 @@ def load(path: str | None = None) -> Settings:
         costs=costs,
         ceo=ceo,
         sims=read_sims(cp, resolve),
+        pay=read_pay(cp),
         assistant=assistant,
         ticker_symbols=ticker,
         extra=extra,

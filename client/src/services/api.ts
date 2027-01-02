@@ -51,6 +51,7 @@ import type {
   Studies,
   StudyAgent,
   StudyDetail,
+  StudyPay,
   StudyPlanIn,
 } from '../../../contract/types.ts';
 
@@ -368,6 +369,11 @@ export class Api {
 
   studyAgents(id: string): Promise<Loaded<StudyAgent[]>> {
     return this.load<StudyAgent[]>(`api/studies/${encodeURIComponent(id)}/agents`);
+  }
+
+  /** Whether its funds could pay the CEO `goal` a year after tax (the goal in the settings when left out). */
+  studyPay(id: string, goal?: number): Promise<Loaded<StudyPay>> {
+    return this.load<StudyPay>(`api/studies/${encodeURIComponent(id)}/pay${goal === undefined ? '' : `?goal=${goal}`}`);
   }
 
   studyFund(id: string, n: string): Promise<Loaded<SimReplay>> {

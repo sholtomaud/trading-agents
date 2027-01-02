@@ -204,7 +204,7 @@ export const PLAIN = new Set(
   ['Date', 'Value', 'Kind', 'Side', 'Entry', 'Exit', 'Bar', 'Strategy name', 'Name', 'Issued', 'Expires',
     'Scope', 'Type', 'Reason', 'Time', 'Message', 'Event', 'Dates', 'Opened', 'Opening price', 'Last close',
     // simulations
-    'Run', 'Batch', 'Simulation', 'Started', 'How it went', 'Closed', 'Size', 'Made',
+    'Run', 'Batch', 'Simulation', 'Invested', 'Started', 'How it went', 'Closed', 'Size', 'Made',
     // the briefing's headings: questions, not indicators
     'Where the money is', 'Last decision', 'Why it is quiet', 'How it is doing', 'How fresh this is',
     // the owner's money questions: questions, not indicators
