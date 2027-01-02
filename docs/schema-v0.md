@@ -333,6 +333,7 @@ Simulated funds on made-up markets. Simulated money: none of it is a result of t
 | `POST /api/studies` | Starts a study: `funds`, `days`, `everyone` (let in the best agents that failed the gate), `retrain`. 422 as above |
 | `GET /api/studies/{study}` | One study: `training` progress, `outcome`, `floors` with each agent, `spend`, and the chart's `band` and `lines` |
 | `GET /api/studies/{study}/agents` | Every agent of its training and how far it got |
+| `GET /api/studies/{study}/pay` | Whether its funds could pay the CEO `goal` a year after tax (default `[pay] goal_after_tax`), by money invested and step of pay. `funds` is 0 for a study from before this was kept |
 | `GET /api/studies/{study}/funds/{n}` | One fund, worked out again from its seed, in the shape of a run to replay |
 | `POST /api/studies/{study}/stop`, `/delete` | Stops a study (finished funds stay); deletes it |
 

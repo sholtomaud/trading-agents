@@ -1,4 +1,4 @@
-import type { StudyDetail } from '../../../../contract/types.ts';
+import type { StudyDetail, StudyPay } from '../../../../contract/types.ts';
 import { BaseComponent } from '../../core/base-component.ts';
 import { Router } from '../../core/router/router.ts';
 import { Api } from '../../services/api.ts';
@@ -8,6 +8,7 @@ import { unavailablePart } from '../../services/page-context.ts';
 import { studyPart } from '../../services/sim-context.ts';
 import { outcomeTiles, picks, safetyText } from '../../services/sim-view.ts';
 import { agentLine, agentsText, statement, studyActive, studyChart, studyNote, studyProgress, studyStatus, studyTitle, type StatementRow } from '../../services/study-view.ts';
+import { payAnswer, payRows, payRule, paySteps } from '../../services/study-pay.ts';
 import { loadMessage } from '../../services/pool-view.ts';
 import { sharpe } from '../../services/trainees-view.ts';
 import { messageHtml, tilesHtml } from '../pool-markup.ts';
@@ -29,6 +30,9 @@ export class StudyPage extends BaseComponent {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private sure = false;
   private funds = 0;
+  /** The study on the page, and its answer about pay once it has one. */
+  private shown: StudyDetail | null = null;
+  private pay: StudyPay | null = null;
 
   constructor() {
     super(template, pool + sims + style);
@@ -43,6 +47,7 @@ export class StudyPage extends BaseComponent {
     });
     this.addEventListener('submit', (ev) => {
       ev.preventDefault();
+      if ((ev.target as HTMLElement).matches('.goal')) return void this.askPay(true);
       const input = this.querySelector<HTMLInputElement>('.picks input')!;
       if (input.value && input.checkValidity()) void Router.getInstance().navigate(`/simulations/many/${this.study}/${input.value}`);
       else this.querySelector('.picks .message')!.textContent = `Enter 1 to ${this.funds.toLocaleString('en-US')}.`;
@@ -88,6 +93,34 @@ export class StudyPage extends BaseComponent {
     else this.querySelector('.progress .message')!.textContent = 'Could not delete it. Try again.';
   }
 
+  /** Once the study is over: for the goal in the settings, then for any other the owner types. */
+  private async askPay(typed = false) {
+    const input = this.querySelector<HTMLInputElement>('.goal input')!;
+    const message = this.querySelector('.goal .message')!;
+    message.textContent = '';
+    if (typed && !input.checkValidity()) {
+      message.textContent = 'Enter 1,000 to 10,000,000 in whole thousands.';
+      return;
+    }
+    const r = await this.api.studyPay(this.study, typed ? Number(input.value) : undefined);
+    if (r.state === 'ok') this.pay = r.data;
+    else if (typed) message.textContent = 'Could not work it out. Try again.';
+    if (this.isConnected && this.shown) this.render(this.shown);
+  }
+
+  private renderPay(s: StudyDetail) {
+    const p = this.pay;
+    const panel = this.querySelector<HTMLElement>('.pay')!;
+    panel.hidden = !p || !p.funds || p.funds !== s.finished;      // a study from before this was kept has no answer
+    if (!p || panel.hidden) return;
+    panel.querySelector('[data-testid="pay-answer"]')!.textContent = payAnswer(p);
+    panel.querySelector('.goal label')!.textContent = `Pay you want a year, after tax (${p.currency})`;
+    const input = panel.querySelector<HTMLInputElement>('.goal input')!;
+    if (document.activeElement !== input) input.value = String(p.goal);
+    panel.querySelector('.pays')!.innerHTML = paysHtml(p);
+    panel.querySelector('[data-testid="pay-rule"]')!.textContent = payRule(p);
+  }
+
   /** The list is a few hundred rows, so it is asked for once somebody opens it. */
   private async agents() {
     const box = this.querySelector<HTMLElement>('.agents')!;
@@ -106,6 +139,9 @@ export class StudyPage extends BaseComponent {
   private render(s: StudyDetail) {
     const $ = <T extends HTMLElement>(q: string) => this.querySelector<T>(q)!;
     this.funds = s.plan.funds;
+    const first = !this.shown || studyActive(this.shown);
+    this.shown = s;
+    if (first && s.outcome && !studyActive(s)) void this.askPay();
     $('.notice').innerHTML = '';
     $('.content').hidden = false;
     $('h1').textContent = studyTitle(s);
@@ -129,11 +165,19 @@ export class StudyPage extends BaseComponent {
         $('.picks').innerHTML = `${links}<label for="fund-number">or number</label><input id="fund-number" type="number" min="1" max="${s.plan.funds}" required /><button type="submit">Replay</button><span class="message" role="status"></span>`;
       }
     }
+    this.renderPay(s);
     $('.training').hidden = !s.training?.trained_at || s.state === 'training';
     $('[data-testid="training"]').textContent = agentsText(s);
     $('[data-testid="note"]').innerHTML = `<strong>Simulated money on made-up markets, not a result of the fund.</strong> ${e(studyNote(s))}`;
-    publishContext(this, 'simulation', studyPart(s));
+    publishContext(this, 'simulation', studyPart(s, this.pay));
   }
+}
+
+function paysHtml(p: StudyPay): string {
+  const head = paySteps(p).map((x) => `<th class="r" data-glossary="sim_pay" tabindex="0">${e(x)}</th>`).join('');
+  return `<table aria-label="Funds that could pay you"><thead><tr><th>Invested</th>${head}</tr></thead><tbody>${payRows(p)
+    .map((r) => `<tr class="${r.total ? 'total' : ''}"><td>${e(r.label)}</td>${r.cells.map((c) => `<td class="r num ${c.good ? 'up' : ''}">${e(c.text)}</td>`).join('')}</tr>`)
+    .join('')}</tbody></table>`;
 }
 
 const amount = (v: number | null, signed = true) => (v === null ? '' : e(money(v, { signed })));

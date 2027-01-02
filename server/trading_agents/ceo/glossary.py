@@ -332,6 +332,9 @@ ENTRIES = [
        'lines run from the starting money to what was left.', 'sum over the funds / number of funds', 'USD'),
     _e('sim_luck', 'Bad luck and good luck', '1 simulated fund in 10 did worse than the bad-luck amount and 1 in 10 did '
        'better than the good-luck amount.', '10th and 90th percentile', 'USD'),
+    _e('sim_pay', 'Could pay you', 'The share of simulated funds that could pay you this much after tax when the simulation '
+       'ended. Hosting is paid first. Pay starts at nothing and goes up a step when the profit covers it.',
+       'funds that could pay / all funds', '%'),
     _e('alert', 'Alert', 'Raised when a headline indicator enters warn or critical and cleared when it leaves. Critical '
        'alerts go straight to the headline (Beer\'s algedonic channel).', None, None),
 ]

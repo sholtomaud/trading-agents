@@ -26,7 +26,7 @@ import numpy as np
 
 from ..ceo.treasury import MONTH_DAYS
 from ..config import Settings
-from . import engine, jobs, training
+from . import engine, jobs, pay, training
 from .plan import SimPlan
 from .store import SimStore
 
@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS funds (
     study_id   INTEGER NOT NULL,
     n          INTEGER NOT NULL,
     row        BLOB NOT NULL,
+    trading    BLOB,
     PRIMARY KEY (study_id, n)
 ) WITHOUT ROWID;
 """
@@ -109,6 +110,8 @@ class StudyStore(SimStore):
     def __init__(self, path: str):
         super().__init__(path)
         self._db.executescript(SCHEMA)
+        if 'trading' not in {r['name'] for r in self._all('PRAGMA table_info(funds)')}:      # a file from before pay.py
+            self._do('ALTER TABLE funds ADD COLUMN trading BLOB')
 
     JSON = ('plan', 'settings', 'history', 'pool')
 
@@ -160,11 +163,11 @@ class StudyStore(SimStore):
 
     # -- funds
 
-    def add_fund(self, study_id: int, n: int, row: bytes) -> bool:
+    def add_fund(self, study_id: int, n: int, row: bytes, trading: bytes | None = None) -> bool:
         """Store one fund while its study still wants it; False once it was stopped or deleted."""
         with self._lock:
-            return bool(self._db.execute("INSERT OR REPLACE INTO funds SELECT ?, ?, ? WHERE EXISTS "
-                                         "(SELECT 1 FROM studies WHERE id = ? AND state = 'simulating')", (study_id, n, row, study_id)).rowcount)
+            return bool(self._db.execute("INSERT OR REPLACE INTO funds (study_id, n, row, trading) SELECT ?, ?, ?, ? WHERE EXISTS "
+                                         "(SELECT 1 FROM studies WHERE id = ? AND state = 'simulating')", (study_id, n, row, trading, study_id)).rowcount)
 
     def fund_numbers(self, study_id: int, first: int, last: int) -> set[int]:
         return {r[0] for r in self._all('SELECT n FROM funds WHERE study_id = ? AND n BETWEEN ? AND ?', study_id, first, last)}
@@ -177,6 +180,12 @@ class StudyStore(SimStore):
         rows = self._all('SELECT n, row FROM funds WHERE study_id = ? ORDER BY n', study_id)
         n = np.array([r['n'] for r in rows], dtype=np.int64)
         return n, np.frombuffer(b''.join(r['row'] for r in rows), dtype=np.float32).reshape(len(rows), -1).astype(float)
+
+
+    def trading(self, study_id: int) -> np.ndarray:
+        """[fund, day]: what trading alone made of each fund's money. Funds from before this was kept are left out."""
+        rows = self._all('SELECT trading FROM funds WHERE study_id = ? AND trading IS NOT NULL ORDER BY n', study_id)
+        return np.array([np.frombuffer(r['trading'], dtype=np.float32) for r in rows], dtype=float)
 
 
 # ------------------------------------------------------------------------------ what a worker runs
@@ -231,6 +240,12 @@ def pack_fund(out: dict[str, Any], strategies: list[dict]) -> bytes:
                     dtype=np.float32).tobytes()
 
 
+def pack_trading(out: dict[str, Any]) -> bytes:
+    """The fund's money by day before every cost, to the last day even when costs closed it (pay.py)."""
+    r = out['replay']
+    return (np.array(r['nav_if_kept_open']) + np.array(r['costs'])).astype(np.float32).tobytes()
+
+
 def fund_chunk(db: str, study_id: int, first: int, last: int) -> dict[str, Any]:
     """Live through funds `first` to `last`. Ones already stored (before a restart) are not run again."""
     engine.remember_dates()
@@ -244,11 +259,12 @@ def fund_chunk(db: str, study_id: int, first: int, last: int) -> dict[str, Any]:
             if n in have:
                 continue
             try:
-                row = pack_fund(one_fund(study, history, n), strategies)
+                out = one_fund(study, history, n)
+                row, trading = pack_fund(out, strategies), pack_trading(out)
             except Exception:  # noqa: BLE001 - one fund's failure is logged and counted, the rest still run
                 log.exception('study %s: fund %s failed', study_id, n)
                 continue
-            if not store.add_fund(study_id, n, row):
+            if not store.add_fund(study_id, n, row, trading):
                 return dict(state='stopped')
         return dict(state='done')
     finally:
@@ -263,7 +279,7 @@ class Studies:
     def __init__(self, sims):
         self.sims, self.store = sims, StudyStore(sims.store.path)
         self._told: dict[tuple, Any] = {}
-        self._speed: dict[int, list[tuple[float, int]]] = {}
+        self._paid: dict[tuple, dict] = {}
 
     def close(self) -> None:
         self.store.close()
@@ -415,6 +431,27 @@ class Studies:
         out = one_fund(s, jobs._history(s['history']['path']), n)
         return dict(out['replay'], batch=sid, n=n, summary=out['summary'], costs_monthly=_costs(s['settings']),
                     outcome=self._results(s)['outcome'])
+
+    def pay(self, sid: int, goal: float | None = None) -> dict | None:
+        """How many of the study's funds could pay their CEO, for more money invested and steps of pay up to `goal` a year
+        after tax (pay.py). Without funds that kept what it needs, `rows` is empty."""
+        s = self.store.study(sid)
+        if s is None:
+            return None
+        rules = self.sims.settings().pay
+        goal, saved = goal or rules.goal_after_tax, s['settings']
+        key = (sid, self.store.count(sid), goal, rules)
+        if key not in self._paid:
+            trading = self.store.trading(sid)
+            if not len(trading):
+                return pay.nothing(goal, rules, s['plan']['days'])
+            c = saved['costs']
+            running = sum(c[k] for k, _ in LINES if k != 'salary_monthly')
+            start = saved['fund']['directional_capital'] + saved['fund']['market_neutral_capital']
+            self._paid = dict(list(self._paid.items())[-7:])
+            self._paid[key] = pay.answer(trading, start, goal, rules, running, saved['ceo']['default_reserve_months'],
+                                         saved['ceo']['close_reserve_months'], c['tax_provision_rate'])
+        return self._paid[key]
 
     def _head(self, s: dict) -> dict:
         from .service import _costs

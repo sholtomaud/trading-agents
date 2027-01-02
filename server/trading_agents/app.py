@@ -21,7 +21,7 @@ from .config import Settings
 from .models import (AssistantReply, AssistantRequest, CapitalFlow, CapitalFlowIn, FundStart, FundStartIn, Overnight, Owner, AssistantStatus, ToolSpec, Directive, DirectiveIn, DirectiveState, GlossaryEntry, Headline, RunwayHistory, SettingGroup, SettingsIn, SettingsState, Treasury,
                      Alert, Candidate, Event, FloorDetail, FloorName, FloorRisk, FloorRiskCalls, FloorSnapshot, FloorSummary, Fund, LabAgentDetail,
                      LabAgentPage, LabCandidateDetail, LabCandidatePage, LabGraduate, LabRooms, Leaderboard, MarketsMessage, PoolStats, RiskLimits, Status, Strategy,
-                     SimBatchDetail, SimPlanIn, SimReplay, Simulations, StrategyStatus, Studies, StudyAgent, StudyDetail, StudyPlanIn, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
+                     SimBatchDetail, SimPlanIn, SimReplay, Simulations, StrategyStatus, Studies, StudyAgent, StudyDetail, StudyPay, StudyPlanIn, Desk, DeskDetail, DeskStrategy, Ticker, Trade, Trader, Trial, TrialSummary, TuningState)
 from .source import TrialSource
 from .stream import Hub, utcnow
 
@@ -515,6 +515,12 @@ def create_app(settings: Settings, source: TrialSource, hub: Hub | None = None,
     def get_study_agents(study: int) -> list[StudyAgent]:
         """Every agent of the study's training and how far it got."""
         return [StudyAgent.model_validate(a) for a in sim_or_404(sims_or_503().studies.agents(study))]
+
+    @app.get('/api/studies/{study}/pay', response_model=StudyPay, tags=['simulations'])
+    def get_study_pay(study: int, goal: float | None = Query(None, ge=1000, le=10_000_000)) -> StudyPay:
+        """How many of the study's funds could pay their CEO, by money invested and by steps of pay up to `goal` a year after
+        tax. Hosting is paid first and pay comes out of profit."""
+        return StudyPay.model_validate(sim_or_404(sims_or_503().studies.pay(study, goal)))
 
     @app.get('/api/studies/{study}/funds/{n}', response_model=SimReplay, tags=['simulations'])
     def get_study_fund(study: int, n: int) -> SimReplay:

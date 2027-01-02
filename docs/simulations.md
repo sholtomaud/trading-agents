@@ -15,6 +15,19 @@ There are two kinds:
 2. **Funds** (`sims/studies.py`, `engine.trade`). Each fund starts with the strategies that passed, plus the funding carry, and trades a year on a market made by shuffling the days kept back and adding randomness. Floors, traders, risk calls, costs and the closing rule are the live fund's own code. One fund takes about half a second on one processor, so 5,000 take about 15 minutes on three.
 3. **The page** (`/simulations/many/<id>`) answers whether the fund is safe, then gives one table: the average fund's starting money, what each floor and each agent made or lost, each cost, and what was left. The averages add up. "Bad luck" and "Good luck" are the amounts 1 fund in 10 fell below or rose above. Any fund can be replayed: it is worked out again from its seed, so replays take no disk space.
 
+### Can the fund pay you?
+
+`sims/pay.py` answers this on the same page, from the same funds, without trading again. A floor's gain in percent doesn't depend on its size, so one simulated fund also shows what the same year would have done to more money. The table has a row for each amount invested and a column for each step of pay, a quarter of your goal apart. A number is the share of funds that could pay that much on the last day.
+
+- Hosting and the other running costs are paid first, every day. The "Hosting" column is the funds whose profit covered them with nobody paid.
+- You start on no pay, whatever salary is in Settings.
+- Every 30 days, pay goes up one step if the profit kept in the fund covers `[ceo] default_reserve_months` months of the running costs and the new pay. It drops to what the next month allows if the profit runs low. So pay comes out of profit.
+- "Typical fund needs" is a year's running costs and pay divided by what the typical (median) fund gained in a year. When the typical fund gains nothing, no amount of money is enough, and the page says so.
+- The goal is what you take home, in your own currency. `[pay]` holds the goal, the exchange rate and the income tax: by default Australian resident rates for 2026-27 and the 2% Medicare levy. Employer superannuation and the low-income rules are left out. It is an estimate, not tax advice.
+- Large amounts of money would move the prices they trade at. That isn't simulated, so read the rows in the millions with care.
+
+Simulations from before this was added don't have the numbers it needs. Run a new one; the trained agents are used again.
+
 The trained agents are used again by the next simulation while the prices and the lab's rules stay the same, unless you tick "Train new agents".
 
 **"Also let in each room's best agents that failed the final test"** adds, for each room, its best agents by validation score until the room has three. The live fund never does this. It shows what a looser gate would do to the money; it is not a reason to loosen it.
