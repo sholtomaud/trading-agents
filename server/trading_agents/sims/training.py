@@ -101,7 +101,8 @@ class Recorded:
 def rooms_of(settings: Settings) -> list[tuple[str, ...]]:
     """The families of each live room that can train on hourly bars, in the live lab's order."""
     rooms = [tuple(f for f in settings.lab.families_of(i) if f not in MINUTE_FAMILIES) for i in range(settings.lab.rooms)]
-    return [r for r in rooms if r] or list(type(settings.lab)().room_families)
+    rooms = [r for r in rooms if r] or list(type(settings.lab)().room_families)
+    return rooms + [('explorer',)] * settings.lab.explorer_rooms
 
 
 def groups(settings: Settings, agents_per_room: int) -> list[dict[str, int]]:
@@ -137,7 +138,7 @@ def train(history: History, settings: Settings, room: int, group: int, agents: i
     w, families = windows(history), rooms_of(settings)[room]
     root = f'training-{uuid.uuid4().hex}'
     lab_settings = dataclasses.replace(
-        settings.lab, enabled=True, rooms=1, minute_rooms=0, room_families=(families,), agents_per_room=agents,
+        settings.lab, enabled=True, rooms=1, minute_rooms=0, explorer_rooms=0, room_families=(families,), agents_per_room=agents,
         symbols=history.symbols, train_start=w.train, validation_start=w.validation, test_start=w.test, test_end=w.end,
         history_days=w.warmup, generation_seconds=86400.0,
         seed=int(np.random.SeedSequence([seed, room, group]).generate_state(1)[0]))
@@ -184,7 +185,7 @@ def _learned(lab: Lab, fund: _Fund, families, room: int, group: int) -> dict[str
         gates = lab.gate.results(agent_id=a.id)
         if a.state != 'graduated' and (a.best_validation or 0.0) > 0:
             trial = lab.ledger.get(a.best_validation_trial)
-            runners_up.append(dict(id=f'{a.family}-{name(a.id)}', name=f'{a.family} \u00b7 {name(a.id)}', floor=floor_of(a.family), family=a.family,
+            runners_up.append(dict(id=f'{a.family}-{name(a.id)}', name=f'{a.family} \u00b7 {name(a.id)}', floor=floor_of(a.family, trial.params), family=a.family,
                                    source='lab', discovered_by=name(a.id), params=trial.params, symbols=list(trial.symbols),
                                    universe=universe, room=room + 1, passed=False, score=a.best_validation))
         last = gates[-1] if gates else None

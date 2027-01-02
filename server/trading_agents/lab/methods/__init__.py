@@ -14,6 +14,7 @@ import os
 from .base import BEHAVIOUR_LABELS, Evaluation, MarketData, Method, Needs
 from .breakout import Breakout
 from .carry import Carry
+from .explorer import Explorer
 from .intraday import INTERVALS as MINUTE_INTERVALS
 from .lead_lag import LeadLag
 from .mean_reversion import MeanReversion
@@ -24,7 +25,8 @@ from .trend import Trend
 from .velez_gate import VelezGate
 
 BUILTIN: dict[str, type[Method]] = {cls.family: cls for cls in (
-    VelezGate, Trend, Carry, MeanReversion, Breakout, Neuro, MinuteReversal, MinuteBreakout, LeadLag)}
+    VelezGate, Trend, Carry, MeanReversion, Breakout, Neuro, MinuteReversal, MinuteBreakout, LeadLag,
+    Explorer)}
 AUTHORED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'authored')
 
 log = logging.getLogger(__name__)

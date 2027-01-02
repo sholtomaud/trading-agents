@@ -159,7 +159,7 @@ ENTRIES = [
        'agent found that passed the gate).', None, None),
     _e('family', 'Method family', 'The kind of rule a strategy uses: velez_gate (the evolved genome), trend (trend '
        'and volatility targeting), carry (funding carry), mean_reversion or breakout, on '
-       'hourly to daily bars; or minute_reversal, minute_breakout or lead_lag, on 1 to 30 minute bars. The lab '
+       'hourly to daily bars; or minute_reversal, minute_breakout or lead_lag, on 1 to 30 minute bars; or explorer, whose agents find their own speed, direction, coins and size. The lab '
        'searches each family\'s parameters.', None, None),
     _e('discovered_by', 'Discovered by', 'The trainee agent whose search found the strategy, or velez-agent for a '
        'seed.', None, None),

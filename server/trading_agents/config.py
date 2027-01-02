@@ -30,13 +30,13 @@ DEFAULTS = {
     'compute': {'enabled': 'false', 'max_workers': '0', 'min_cpu_headroom': '0.25', 'min_mem_headroom': '0.2',
                 'quiet_hours': '', 'quiet_max_workers': '0', 'pause_on_battery': 'true', 'max_attempts': '3',
                 'db': ''},
-    'lab': {'enabled': 'false', 'rooms': '3', 'minute_rooms': '1', 'agents_per_room': '120', 'seed': '0',
+    'lab': {'enabled': 'false', 'rooms': '3', 'explorer_rooms': '1', 'minute_rooms': '1', 'agents_per_room': '120', 'seed': '0',
             'room_families': 'velez_gate, trend; mean_reversion, breakout; carry', 'symbols': '',
             'symbols_per_room': '10', 'train_start': '2023-01-01', 'validation_start': '2025-01-01',
             'test_start': '2025-10-01', 'test_end': '2026-12-01', 'history_days': '300', 'children': '4',
             'generation_seconds': '120', 'cull_after': '25', 'novelty_weight': '0.25', 'archive_bins': '4',
             'min_validation_sharpe': '1.0', 'min_validation_trades': '10', 'gate_min_sharpe': '1.0',
-            'gate_min_trades': '30', 'tick_seconds': '2', 'family_selection': 'round_robin',
+            'gate_min_trades': '30', 'gate_max_luck': '0.1', 'tick_seconds': '2', 'family_selection': 'round_robin',
             'family_explore': '0.2', 'family_temperature': '0.5',
             'family_evidence': 'median', 'complexity_cost': '0.02', 'validation_folds': '1',
             'validation_aggregate': 'min', 'min_validation_dsr': '0'},
@@ -119,7 +119,7 @@ def _compute(cp: configparser.ConfigParser, resolve) -> ComputeSettings:
     return c
 
 
-FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout', 'neuro')
+FAMILIES = ('velez_gate', 'trend', 'carry', 'mean_reversion', 'breakout', 'neuro', 'explorer')
 MINUTE_FAMILIES = ('minute_reversal', 'minute_breakout', 'lead_lag')     # decide on 1 to 30 minute bars
 FAMILIES += MINUTE_FAMILIES
 FAMILY_SELECTION = ('round_robin', 'adaptive')
@@ -154,6 +154,7 @@ class LabSettings:
     agents_per_room: int = 120
     seed: int = 0
     room_families: tuple[tuple[str, ...], ...] = (('velez_gate', 'trend'), ('mean_reversion', 'breakout'), ('carry',))
+    explorer_rooms: int = 0                # and rooms of explorers, which find their own style (the .ini default is 1)
     minute_rooms: int = 0                  # rooms on top of `rooms` that search MINUTE_FAMILIES (the .ini default is 1)
     symbols: tuple[str, ...] = ()          # empty: the cache's universe ([data] universe_size)
     symbols_per_room: int = 10
@@ -171,6 +172,7 @@ class LabSettings:
     min_validation_trades: int = 10
     gate_min_sharpe: float = 1.0           # velez-agent's gate, on the test window after full costs
     gate_min_trades: int = 30
+    gate_max_luck: float = 0.0             # the most luck may explain of a final test, after all of them (the .ini default is 0.1)
     tick_seconds: float = 2.0
     # How a room picks the family of a new agent: in turn, or weighted by how each family's agents
     # have done on validation (lab/evolve.py), so the room's mix of architectures evolves.
@@ -236,6 +238,7 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         enabled=cp.getboolean(sec, 'enabled'),
         rooms=cp.getint(sec, 'rooms'),
         minute_rooms=cp.getint(sec, 'minute_rooms'),
+        explorer_rooms=cp.getint(sec, 'explorer_rooms'),
         agents_per_room=cp.getint(sec, 'agents_per_room'),
         seed=cp.getint(sec, 'seed'),
         room_families=rooms,
@@ -255,6 +258,7 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
         min_validation_trades=cp.getint(sec, 'min_validation_trades'),
         gate_min_sharpe=cp.getfloat(sec, 'gate_min_sharpe'),
         gate_min_trades=cp.getint(sec, 'gate_min_trades'),
+        gate_max_luck=cp.getfloat(sec, 'gate_max_luck'),
         tick_seconds=cp.getfloat(sec, 'tick_seconds'),
         family_selection=cp.get(sec, 'family_selection').strip(),
         family_explore=cp.getfloat(sec, 'family_explore'),
@@ -282,10 +286,12 @@ def _lab(cp: configparser.ConfigParser) -> LabSettings:
                          f'{", ".join(VALIDATION_AGGREGATES)}')
     if not 0.0 <= lab.min_validation_dsr < 1.0:
         raise ValueError(f'[lab] min_validation_dsr = {lab.min_validation_dsr}: expected 0 up to (not including) 1')
+    if not 0.0 <= lab.gate_max_luck < 1.0:
+        raise ValueError(f'[lab] gate_max_luck = {lab.gate_max_luck}: expected 0 up to (not including) 1')
     for name in ('rooms', 'agents_per_room', 'symbols_per_room', 'children', 'cull_after'):
         if getattr(lab, name) < 1:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 1 or more')
-    for name in ('minute_rooms', 'history_days', 'min_validation_trades', 'gate_min_trades'):
+    for name in ('minute_rooms', 'explorer_rooms', 'history_days', 'min_validation_trades', 'gate_min_trades'):
         if getattr(lab, name) < 0:
             raise ValueError(f'[lab] {name} = {getattr(lab, name)}: expected 0 or more')
     for name in ('generation_seconds', 'novelty_weight'):

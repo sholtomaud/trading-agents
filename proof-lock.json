@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "algorithm": "sha384",
-  "rootDigest": "4b9bf4bfae13abb9e15d3b03f83a9ac0e9baf176dbf4fac6cf3a09638a852ec2a924bbafa82535ec0457b72733a3e5b9",
+  "rootDigest": "cb35e29ce63dad8bcd3d0aa6c9120147fce908abfc0387a17b25520592e109669bbe5f39ef8304a115b8ea1a8b4c4d6f",
   "metricFloors": {
     "minUnitTests": 0,
     "minPropertyTests": 0,
@@ -318,6 +318,11 @@
       "path": "client/tests/events-view.test.ts",
       "zone": "tests",
       "digest": "ed84f294c735966f53fc2f8506ef63b5f60399174cd5ceecf55fef82d64f71fc3b955fa364ed4140b2b87a24a55841a8"
+    },
+    {
+      "path": "client/tests/explorer-family-label.test.ts",
+      "zone": "tests",
+      "digest": "d34de4f9d19c0815622053b2ea9ca901de1fffbfbc42a6737888768a867fa6eec80d10f9031f42f8ec6de44b79c9bd92"
     },
     {
       "path": "client/tests/family-labels.test.ts",
@@ -850,6 +855,16 @@
       "digest": "1cb59ca2ff94df415ef97d3c419076969275a51a00bd2f28f5fb8786b61557e16703adec9ba80082bb8d82cc34c7b65e"
     },
     {
+      "path": "server/tests/test_lab_explorer_rooms.py",
+      "zone": "tests",
+      "digest": "9da07004571c14cab7fa06f4643fb35cf60b0ac0386d2d08e7647b41a92c505ad90d12f6bb44a48691a9e1891ad8b223"
+    },
+    {
+      "path": "server/tests/test_lab_gate_luck.py",
+      "zone": "tests",
+      "digest": "767b6f016acbaf1789b46532dfd2b33b12324a5adc799f7cf7a0101f99836de36f89f7f33dbb806ba6bd9856bae2adc3"
+    },
+    {
       "path": "server/tests/test_lab_gate.py",
       "zone": "tests",
       "digest": "cb80e26d8aec653ca13eb276473184b00af51d5fc17d519f34baa7af08f80df67c94992913370e9d5a353cecad4e56e5"
@@ -868,6 +883,11 @@
       "path": "server/tests/test_lab_methods_api.py",
       "zone": "tests",
       "digest": "74e9e79e104598228a2eccf08bb14eab2c3bf360cbda38c044935f8fea77cd9457725103936f2c63da6d6daed973d02b"
+    },
+    {
+      "path": "server/tests/test_lab_methods_explorer.py",
+      "zone": "tests",
+      "digest": "e8f4914d59ba3da43cbccabd06bd4d4c7671008d27b2c0284f848c4c456708bf7b6e83bc98333ceb66153857c20d3e6b"
     },
     {
       "path": "server/tests/test_lab_methods_intraday.py",
@@ -1088,6 +1108,11 @@
       "path": "server/tests/test_sims_engine.py",
       "zone": "tests",
       "digest": "1f33e7eb6647387f621debcd89f4f53e465b3a5fd53d721d92078b382f845c4f06f1abf7bd4136266b76246d6437da65"
+    },
+    {
+      "path": "server/tests/test_sims_explorer.py",
+      "zone": "tests",
+      "digest": "1cf05e7adc8e62dbc50f7e3a118ac4445cd479e72e0a96f003628951d7cf2e4f612473390ebfa5e40ac830fc6b135c66"
     },
     {
       "path": "server/tests/test_sims_market.py",

@@ -37,6 +37,15 @@ def deflated_sharpe(v, n_trials: int, sharpe_variance: float) -> tuple[float, fl
     return report().deflated_sharpe(values(v), int(n_trials), float(sharpe_variance))
 
 
+def chance_of_luck(v, tests: int) -> float:
+    """The chance that the best of `tests` strategies with no edge has a Sharpe ratio as high as this equity's.
+
+    One strategy's chance is the vendored deflated Sharpe's with no allowance for other tries (it takes fat tails
+    and the length of the record into account); the best of several independent ones is luckier."""
+    one = 1.0 - report().deflated_sharpe(values(v), 1, 0.0)[0]
+    return float(1.0 - (1.0 - one) ** max(int(tests), 1))
+
+
 def buy_and_hold(prices: Sequence[float], costs: Costs, capital: float = CAPITAL) -> list[float]:
     """Equity of buying `capital` of notional at the first price and selling at the last.
 

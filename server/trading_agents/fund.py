@@ -837,7 +837,7 @@ class Book:
         out = X.floor_risk(FLOOR_NAMES[fid], now, max([fl.capital] + [v for _, v in fl.equity]), held,
                            dict(limits, min_days=self.fs.min_days),
                            fl.dates[-1] if fl.dates else None,
-                           hedges=any(r.family in X.HEDGED_FAMILIES for r in fl.records),
+                           hedges=any(r.family in X.HEDGED_FAMILIES or r.params.get('hedged') is True for r in fl.records),
                            short=self._hedge(fl), deciding=self.risk is not None)
         return dict(out, decided_at=decided)
 
